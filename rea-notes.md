@@ -105,7 +105,28 @@ Rebuild uses `next/font/google` (self-hosted at build, no layout shift).
 - **Newsletter modal [O]:** opens about 4 s after load, dismissed with Escape or "No, thanks". **[I]** Intrusive; not carried over.
 - **Mobile footer [O]:** link groups collapse into accordions.
 
-## 6. What the rebuild takes (and what it leaves)
+## 6. Section mapping (revision 2)
+
+Revision 2 follows the reference homepage section by section. It was checked against it with side-by-side REA captures at the same scroll positions.
+
+| Reference section | Lovely Fobie version | Assets |
+|---|---|---|
+| Announcement + 3-column header + grey nav row | Same layout: "Visit Us:" address · emblem + spaced serif wordmark · underlined search (searches treatments) + phone / WhatsApp / booking icons | `lf/logo-mark.png` (cropped from the client's logo) |
+| Hero: cut-out group over contour art, plum wave | Same | `lf/hero-group.png` (background removed locally with rembg), `lf/contours.svg` (generated) |
+| Sticky "best sellers" band + scrolling product cards | Same, pinned headline + cut-out portrait, "GLAM" texture | `lf/band-portrait.png`, product photos |
+| "Shop … Products" carousel | Same, orders go to WhatsApp | `lf/product-*.jpg` (**temporary Flourish product photos, supplied by the client as placeholders**) |
+| Video card "Ready for your best hair day?" | Same layout, client testimonial video | `videos/client-story.mp4` |
+| E-book block (tablet mock-ups + carousel) | Treatments block with framed images | existing treatment images |
+| Two slate cards | "Book on WhatsApp" / "Secure with a deposit" | |
+| "Inside The Salon" gallery | "Inside The Studio": photos + muted looping clips | `lf/studio-*.jpg`, `videos/studio-*.mp4` |
+| Plum "Hair Care Training" cards | Studio hours + salon policy cards | |
+| "Woman behind the chair" | "Beauty That Starts With Health" + cut-out portrait | `lf/feature-portrait.png` |
+| Footer newsletter | "Beauty tips on WhatsApp" (opens a chat, no backend) | |
+| Side tab / promo pill / chat pill | "Book An Appointment" tab, "Shop Our Products" pill, WhatsApp chat pill (tab and pill dismissible per session) | |
+
+Left out on purpose: star ratings and review counts (none exist yet), testimonial quotes, prices for the placeholder products ("Price on request").
+
+## 7. What the rebuild takes (and what it leaves)
 
 | Kept (design language) | Adapted for Lovely Fobie | Left out |
 |---|---|---|

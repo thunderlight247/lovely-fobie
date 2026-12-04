@@ -1,0 +1,76 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { WHATSAPP_URL } from "@/lib/site";
+import { CloseIcon, WhatsAppIcon } from "@/components/ui/icons";
+
+const KEY = "lf_dismissed_overlays";
+
+function useDismissed(id: string) {
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => {
+    const list: string[] = JSON.parse(sessionStorage.getItem(KEY) ?? "[]");
+    setHidden(list.includes(id));
+  }, [id]);
+  const dismiss = () => {
+    const list: string[] = JSON.parse(sessionStorage.getItem(KEY) ?? "[]");
+    sessionStorage.setItem(KEY, JSON.stringify([...new Set([...list, id])]));
+    setHidden(true);
+  };
+  return [hidden, dismiss] as const;
+}
+
+/**
+ * Persistent overlays from the reference: a vertical gold tab on the right
+ * edge, a plum promo pill bottom-left and a dark chat pill bottom-right.
+ */
+export function FloatingUI() {
+  const [tabHidden, hideTab] = useDismissed("side-tab");
+  const [pillHidden, hidePill] = useDismissed("promo-pill");
+
+  return (
+    <>
+      {!tabHidden && (
+        <div className="fixed right-0 top-1/2 z-30 hidden -translate-y-1/2 sm:block">
+          <Link
+            href="/contact"
+            className="flex h-[284px] w-[50px] items-center justify-center rounded-l-[6px] bg-gold font-serif text-[19px] font-medium text-gold-ink shadow-[-3px_3px_10px_rgb(0_0_0/0.18)] transition-colors hover:bg-plum hover:text-white [writing-mode:vertical-rl]"
+          >
+            Book An Appointment
+          </Link>
+          <button
+            type="button"
+            aria-label="Hide booking tab"
+            onClick={hideTab}
+            className="absolute -bottom-2 -left-2 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-white ring-2 ring-white"
+          >
+            <CloseIcon width={12} height={12} strokeWidth={2.4} />
+          </button>
+        </div>
+      )}
+
+      {!pillHidden && (
+        <div className="fixed bottom-5 left-5 z-30 flex items-center rounded-[4px] bg-plum text-white shadow-lg">
+          <Link href="/products" className="py-3 pl-[18px] pr-2 text-[16px] font-medium sm:text-[17px]">
+            Shop Our Products
+          </Link>
+          <button type="button" aria-label="Hide shop prompt" onClick={hidePill} className="py-3 pl-2 pr-4">
+            <CloseIcon width={16} height={16} strokeWidth={2.4} />
+          </button>
+        </div>
+      )}
+
+      <a
+        href={WHATSAPP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with us on WhatsApp"
+        className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-[18px] bg-[#333342] px-[18px] py-3 text-[16px] text-white shadow-lg transition-colors hover:bg-plum"
+      >
+        <WhatsAppIcon width={18} height={18} />
+        <span>Chat</span>
+      </a>
+    </>
+  );
+}

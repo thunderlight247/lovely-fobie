@@ -1,37 +1,56 @@
-/** Organic wave used at every colour change between sections. */
+/* Shapes measured from the reference captures (rea-notes.md §2). */
+
+const WAVES = {
+  /** Gentle divider used between most bands. */
+  soft: "M0 72c160-38 340-60 560-40 230 21 360 70 560 64 130-4 230-30 320-58V120H0Z",
+  /** Hero → plum: high on the left, dips, rises, falls away right. */
+  hero: "M0 18C150 70 300 150 520 150 760 150 980 70 1150 76c150 5 230 50 290 94V200H0Z",
+  /** Plum → white: white swell rising toward the right. */
+  rise: "M0 150C380 128 880 96 1440 0V160H0Z",
+} as const;
+
+const BOXES = { soft: "0 0 1440 120", hero: "0 0 1440 200", rise: "0 0 1440 160" } as const;
+
 export function Wave({
   className = "",
   flip = false,
+  shape = "soft",
 }: {
   /** Set the fill with a text colour class, e.g. `text-plum`. */
   className?: string;
   flip?: boolean;
+  shape?: keyof typeof WAVES;
 }) {
   return (
     <svg
       aria-hidden
-      viewBox="0 0 1440 120"
+      viewBox={BOXES[shape]}
       preserveAspectRatio="none"
-      className={`block h-12 w-full sm:h-20 lg:h-28 ${flip ? "rotate-180" : ""} ${className}`}
+      className={`block w-full ${flip ? "rotate-180" : ""} ${className}`}
     >
-      <path
-        fill="currentColor"
-        d="M0 72c160-38 340-60 560-40 230 21 360 70 560 64 130-4 230-30 320-58V120H0Z"
-      />
+      <path fill="currentColor" d={WAVES[shape]} />
     </svg>
   );
 }
 
-/** Faint repeating wordmark behind brand bands. */
-export function WordTexture({ word = "GLAM", className = "" }: { word?: string; className?: string }) {
-  const row = Array.from({ length: 24 }, () => word).join("   ");
+/** Faint repeating word rows, as on the reference's plum bands. */
+export function WordTexture({
+  word = "GLAM",
+  rows = 8,
+  className = "",
+}: {
+  word?: string;
+  rows?: number;
+  className?: string;
+}) {
+  const row = Array.from({ length: 22 }, () => word).join("  ");
   return (
     <div
       aria-hidden
-      className={`pointer-events-none absolute inset-0 select-none overflow-hidden font-sans text-[26px] font-semibold uppercase leading-[46px] tracking-[0.45em] ${className}`}
+      className={`pointer-events-none select-none overflow-hidden font-sans text-[26px] font-semibold uppercase leading-[46px] tracking-[0.42em] ${className}`}
     >
-      {Array.from({ length: 40 }, (_, i) => (
-        <div key={i} className="whitespace-nowrap" style={{ marginLeft: i % 2 ? "-3.2em" : 0 }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="whitespace-nowrap" style={{ marginLeft: i % 2 ? "-2.6em" : "-0.6em" }}>
           {row}
         </div>
       ))}
@@ -39,21 +58,15 @@ export function WordTexture({ word = "GLAM", className = "" }: { word?: string; 
   );
 }
 
-/** Flowing contour lines drawn behind portrait images. */
-export function ContourLines({ className = "" }: { className?: string }) {
+/** Topographic contour art placed behind cut-out portraits. */
+export function Contours({ tone = "grey", className = "" }: { tone?: "grey" | "plum"; className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 400 400" fill="none" className={className}>
-      {Array.from({ length: 9 }, (_, i) => {
-        const r = 70 + i * 16;
-        return (
-          <path
-            key={i}
-            stroke="currentColor"
-            strokeWidth="1.2"
-            d={`M${200 - r} 200c0-${r * 0.62} ${r * 0.48}-${r} ${r}-${r}s${r * 1.05} ${r * 0.5} ${r} ${r * 0.98}-${r * 0.5} ${r * 1.02}-${r * 0.98} ${r * 1.02}S${200 - r} ${200 + r * 0.6} ${200 - r} 200Z`}
-          />
-        );
-      })}
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      aria-hidden
+      alt=""
+      src={tone === "plum" ? "/images/lf/contours-plum.svg" : "/images/lf/contours.svg"}
+      className={`pointer-events-none select-none ${className}`}
+    />
   );
 }

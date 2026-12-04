@@ -1,70 +1,72 @@
 import Image from "next/image";
 import Link from "next/link";
-import { WHATSAPP_URL } from "@/lib/site";
+import { BUSINESS } from "@/lib/site";
 import { Hero } from "@/components/home/hero";
-import { PillarsBand } from "@/components/home/pillars-band";
-import { SignatureTreatments } from "@/components/home/signature-treatments";
-import { ConsultFeature } from "@/components/home/consult-feature";
+import { BestSellersBand } from "@/components/home/best-sellers-band";
+import { ShopProducts } from "@/components/home/shop-products";
+import { VideoFeature } from "@/components/home/video-feature";
+import { ServicesShowcase } from "@/components/home/services-showcase";
 import { BookingPaths } from "@/components/home/booking-paths";
+import { StudioGallery } from "@/components/home/studio-gallery";
 import { StudioInfoCards } from "@/components/studio-info";
-import { ContourLines, Wave } from "@/components/ui/decor";
+import { Contours, Wave } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
 
+/** Section order follows the reference homepage (rea-notes.md §2). */
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <PillarsBand />
-      <SignatureTreatments />
-      <ConsultFeature />
+      <BestSellersBand />
+      <ShopProducts />
+      <VideoFeature />
+      <ServicesShowcase />
       <BookingPaths />
+      <StudioGallery />
 
-      {/* Plum band: hours + policy */}
-      <section id="policy" className="scroll-mt-20 bg-mist">
-        <Wave className="-mb-px text-plum" />
-        <div className="bg-plum px-5 py-14 lg:px-10 lg:py-16">
+      {/* Plum band with white cards: hours + policy (reference "training" block) */}
+      <section id="policy" className="scroll-mt-20 bg-white">
+        <div className="bg-mist">
+          <Wave className="-mb-px h-16 text-plum sm:h-24" />
+        </div>
+        <div className="bg-plum px-6 pb-12 pt-6 lg:px-10">
           <Reveal>
             <h2 className="section-title text-center text-white">Studio Policies &amp; Hours</h2>
-            <p className="mx-auto mt-4 max-w-xl text-center leading-relaxed text-white/85">
-              We work by scheduled reservation so every client gets undivided attention and pharmaceutical-grade care.
-            </p>
           </Reveal>
           <div className="mt-10">
             <StudioInfoCards />
           </div>
         </div>
-        <Wave flip className="-mt-px bg-white text-plum" />
+        <Wave flip className="-mt-px h-16 text-plum sm:h-24" />
       </section>
 
-      {/* Closing CTA with portrait, mirrors the founder block layout */}
-      <section className="overflow-hidden bg-white px-5 pb-20 pt-10 lg:px-10">
-        <div className="mx-auto grid max-w-[1300px] items-center gap-10 lg:grid-cols-2">
+      {/* Reference "behind the chair" block */}
+      <section className="overflow-hidden bg-white px-6 pb-6 lg:px-10">
+        <div className="mx-auto grid max-w-[1300px] items-center gap-8 lg:grid-cols-[1fr_1fr]">
           <Reveal className="text-center">
-            <p className="eyebrow">Your private beauty &amp; health sanctuary</p>
-            <h2 className="section-title mt-3">Ready For Your Hair, Skin Or Glam Transformation?</h2>
-            <p className="mx-auto mt-5 max-w-lg leading-relaxed text-ink/85">
-              <strong>Personal consultations, dedicated sessions.</strong> Book a slot online or send a quick message to
-              our front desk at Dave Junction, Ho.
+            <p className="eyebrow">Meet Lovely Fobie</p>
+            <h2 className="section-title mt-2">Beauty That Starts With Health</h2>
+            <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-[26px]">
+              Lovely Fobie began with one belief: <strong>your hair and skin deserve informed care.</strong>
             </p>
-            <div className="mt-8 flex flex-col items-center gap-4">
-              <Link href="/contact" className="btn-primary w-full max-w-[300px]">
-                Book An Appointment
-              </Link>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[15px] font-semibold underline underline-offset-4 hover:text-plum"
-              >
-                Chat with the front desk
-              </a>
-            </div>
+            <p className="mx-auto mt-3 max-w-[560px] text-[17px] leading-[26px]">
+              Every skin service is guided by a Doctor of Pharmacy, and every hair and glam session starts by listening
+              to what you need, now in partnership with {BUSINESS.partner}.
+            </p>
+            <Link href="/services" className="btn-primary mt-7 w-full max-w-[300px]">
+              See Our Services
+            </Link>
           </Reveal>
-          <div className="relative mx-auto aspect-square w-full max-w-[520px]">
-            <ContourLines className="ambient absolute -left-10 top-0 w-full text-plum/25" />
-            <div className="absolute inset-[8%] overflow-hidden rounded-[46%_54%_42%_58%/55%_45%_55%_45%]">
-              <Image src="/images/makeup-1.jpg" alt="Soft glam makeup finish" fill sizes="(min-width:1024px) 520px, 90vw" className="object-cover" />
-            </div>
+          <div className="relative mx-auto h-[420px] w-full max-w-[560px] sm:h-[520px]">
+            <Contours tone="plum" className="absolute inset-0 h-full w-full object-cover [mask-image:radial-gradient(closest-side,black_60%,transparent)]" />
+            <Image
+              src="/images/lf/feature-portrait.png"
+              alt="A client's finished silk press, side profile"
+              width={248}
+              height={384}
+              sizes="(min-width:1024px) 340px, 70vw"
+              className="absolute bottom-0 left-1/2 h-[94%] w-auto max-w-none -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
+            />
           </div>
         </div>
       </section>

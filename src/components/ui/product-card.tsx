@@ -1,0 +1,45 @@
+import Image from "next/image";
+import { productOrderUrl, type Product } from "@/lib/products";
+import { WhatsAppIcon } from "./icons";
+
+/**
+ * Product tile modelled on the reference: photo on a soft grey studio backdrop,
+ * centred title, plum price line, and a gold order bar (always visible on
+ * mobile, revealed on hover on desktop).
+ */
+export function ProductCard({ product, variant = "grid" }: { product: Product; variant?: "grid" | "feature" }) {
+  const order = productOrderUrl(product);
+  const feature = variant === "feature";
+
+  return (
+    <article className={`group relative flex h-full flex-col bg-white text-center text-ink ${feature ? "p-5 shadow-[0_10px_30px_rgb(0_0_0/0.12)]" : ""}`}>
+      <a
+        href={order}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative block aspect-square overflow-hidden bg-mist shadow-[0_3px_12px_rgb(85_85_118/0.12)]"
+        aria-label={`Order ${product.name} on WhatsApp`}
+      >
+        <Image
+          src={product.image}
+          alt={product.name}
+          fill
+          sizes={feature ? "(min-width:1024px) 330px, 90vw" : "(min-width:1024px) 280px, 45vw"}
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+        />
+        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-gold py-2.5 text-[14px] font-semibold text-gold-ink transition-all duration-300 lg:translate-y-full lg:group-hover:translate-y-0">
+          <WhatsAppIcon width={16} height={16} /> {feature ? "Order On WhatsApp" : "Order Now"}
+        </span>
+      </a>
+      <div className={`flex flex-1 flex-col items-center ${feature ? "pt-5" : "px-1 pt-3"}`}>
+        <h3 className={`font-sans leading-[22px] tracking-[0.02em] ${feature ? "text-[19px]" : "text-[16px]"}`}>
+          <a href={order} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-ink-soft">
+            {product.name}
+          </a>
+        </h3>
+        {feature && <p className="mt-2 text-[15px] leading-snug text-ink/75">{product.note}</p>}
+        <p className="mt-2 text-[14px] font-semibold text-plum">{product.price ?? "Price on request"}</p>
+      </div>
+    </article>
+  );
+}

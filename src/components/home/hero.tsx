@@ -1,47 +1,42 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ContourLines, Wave } from "@/components/ui/decor";
+import { Contours, Wave } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
 
+/**
+ * Reference hero: cut-out group photo over topographic line art on the left,
+ * centred headline + gold CTA on the right, plum wave cutting across the bottom.
+ */
 export function Hero() {
   return (
-    <section className="relative overflow-hidden bg-white">
-      <div className="mx-auto grid max-w-[1600px] items-center gap-10 px-5 pt-10 lg:grid-cols-2 lg:px-10 lg:pt-6">
-        {/* Portrait bleeding off the left edge with contour lines behind */}
-        <div className="relative order-2 mx-auto aspect-[5/4] w-full max-w-[720px] lg:order-1 lg:-ml-10">
-          <ContourLines className="ambient absolute -right-10 -top-16 w-[85%] text-line" />
-          <div className="absolute inset-[6%_4%_0_0] overflow-hidden rounded-[58%_42%_46%_54%/52%_48%_52%_48%] shadow-[0_20px_40px_rgb(73_20_80/0.15)]">
-            <Image
-              src="/images/hair-1.jpg"
-              alt="Natural coils styled at the studio"
-              fill
-              priority
-              sizes="(min-width:1024px) 50vw, 100vw"
-              className="object-cover"
-            />
-          </div>
-        </div>
+    <section className="relative overflow-hidden bg-white lg:h-[650px]">
+      <Reveal className="relative z-20 px-6 pb-6 pt-10 text-center lg:absolute lg:right-[4%] lg:top-[70px] lg:w-[34%] lg:max-w-[460px] lg:p-0">
+        <h1 className="text-[46px] leading-[1.05] sm:text-[52px] lg:text-[62px] lg:leading-[70px]">
+          Where Health Meets Glamour
+        </h1>
+        <p className="mx-auto mt-6 max-w-[420px] text-[18px] leading-[26px]">
+          From PharmD skin consultations to natural hair care and soft glam, Lovely Fobie is where your beauty is
+          cared for. Book your visit at Dave Junction, Ho.
+        </p>
+        <Link href="/contact" className="btn-primary mt-10 w-full max-w-[300px] py-4 text-[17px] tracking-[0.03em]">
+          Book An Appointment
+        </Link>
+      </Reveal>
 
-        <Reveal className="order-1 mx-auto max-w-[560px] text-center lg:order-2">
-          <p className="eyebrow">PharmD-led beauty · Ho, Ghana</p>
-          <h1 className="mt-4 text-[44px] leading-[1.05] sm:text-[52px] lg:text-[62px] lg:leading-[70px]">
-            Where Health Meets Timeless Glamour
-          </h1>
-          <p className="mx-auto mt-5 max-w-[460px] text-[17px] leading-relaxed text-ink/85 sm:text-lg">
-            Natural hair care, bridal &amp; soft-glam artistry, and clinical skin consultations at Dave Junction, crafted
-            with pharmaceutical precision and gentle beauty rituals.
-          </p>
-          <div className="mt-8 flex flex-col items-center gap-4">
-            <Link href="/contact" className="btn-primary w-full max-w-[300px]">
-              Book an Appointment
-            </Link>
-            <Link href="/services" className="text-[15px] font-semibold underline underline-offset-4 hover:text-plum">
-              Explore our services
-            </Link>
-          </div>
-        </Reveal>
+      <div className="relative h-[430px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[66%]">
+        <Contours className="absolute -left-10 top-0 h-full w-[112%] object-cover object-left-top [mask-image:linear-gradient(to_right,black_70%,transparent)]" />
+        <Image
+          src="/images/lf/hero-group.png"
+          alt="Lovely Fobie clients showing natural and styled hair"
+          width={892}
+          height={640}
+          priority
+          sizes="(min-width:1024px) 62vw, 100vw"
+          className="absolute bottom-0 left-1/2 h-[92%] w-auto max-w-none -translate-x-1/2 lg:left-[-1%] lg:h-[96%] lg:translate-x-0"
+        />
       </div>
-      <Wave className="relative -mt-10 text-plum sm:-mt-16 lg:-mt-24" />
+
+      <Wave shape="hero" className="absolute inset-x-0 bottom-0 z-10 h-[90px] text-plum sm:h-[130px] lg:h-[175px]" />
     </section>
   );
 }

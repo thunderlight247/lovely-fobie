@@ -1,0 +1,53 @@
+import Image from "next/image";
+import Link from "next/link";
+import { PRODUCTS } from "@/lib/products";
+import { Wave, WordTexture } from "@/components/ui/decor";
+import { ProductCard } from "@/components/ui/product-card";
+import { Reveal } from "@/components/ui/reveal";
+
+/**
+ * Reference "sticky scrolling banner": headline + cut-out portrait stay pinned
+ * while a column of product cards scrolls past on the right.
+ */
+export function BestSellersBand() {
+  return (
+    <section className="relative bg-plum text-white">
+      <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1fr_370px] lg:pr-[50px]">
+        {/* Pinned side */}
+        <div className="relative lg:sticky lg:top-0 lg:h-screen lg:max-h-[900px]">
+          <WordTexture rows={8} className="absolute inset-x-0 bottom-0 hidden h-[52%] text-white/[0.16] lg:block" />
+          <Reveal className="relative z-10 mx-auto max-w-[600px] px-6 pb-10 pt-12 text-center lg:absolute lg:left-[8%] lg:top-[150px] lg:w-[48%] lg:p-0">
+            <h2 className="text-[38px] leading-tight sm:text-[44px] lg:text-[52px] lg:leading-[60px]">Our Best Sellers</h2>
+            <p className="mx-auto mt-5 max-w-[580px] text-[17px] leading-[26px] text-white/95 sm:text-[18px]">
+              The moisture heroes our clients reorder most. They hydrate, soften and define, so your hair feels
+              stronger and easier to manage between studio visits.
+            </p>
+            <Link href="/products" className="btn-light mt-6 w-full max-w-[300px] py-[15px] text-[17px] tracking-[0.03em]">
+              Shop Our Products
+            </Link>
+          </Reveal>
+          <Image
+            src="/images/lf/band-portrait.png"
+            alt=""
+            width={322}
+            height={612}
+            sizes="(min-width:1024px) 520px, 0px"
+            className="pointer-events-none absolute -top-24 right-[-4%] hidden h-[calc(100%+6rem)] w-auto max-w-none lg:block"
+          />
+        </div>
+
+        {/* Scrolling product column */}
+        <ul className="relative z-10 space-y-10 px-6 pb-20 sm:px-16 lg:space-y-[50px] lg:px-0 lg:py-[150px]">
+          {PRODUCTS.map((p, i) => (
+            <li key={p.slug}>
+              <Reveal order={i % 2}>
+                <ProductCard product={p} variant="feature" />
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Wave shape="rise" className="relative -mb-px h-[60px] text-white sm:h-[100px] lg:h-[150px]" />
+    </section>
+  );
+}

@@ -5,7 +5,7 @@ import "./globals.css";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { WhatsAppFab } from "@/components/layout/whatsapp-fab";
+import { FloatingUI } from "@/components/layout/floating-ui";
 import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
 
 // Self-hosted Google Fonts (OFL), latin subset, variable weight. See rea-notes.md §3.
@@ -73,7 +73,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Header />
         <main id="main">{children}</main>
         <Footer />
-        <WhatsAppFab />
+        <FloatingUI />
       </body>
     </html>
   );

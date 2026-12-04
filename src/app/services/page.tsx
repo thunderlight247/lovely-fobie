@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PILLARS } from "@/lib/site";
+import { PILLARS, TREATMENTS } from "@/lib/site";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
@@ -10,13 +10,47 @@ export const metadata: Metadata = {
   description: "Natural hair care, professional makeup artistry and PharmD-led skincare consulting in Ho, Ghana.",
 };
 
-export default function ServicesPage() {
+interface PageProps {
+  searchParams: Promise<{ q?: string | string[] }>;
+}
+
+export default async function ServicesPage({ searchParams }: PageProps) {
+  const raw = (await searchParams).q;
+  const q = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
+  const needle = q.toLowerCase();
+  const results = q
+    ? TREATMENTS.filter((t) =>
+        [t.name, t.shortNote, t.categoryTitle, t.description].some((f) => f.toLowerCase().includes(needle)),
+      )
+    : [];
+
   return (
     <>
       <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Services" }]} title="Our Services">
         Three specialist pillars under one roof. Pick a treatment to see what is included, how long it takes and the
         price guide.
       </PageHeader>
+
+      {q && (
+        <section className="px-5 pb-14 lg:px-10">
+          <div className="mx-auto max-w-[1300px]">
+            <h2 className="text-center text-[30px]">
+              {results.length} {results.length === 1 ? "result" : "results"} for &ldquo;{q}&rdquo;
+            </h2>
+            {results.length > 0 ? (
+              <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {results.map((t) => (
+                  <li key={t.slug}>
+                    <TreatmentCard treatment={t} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-center text-ink/75">Try &ldquo;hair&rdquo;, &ldquo;bridal&rdquo; or &ldquo;skin&rdquo;, or browse everything below.</p>
+            )}
+          </div>
+        </section>
+      )}
 
       {PILLARS.map((pillar, i) => (
         <section key={pillar.id} className={`px-5 py-14 lg:px-10 lg:py-20 ${i % 2 ? "bg-mist" : "bg-white"}`}>

@@ -1,72 +1,132 @@
+import Image from "next/image";
 import Link from "next/link";
-import { BUSINESS } from "@/lib/site";
-import { PhoneIcon } from "@/components/ui/icons";
+import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
+import { CalendarIcon, PhoneIcon, SearchIcon, UserIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { MobileNav } from "./mobile-nav";
 import { NAV_LINKS } from "./nav-links";
 
 const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`;
 
-export function Wordmark({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
+/** Emblem + spaced serif wordmark, laid out like the reference logo lock-up. */
+export function Logo({ light = false, size = "lg" }: { light?: boolean; size?: "sm" | "lg" }) {
+  const lg = size === "lg";
   return (
-    <Link href="/" className="inline-flex flex-col items-center leading-none" aria-label={`${BUSINESS.shortName}, home`}>
-      <span
-        className={`font-serif uppercase tracking-[0.14em] ${compact ? "text-lg" : "text-[28px]"} ${light ? "text-white" : "text-plum"}`}
-      >
-        Lovely Fobie
-      </span>
-      <span
-        className={`mt-1 font-sans font-semibold uppercase tracking-[0.32em] ${compact ? "text-[8px]" : "text-[10px]"} ${light ? "text-white/80" : "text-ink"}`}
-      >
-        Glam &amp; Health Consult
+    <Link href="/" className="inline-flex items-center gap-3" aria-label={`${BUSINESS.shortName}, home`}>
+      <Image
+        src="/images/lf/logo-mark.png"
+        alt=""
+        width={lg ? 52 : 32}
+        height={lg ? 52 : 32}
+        priority
+        className="rounded-full"
+      />
+      <span className="flex flex-col leading-none">
+        <span
+          className={`font-serif uppercase tracking-[0.12em] ${lg ? "text-[31px]" : "text-[17px]"} ${light ? "text-white" : "text-plum"}`}
+        >
+          Lovely Fobie
+        </span>
+        <span
+          className={`mt-1 font-sans font-semibold uppercase tracking-[0.3em] ${lg ? "text-[10px]" : "text-[7px]"} ${light ? "text-white/80" : "text-ink"}`}
+        >
+          Glam &amp; Health Consult
+        </span>
       </span>
     </Link>
   );
 }
 
+function SearchForm({ className = "" }: { className?: string }) {
+  return (
+    <form action="/services" role="search" className={`flex items-center border-b border-ink ${className}`}>
+      <label htmlFor="site-search" className="sr-only">
+        Search treatments
+      </label>
+      <input
+        id="site-search"
+        name="q"
+        type="search"
+        placeholder="Search"
+        className="w-full bg-transparent py-1 text-[18px] text-ink placeholder:text-ink/80 focus:outline-none"
+      />
+      <button type="submit" aria-label="Search" className="p-1 text-ink hover:text-plum">
+        <SearchIcon width={26} height={26} />
+      </button>
+    </form>
+  );
+}
+
 export function Header() {
+  const iconLink = "relative p-1 text-ink transition-colors hover:text-plum";
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-line)] lg:static lg:shadow-none">
-      {/* Desktop: address · wordmark · actions */}
-      <div className="mx-auto hidden max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-8 px-10 py-6 lg:grid">
-        <p className="text-[15px] leading-snug">
-          <em className="font-bold">Visit Us: </em>
-          <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-plum">
-            {BUSINESS.address}
+      {/* Desktop: Visit Us · logo · search + icons */}
+      <div className="mx-auto hidden h-[108px] max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-8 px-10 lg:grid">
+        <div className="flex items-center gap-6">
+          <p className="max-w-[330px] text-[18px] leading-[24px]">
+            <em className="font-bold text-plum">Visit Us: </em>
+            <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-plum">
+              {BUSINESS.address}
+            </a>
+          </p>
+        </div>
+        <Logo />
+        <div className="flex items-center justify-end gap-5">
+          <SearchForm className="w-[170px]" />
+          <a href={`tel:${BUSINESS.phoneTel}`} aria-label={`Call ${BUSINESS.phoneDisplay}`} className={iconLink}>
+            <PhoneIcon width={28} height={28} />
           </a>
-        </p>
-        <Wordmark />
-        <div className="flex items-center justify-end gap-6">
-          <a href={`tel:${BUSINESS.phoneTel}`} className="flex items-center gap-2 text-[15px] transition-colors hover:text-plum">
-            <PhoneIcon /> {BUSINESS.phoneDisplay}
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp the front desk" className={iconLink}>
+            <WhatsAppIcon width={27} height={27} />
           </a>
-          <Link href="/contact" className="btn-primary px-6 py-2.5 text-sm">
-            Book Now
+          <Link href="/contact" aria-label="Book an appointment" className={iconLink}>
+            <CalendarIcon width={28} height={28} />
+            <span className="absolute -right-1.5 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-plum px-1 text-[10px] font-bold text-white">
+              3
+            </span>
+            <span className="sr-only">(3 booking slots daily)</span>
           </Link>
         </div>
       </div>
 
-      <nav aria-label="Main" className="hidden bg-mist lg:block">
-        <ul className="mx-auto flex max-w-[1600px] items-center justify-center gap-10 px-10">
+      <nav aria-label="Main" className="relative hidden bg-mist lg:block">
+        <ul className="mx-auto flex h-[50px] max-w-[1600px] items-center justify-center gap-6 px-10">
           {NAV_LINKS.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
-                className="block py-4 text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:text-plum"
+                className="text-[15px] font-bold uppercase tracking-[0.04em] text-ink transition-colors hover:text-plum"
               >
                 {l.label}
               </Link>
             </li>
           ))}
         </ul>
+        <Link
+          href="/contact"
+          className="absolute right-[12%] top-1/2 flex -translate-y-1/2 items-center gap-2 text-[15px] text-ink hover:text-plum"
+        >
+          <UserIcon width={18} height={18} className="text-plum" /> Contact Us
+        </Link>
       </nav>
 
-      {/* Mobile: compact sticky bar */}
-      <div className="flex items-center justify-between px-4 py-3 lg:hidden">
-        <MobileNav />
-        <Wordmark compact />
-        <a href={`tel:${BUSINESS.phoneTel}`} aria-label={`Call ${BUSINESS.phoneDisplay}`} className="p-2">
-          <PhoneIcon width={22} height={22} />
-        </a>
+      {/* Mobile: hamburger · search · logo · phone · book */}
+      <div className="flex items-center justify-between px-3 py-2.5 lg:hidden">
+        <div className="flex items-center">
+          <MobileNav />
+          <Link href="/services" aria-label="Search treatments" className="p-2">
+            <SearchIcon width={22} height={22} />
+          </Link>
+        </div>
+        <Logo size="sm" />
+        <div className="flex items-center">
+          <a href={`tel:${BUSINESS.phoneTel}`} aria-label={`Call ${BUSINESS.phoneDisplay}`} className="p-2">
+            <PhoneIcon width={22} height={22} />
+          </a>
+          <Link href="/contact" aria-label="Book an appointment" className="p-2">
+            <CalendarIcon width={22} height={22} />
+          </Link>
+        </div>
       </div>
     </header>
   );

@@ -8,7 +8,7 @@ const base: IconProps = {
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.6,
+  strokeWidth: 1.5,
   strokeLinecap: "round",
   strokeLinejoin: "round",
   "aria-hidden": true,
@@ -34,6 +34,34 @@ export const ClockIcon = (p: IconProps) => (
   </svg>
 );
 
+export const CalendarIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="1.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </svg>
+);
+
+export const SearchIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M20 20l-4.8-4.8" />
+  </svg>
+);
+
+export const UserIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </svg>
+);
+
+export const MailIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="1.5" />
+    <path d="M3.5 6l8.5 7 8.5-7" />
+  </svg>
+);
+
 export const MenuIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M4 7h16M4 12h16M4 17h16" />
@@ -55,6 +83,12 @@ export const ChevronIcon = ({ dir = "right", ...p }: IconProps & { dir?: "left" 
 export const CheckIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+export const PlayIcon = (p: IconProps) => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="currentColor" aria-hidden {...p}>
+    <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />
   </svg>
 );
 
