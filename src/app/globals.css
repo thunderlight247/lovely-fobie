@@ -124,6 +124,40 @@
     transform: scale(1);
   }
 
+  /* Phones: shorter, vertical-only moves, quicker stagger, no zoom or drift.
+     Sideways slides on a narrow screen read as jitter and can cause overflow. */
+  @media (max-width: 767px) {
+    [data-variant] {
+      --from: translateY(1rem);
+    }
+    [data-variant="fade"] {
+      --from: none;
+    }
+    html.js .reveal[data-shown] {
+      animation-duration: 0.5s;
+      animation-delay: calc(var(--order, 0) * 0.06s);
+    }
+    html.js .reveal-stagger > * {
+      --from: translateY(0.75rem);
+    }
+    html.js .reveal-stagger[data-shown] > * {
+      animation-duration: 0.45s;
+      animation-delay: calc(var(--order, 0) * 0.06s + var(--child, 0) * 0.06s);
+    }
+    html.js .reveal .settle,
+    html.js .reveal[data-shown] .settle {
+      transform: none;
+      transition: none;
+    }
+    html.js .intro {
+      animation-duration: 0.6s;
+    }
+    html.js .intro-rise,
+    html.js .intro-right {
+      --from: translateY(1rem);
+    }
+  }
+
   /* Page-load intro (hero, page headers, floating UI): --d sets the delay */
   html.js .intro {
     opacity: 0;
@@ -139,17 +173,21 @@
   /* Scroll-linked drift where supported (Chrome/Edge); uses the individual
      translate property so it never fights transform-based entrances. */
   @supports (animation-timeline: view()) {
-    .drift {
-      animation: drift-y linear both;
-      animation-timeline: view();
-    }
-    .drift-x {
-      animation: drift-x linear both;
-      animation-timeline: view();
-    }
-    html.js .drift.intro {
-      animation: enter 0.9s var(--ease-out-slow) var(--d, 0s) forwards, drift-y linear both;
-      animation-timeline: auto, view();
+    @media (min-width: 768px) {
+      .drift {
+        animation: drift-y linear both;
+        animation-timeline: view();
+      }
+      .drift-x {
+        animation: drift-x linear both;
+        animation-timeline: view();
+      }
+      html.js .drift.intro {
+        animation:
+          enter 0.9s var(--ease-out-slow) var(--d, 0s) forwards,
+          drift-y linear both;
+        animation-timeline: auto, view();
+      }
     }
   }
 }

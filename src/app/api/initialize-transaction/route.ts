@@ -1,127 +1,112 @@
 import { NextResponse } from "next/server";
+import { TREATMENTS } from "@/lib/site";
+import { PaystackConfigError, initializeTransaction, isTestKey, getSecretKey, newReference } from "@/lib/paystack";
 
-// Fallback test key ensures Paystack Sandbox functions even if env var is not yet added on Vercel
-const DEFAULT_TEST_SECRET_KEY = "sk_test_029a6fd5bf9066123f18951003b234c0a3daf331";
+/**
+ * Starts a Paystack checkout for a booking deposit.
+ *
+ * The browser only says WHICH treatment is being booked; the amount always
+ * comes from the treatment catalogue here, so it cannot be changed client-side.
+ *
+ * Body: { email, service: <treatment slug>, details?: { fullName, phone, … } }
+ */
 
-type PaystackInitializeResponse = {
-  status: boolean;
-  message: string;
-  data?: {
-    authorization_url?: string;
-    access_code?: string;
-    reference?: string;
-  };
-};
+const DETAIL_FIELDS = [
+  ["fullName", "Client name"],
+  ["phone", "Phone"],
+  ["preferredDate", "Preferred date"],
+  ["preferredTime", "Preferred time"],
+  ["hairType", "Hair type"],
+  ["hairLength", "Hair length"],
+  ["preferredStyle", "Style notes"],
+] as const;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const HOST_PATTERN = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function clean(value: unknown, max = 200): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function siteOrigin(request: Request): string {
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  if (HOST_PATTERN.test(host)) {
+    const forwarded = request.headers.get("x-forwarded-proto");
+    const proto = forwarded === "http" || forwarded === "https" ? forwarded : host.startsWith("localhost") ? "http" : "https";
+    return `${proto}://${host}`;
+  }
+  return new URL(request.url).origin;
+}
+
 export async function POST(request: Request) {
   let body: unknown;
-
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Request body must be valid JSON." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
-
   if (!isRecord(body)) {
-    return NextResponse.json(
-      { error: "Request body must be a JSON object." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Request body must be a JSON object." }, { status: 400 });
   }
 
-  const { email, amount, metadata } = body;
-  const amountInPesewas =
-    typeof amount === "number" ? Math.round(amount * 100) : Number.NaN;
-
-  if (
-    typeof email !== "string" ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  ) {
-    return NextResponse.json(
-      { error: "A valid email address is required for receipt delivery." },
-      { status: 400 },
-    );
+  const email = clean(body.email, 254).toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) {
+    return NextResponse.json({ error: "A valid email address is required for your receipt." }, { status: 400 });
   }
 
-  if (
-    typeof amount !== "number" ||
-    !Number.isFinite(amount) ||
-    amount <= 0 ||
-    !Number.isSafeInteger(amountInPesewas) ||
-    Math.abs(amount * 100 - amountInPesewas) > 1e-8
-  ) {
-    return NextResponse.json(
-      { error: "Amount must be a positive GHS amount with at most two decimals." },
-      { status: 400 },
-    );
+  const treatment = TREATMENTS.find((t) => t.slug === body.service);
+  if (!treatment) {
+    return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
   }
 
-  // Dynamically resolve protocol and host from request headers
-  const host =
-    request.headers.get("x-forwarded-host") ||
-    request.headers.get("host") ||
-    "lovely-fobie.vercel.app";
-  const proto =
-    request.headers.get("x-forwarded-proto") ||
-    (host.includes("localhost") ? "http" : "https");
-  const callbackUrl = `${proto}://${host}/contact?status=deposit_success`;
+  const details = isRecord(body.details) ? body.details : {};
+  const customFields = [
+    { display_name: "Service", variable_name: "service", value: treatment.name },
+    ...DETAIL_FIELDS.map(([key, label]) => ({ display_name: label, variable_name: key, value: clean(details[key]) })).filter(
+      (f) => f.value,
+    ),
+  ];
 
-  // Use configured key or default sandbox test key
-  const secretKey = process.env.PAYSTACK_SECRET_KEY || DEFAULT_TEST_SECRET_KEY;
+  let testMode: boolean;
+  try {
+    testMode = isTestKey(getSecretKey());
+  } catch (error) {
+    if (error instanceof PaystackConfigError) {
+      console.error(`Paystack is not configured: ${error.message}`);
+      return NextResponse.json({ error: "Online deposits are not available right now. Please book on WhatsApp." }, { status: 503 });
+    }
+    throw error;
+  }
 
   try {
-    const paystackResponse = await fetch(
-      "https://api.paystack.co/transaction/initialize",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${secretKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email,
-          amount: amountInPesewas,
-          currency: "GHS",
-          callback_url: callbackUrl,
-          metadata: isRecord(metadata) ? metadata : {},
-        }),
-        cache: "no-store",
+    const { ok, body: result } = await initializeTransaction({
+      email,
+      amount: treatment.depositAmount * 100,
+      reference: newReference("DEP"),
+      callbackUrl: `${siteOrigin(request)}/contact?status=deposit_return`,
+      metadata: {
+        kind: "deposit",
+        service_slug: treatment.slug,
+        custom_fields: customFields,
       },
-    );
+    });
 
-    const result: unknown = await paystackResponse.json();
-
-    if (
-      isRecord(result) &&
-      result.status === true &&
-      isRecord(result.data) &&
-      typeof result.data.authorization_url === "string"
-    ) {
+    if (ok && result.data?.authorization_url) {
       return NextResponse.json({
         authorization_url: result.data.authorization_url,
-        reference: result.data.reference ?? `LFG-${Date.now()}`,
-        status: true,
+        reference: result.data.reference,
+        amount: treatment.depositAmount,
+        test_mode: testMode,
       });
     }
-
-    const errorMessage =
-      isRecord(result) && typeof result.message === "string"
-        ? result.message
-        : "Paystack initialization failed.";
-
-    return NextResponse.json({ error: errorMessage }, { status: 502 });
+    console.error("Paystack initialize failed:", result.message);
+    return NextResponse.json({ error: "Paystack could not start the checkout. Please try again." }, { status: 502 });
   } catch (error) {
-    console.error("Paystack transaction initialization request failed.", error);
-    return NextResponse.json(
-      { error: "Unable to connect to Paystack. Please try again." },
-      { status: 502 },
-    );
+    console.error("Paystack initialize request failed.", error);
+    return NextResponse.json({ error: "Unable to reach Paystack. Please try again." }, { status: 502 });
   }
 }

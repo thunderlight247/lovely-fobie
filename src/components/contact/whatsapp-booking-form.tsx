@@ -51,8 +51,10 @@ export function WhatsAppBookingForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [depositSuccess, setDepositSuccess] = useState<{
     reference: string;
-    isSandbox: boolean;
+    amount: number;
+    testMode: boolean;
   } | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Restore draft or query parameters
@@ -73,14 +75,36 @@ export function WhatsAppBookingForm() {
       }
     }
 
-    if (callbackReference && callbackStatus === "deposit_success") {
-      setDepositSuccess({
-        reference: callbackReference,
-        isSandbox: true,
-      });
-      setBookingMode("paystack");
-    }
-  }, [preselectedService, callbackReference, callbackStatus]);
+  }, [preselectedService]);
+
+  // Back from Paystack: only trust the payment once the server has verified it.
+  useEffect(() => {
+    if (callbackStatus !== "deposit_return" || !callbackReference) return;
+    setBookingMode("paystack");
+    setIsVerifying(true);
+    const controller = new AbortController();
+    fetch(`/api/verify-transaction?reference=${encodeURIComponent(callbackReference)}`, { signal: controller.signal })
+      .then(async (res) => {
+        const data = await res.json();
+        if (data.verified) {
+          setDepositSuccess({ reference: data.reference, amount: data.amount, testMode: data.test_mode });
+          if (data.service) setFormData((prev) => ({ ...prev, serviceNeeded: data.service }));
+        } else {
+          setErrorMessage(
+            data.error ||
+              (data.status === "abandoned"
+                ? "The deposit was not completed. You can try again or book on WhatsApp."
+                : "We could not confirm this deposit. If you were charged, send your reference to the front desk on WhatsApp."),
+          );
+        }
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setErrorMessage("We could not check your deposit right now. Please refresh the page to try again.");
+      })
+      .finally(() => setIsVerifying(false));
+    return () => controller.abort();
+  }, [callbackReference, callbackStatus]);
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -141,17 +165,15 @@ export function WhatsAppBookingForm() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: formData.email,
-            amount: depositAmount,
-            metadata: {
+            service: matchedTreatment?.slug,
+            details: {
               fullName: formData.fullName,
               phone: formData.phone,
               preferredDate: formData.preferredDate,
               preferredTime: formData.preferredTime,
-              serviceNeeded: formData.serviceNeeded,
               hairType: formData.hairType,
               hairLength: formData.hairLength,
               preferredStyle: formData.preferredStyle,
-              purpose: "Salon Appointment Deposit",
             },
           }),
         });
@@ -230,18 +252,27 @@ export function WhatsAppBookingForm() {
           </div>
         </div>
 
+        {isVerifying && (
+          <div role="status" className="mt-6 border-l-4 border-gold bg-mist p-5 text-sm">
+            Checking your deposit with Paystack…
+          </div>
+        )}
+
         {depositSuccess && (
           <div role="status" className="mt-6 flex gap-3 border-l-4 border-forest bg-mist p-5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest text-white">
               <CheckIcon width={16} height={16} strokeWidth={2.2} />
             </span>
             <div>
-              <h3 className="text-lg text-forest">Deposit confirmed via Paystack sandbox</h3>
+              <h3 className="text-lg text-forest">
+                GHS {depositSuccess.amount.toFixed(2)} deposit confirmed{depositSuccess.testMode ? " (test mode)" : ""}
+              </h3>
               <p className="mt-1 text-sm">
                 Transaction reference: <strong className="font-mono text-forest">{depositSuccess.reference}</strong>
               </p>
               <p className="mt-1 text-sm text-ink/75">
-                Your slot is reserved in sandbox mode. Send your complete booking to our front desk on WhatsApp.
+                Paystack has confirmed the payment. Send your complete booking to our front desk on WhatsApp to lock in
+                your slot.
               </p>
               <button type="button" onClick={handleFinishWhatsAppWithDeposit} className="btn-primary mt-4 px-5 py-2.5 text-sm">
                 <WhatsAppIcon /> Send Confirmed Booking

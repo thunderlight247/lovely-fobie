@@ -11,7 +11,7 @@ export function StudioInfoCards({ showCta = true }: { showCta?: boolean }) {
       <Reveal className="h-full">
         <article id="hours" className="flex h-full scroll-mt-24 flex-col bg-white p-6 text-ink shadow-xl sm:p-8">
           <div className="relative -mx-6 -mt-6 mb-8 aspect-[16/5] overflow-hidden sm:-mx-8 sm:-mt-8">
-            <Image src="/images/treatment-steam.jpg" alt="" fill sizes="(min-width:768px) 560px, 100vw" className="settle object-cover object-[50%_30%]" />
+            <Image src="/images/lf/strip-hours.jpg" alt="" fill sizes="(min-width:768px) 560px, 100vw" className="settle object-cover" />
           </div>
           <h3 className="text-center text-[30px] sm:text-[34px]">Studio Hours</h3>
           <p className="mt-1 text-center text-sm text-ink/70">{BUSINESS.address}</p>
@@ -35,7 +35,7 @@ export function StudioInfoCards({ showCta = true }: { showCta?: boolean }) {
       <Reveal order={1} className="h-full">
         <article className="flex h-full flex-col bg-white p-6 text-ink shadow-xl sm:p-8">
           <div className="relative -mx-6 -mt-6 mb-8 aspect-[16/5] overflow-hidden sm:-mx-8 sm:-mt-8">
-            <Image src="/images/treatment-consult.jpg" alt="" fill sizes="(min-width:768px) 560px, 100vw" className="settle object-cover object-[50%_30%]" />
+            <Image src="/images/lf/strip-policy.jpg" alt="" fill sizes="(min-width:768px) 560px, 100vw" className="settle object-cover" />
           </div>
           <h3 className="text-center text-[30px] sm:text-[34px]">Salon Policy</h3>
           <p className="mt-1 text-center text-sm text-ink/70">So every guest gets our full attention</p>

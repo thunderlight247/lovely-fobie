@@ -10,7 +10,7 @@ const TILES: Tile[] = [
   { kind: "video", src: "/videos/natural-hair-care.mp4", poster: "/videos/natural-hair-care.jpg", alt: "Natural hair care in progress" },
   { kind: "image", src: "/images/lf/studio-2.jpg", alt: "Side profile of a finished silk press" },
   { kind: "video", src: "/videos/studio-shoot-2.mp4", poster: "/videos/studio-shoot-2.jpg", alt: "Glam portrait session" },
-  { kind: "image", src: "/images/treatment-bridal.jpg", alt: "Bridal beauty preparation" },
+  { kind: "image", src: "/images/lf/t-silk-press-glam.jpg", alt: "Finished glam with a sculpted silk press" },
 ];
 
 /** Reference "Inside The Salon" masonry gallery. */

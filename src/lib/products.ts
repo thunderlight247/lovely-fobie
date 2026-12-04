@@ -8,7 +8,8 @@ import { WHATSAPP_NUMBER } from "./site";
 export interface Product {
   slug: string;
   name: string;
-  note: string;
+  /** One or two sentences: what it is and who it suits. */
+  description: string;
   image: string;
   price?: string;
 }
@@ -17,25 +18,29 @@ export const PRODUCTS: readonly Product[] = [
   {
     slug: "moisture-journey-kit",
     name: "Moisture Journey Kit",
-    note: "Butter, gel, cream-oil, foam and leave-in milk for a full wash-day routine.",
+    description:
+      "Everything for a complete wash day in one set: leave-in milk, curl foam, gel, cream-oil and a sealing butter. Ideal if you are starting a moisture routine for natural hair.",
     image: "/images/lf/product-moisture-kit.jpg",
   },
   {
     slug: "moisture-butter",
     name: "Wrap Me In Softness Moisture Butter",
-    note: "Rich whipped butter that seals in moisture on coils and twists.",
+    description:
+      "A rich whipped butter that seals moisture into coils, twists and braid-outs. Use a small amount on damp hair to keep it soft for days.",
     image: "/images/lf/product-moisture-butter.jpg",
   },
   {
     slug: "leave-in-milk",
     name: "Miracle Milk Leave-In",
-    note: "Lightweight spray leave-in that softens and detangles between washes.",
+    description:
+      "A lightweight spray-on leave-in that softens and detangles without weighing hair down. Great for refreshing curls between wash days.",
     image: "/images/lf/product-leave-in-milk.jpg",
   },
   {
     slug: "butter-and-oil-duo",
     name: "Moisture Butter & Cream-Oil Duo",
-    note: "The pair we reach for most: layer cream-oil, then seal with butter.",
+    description:
+      "Our most-used pairing: smooth on the cream-oil for slip and shine, then seal with the butter. Best for thick, dry or high-porosity hair.",
     image: "/images/lf/product-butter-oil-duo.jpg",
   },
 ];

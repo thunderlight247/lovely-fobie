@@ -14,8 +14,8 @@ export function ServicesShowcase() {
         <WordTexture word="GLAM" rows={10} className="absolute left-0 top-0 hidden h-[460px] w-[45%] text-ink/[0.05] lg:block" />
         <div className="relative mx-auto grid max-w-[1300px] items-center gap-10 lg:grid-cols-[380px_1fr]">
           <Reveal variant="left" className="relative mx-auto h-[300px] w-[300px] sm:h-[340px] sm:w-[340px]">
-            <Frame src="/images/skin-1.jpg" className="absolute left-0 top-4 w-[62%] -rotate-[9deg]" />
-            <Frame src="/images/hair-2.jpg" className="absolute bottom-0 right-2 w-[62%] rotate-[4deg]" />
+            <Frame src="/images/lf/t-fresh-skin.jpg" className="absolute left-0 top-4 w-[62%] -rotate-[9deg]" />
+            <Frame src="/images/lf/t-twists.jpg" className="absolute bottom-0 right-2 w-[62%] rotate-[4deg]" />
           </Reveal>
           <Reveal stagger order={1} className="text-center lg:pr-[10%]">
             <h2 className="section-title">Get To Know Our Treatments</h2>

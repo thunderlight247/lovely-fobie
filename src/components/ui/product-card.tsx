@@ -37,8 +37,8 @@ export function ProductCard({ product, variant = "grid" }: { product: Product; v
             {product.name}
           </a>
         </h3>
-        {feature && <p className="mt-2 text-[15px] leading-snug text-ink/75">{product.note}</p>}
-        <p className="mt-2 text-[14px] font-semibold text-forest">{product.price ?? "Price on request"}</p>
+        <p className={`mt-2 leading-snug text-ink/75 ${feature ? "text-[15px]" : "line-clamp-3 text-[13px]"}`}>{product.description}</p>
+        <p className="mt-auto pt-2 text-[14px] font-semibold text-forest">{product.price ?? "Price on request"}</p>
       </div>
     </article>
   );
