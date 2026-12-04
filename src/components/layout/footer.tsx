@@ -12,8 +12,8 @@ const heading = "font-serif text-[20px] uppercase tracking-[0.1em]";
 export function Footer() {
   return (
     <footer className="text-white">
-      <Wave shape="soft" className="-mb-px h-14 bg-white text-plum sm:h-24" />
-      <div className="bg-plum">
+      <Wave shape="soft" className="-mb-px h-14 bg-white text-forest sm:h-24" />
+      <div className="bg-forest">
       <div className="mx-auto grid max-w-[1400px] gap-12 px-6 pb-12 pt-16 lg:grid-cols-[1.3fr_1fr_1fr] lg:px-10">
         <div className="text-center lg:text-left">
           <h2 className={heading}>Beauty Tips On WhatsApp</h2>

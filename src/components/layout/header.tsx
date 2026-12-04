@@ -22,7 +22,7 @@ export function Logo({ light = false, size = "lg" }: { light?: boolean; size?: "
       />
       <span className="flex flex-col leading-none">
         <span
-          className={`font-serif uppercase tracking-[0.12em] ${lg ? "text-[31px]" : "text-[17px]"} ${light ? "text-white" : "text-plum"}`}
+          className={`font-serif uppercase tracking-[0.12em] ${lg ? "text-[31px]" : "text-[17px]"} ${light ? "text-white" : "text-forest"}`}
         >
           Lovely Fobie
         </span>
@@ -49,7 +49,7 @@ function SearchForm({ className = "" }: { className?: string }) {
         placeholder="Search"
         className="w-full bg-transparent py-1 text-[18px] text-ink placeholder:text-ink/80 focus:outline-none"
       />
-      <button type="submit" aria-label="Search" className="p-1 text-ink hover:text-plum">
+      <button type="submit" aria-label="Search" className="p-1 text-ink hover:text-forest">
         <SearchIcon width={26} height={26} />
       </button>
     </form>
@@ -57,15 +57,15 @@ function SearchForm({ className = "" }: { className?: string }) {
 }
 
 export function Header() {
-  const iconLink = "relative p-1 text-ink transition-colors hover:text-plum";
+  const iconLink = "relative p-1 text-ink transition-colors hover:text-forest";
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-line)] lg:static lg:shadow-none">
       {/* Desktop: Visit Us · logo · search + icons */}
       <div className="mx-auto hidden h-[108px] max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-8 px-10 lg:grid">
         <div className="flex items-center gap-6">
           <p className="max-w-[330px] text-[18px] leading-[24px]">
-            <em className="font-bold text-plum">Visit Us: </em>
-            <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-plum">
+            <em className="font-bold text-forest">Visit Us: </em>
+            <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-forest">
               {BUSINESS.address}
             </a>
           </p>
@@ -81,7 +81,7 @@ export function Header() {
           </a>
           <Link href="/contact" aria-label="Book an appointment" className={iconLink}>
             <CalendarIcon width={28} height={28} />
-            <span className="absolute -right-1.5 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-plum px-1 text-[10px] font-bold text-white">
+            <span className="absolute -right-1.5 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-forest px-1 text-[10px] font-bold text-white">
               3
             </span>
             <span className="sr-only">(3 booking slots daily)</span>
@@ -95,7 +95,7 @@ export function Header() {
             <li key={l.href}>
               <Link
                 href={l.href}
-                className="text-[15px] font-bold uppercase tracking-[0.04em] text-ink transition-colors hover:text-plum"
+                className="text-[15px] font-bold uppercase tracking-[0.04em] text-ink transition-colors hover:text-forest"
               >
                 {l.label}
               </Link>
@@ -104,9 +104,9 @@ export function Header() {
         </ul>
         <Link
           href="/contact"
-          className="absolute right-[12%] top-1/2 flex -translate-y-1/2 items-center gap-2 text-[15px] text-ink hover:text-plum"
+          className="absolute right-[12%] top-1/2 flex -translate-y-1/2 items-center gap-2 text-[15px] text-ink hover:text-forest"
         >
-          <UserIcon width={18} height={18} className="text-plum" /> Contact Us
+          <UserIcon width={18} height={18} className="text-forest" /> Contact Us
         </Link>
       </nav>
 

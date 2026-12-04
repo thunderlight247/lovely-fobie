@@ -2,15 +2,25 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
+export type RevealVariant = "up" | "left" | "right" | "zoom" | "fade";
+
 interface RevealProps {
   children: ReactNode;
-  /** Stagger position; each step delays the slide-in by 0.1s. */
+  /** Position in a group; each step delays the entrance by 0.1s. */
   order?: number;
+  /** Entrance direction. Defaults to a 2rem slide up (the reference's fade-up). */
+  variant?: RevealVariant;
+  /** Animate direct children one after another instead of the block as a whole. */
+  stagger?: boolean;
   className?: string;
 }
 
-/** Slides content up once it scrolls into view. Motion is CSS-only and reduced-motion safe. */
-export function Reveal({ children, order = 0, className = "" }: RevealProps) {
+/**
+ * Plays a one-time entrance when the block scrolls into view.
+ * Motion is pure CSS (globals.css), disabled for reduced-motion users,
+ * and content stays visible if JavaScript never runs.
+ */
+export function Reveal({ children, order = 0, variant = "up", stagger = false, className = "" }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,14 +33,19 @@ export function Reveal({ children, order = 0, className = "" }: RevealProps) {
           observer.disconnect();
         }
       },
-      { rootMargin: "0px 0px -10% 0px" },
+      { rootMargin: "0px 0px -12% 0px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div ref={ref} className={`reveal ${className}`} style={{ "--order": order } as CSSProperties}>
+    <div
+      ref={ref}
+      data-variant={variant}
+      className={`${stagger ? "reveal-stagger" : "reveal"} ${className}`}
+      style={{ "--order": order } as CSSProperties}
+    >
       {children}
     </div>
   );

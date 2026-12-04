@@ -25,7 +25,7 @@ export default function ContactPage() {
       <section className="px-5 pb-16 lg:px-10">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-3xl bg-mist p-12 text-center text-sm font-semibold text-plum">
+            <div className="mx-auto max-w-3xl bg-mist p-12 text-center text-sm font-semibold text-forest">
               Loading booking form…
             </div>
           }
@@ -35,17 +35,17 @@ export default function ContactPage() {
 
         <ul className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-3 text-[15px]">
           <li>
-            <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-plum">
+            <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
               <PinIcon /> Open in Google Maps
             </a>
           </li>
           <li>
-            <a href={`tel:${BUSINESS.phoneTel}`} className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-plum">
+            <a href={`tel:${BUSINESS.phoneTel}`} className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
               <PhoneIcon /> {BUSINESS.phoneDisplay}
             </a>
           </li>
           <li>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-plum">
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
               <WhatsAppIcon /> Front desk chat
             </a>
           </li>

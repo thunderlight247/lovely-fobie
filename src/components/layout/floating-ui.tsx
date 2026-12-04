@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WHATSAPP_URL } from "@/lib/site";
@@ -23,7 +25,7 @@ function useDismissed(id: string) {
 
 /**
  * Persistent overlays from the reference: a vertical gold tab on the right
- * edge, a plum promo pill bottom-left and a dark chat pill bottom-right.
+ * edge, a forest promo pill bottom-left and a dark chat pill bottom-right.
  */
 export function FloatingUI() {
   const [tabHidden, hideTab] = useDismissed("side-tab");
@@ -32,10 +34,10 @@ export function FloatingUI() {
   return (
     <>
       {!tabHidden && (
-        <div className="fixed right-0 top-1/2 z-30 hidden -translate-y-1/2 sm:block">
+        <div style={{ "--d": "1.1s" } as React.CSSProperties} className="intro intro-edge fixed right-0 top-1/2 z-30 hidden -translate-y-1/2 sm:block">
           <Link
             href="/contact"
-            className="flex h-[284px] w-[50px] items-center justify-center rounded-l-[6px] bg-gold font-serif text-[19px] font-medium text-gold-ink shadow-[-3px_3px_10px_rgb(0_0_0/0.18)] transition-colors hover:bg-plum hover:text-white [writing-mode:vertical-rl]"
+            className="flex h-[284px] w-[50px] items-center justify-center rounded-l-[6px] bg-gold font-serif text-[19px] font-medium text-gold-ink shadow-[-3px_3px_10px_rgb(0_0_0/0.18)] transition-colors hover:bg-forest hover:text-white [writing-mode:vertical-rl]"
           >
             Book An Appointment
           </Link>
@@ -51,7 +53,7 @@ export function FloatingUI() {
       )}
 
       {!pillHidden && (
-        <div className="fixed bottom-5 left-5 z-30 flex items-center rounded-[4px] bg-plum text-white shadow-lg">
+        <div style={{ "--d": "1.3s" } as React.CSSProperties} className="intro fixed bottom-5 left-5 z-30 flex items-center rounded-[4px] bg-forest text-white shadow-lg">
           <Link href="/products" className="py-3 pl-[18px] pr-2 text-[16px] font-medium sm:text-[17px]">
             Shop Our Products
           </Link>
@@ -66,7 +68,8 @@ export function FloatingUI() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"
-        className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-[18px] bg-[#333342] px-[18px] py-3 text-[16px] text-white shadow-lg transition-colors hover:bg-plum"
+        style={{ "--d": "1.4s" } as React.CSSProperties}
+        className="intro fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-[18px] bg-[#23352c] px-[18px] py-3 text-[16px] text-white shadow-lg transition-colors hover:bg-forest"
       >
         <WhatsAppIcon width={18} height={18} />
         <span>Chat</span>

@@ -13,13 +13,13 @@ import {
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
 
 const fieldClass =
-  "w-full rounded-[4px] border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink/40 transition-colors focus:border-plum focus:outline-none focus:ring-1 focus:ring-plum";
+  "w-full rounded-[4px] border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink/40 transition-colors focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest";
 const labelClass = "mb-1.5 block text-[13px] font-bold uppercase tracking-[0.06em] text-ink";
 const hintClass = "mt-1 block text-xs text-ink/60";
 
 function pillClass(active: boolean) {
   return `rounded-[4px] px-2 py-2.5 text-[13px] font-semibold transition-colors ${
-    active ? "bg-plum text-white" : "border border-line bg-white text-ink hover:border-plum hover:text-plum"
+    active ? "bg-forest text-white" : "border border-line bg-white text-ink hover:border-forest hover:text-forest"
   }`;
 }
 
@@ -195,7 +195,7 @@ export function WhatsAppBookingForm() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="bg-white p-6 shadow-[0_6px_30px_rgb(85_85_118/0.14)] sm:p-10">
+      <div className="bg-white p-6 shadow-[0_6px_30px_rgb(61_90_77/0.14)] sm:p-10">
         <div className="border-b border-tint pb-6 text-center">
           <h2 className="text-[30px] leading-tight sm:text-[34px]">Reserve Your Session</h2>
           <p className="mx-auto mt-2 max-w-lg text-[15px] leading-relaxed text-ink/80">
@@ -220,7 +220,7 @@ export function WhatsAppBookingForm() {
                   setErrorMessage(null);
                 }}
                 className={`flex flex-col items-center gap-0.5 px-2 py-3 text-sm font-semibold transition-colors sm:flex-row sm:justify-center sm:gap-2 ${
-                  bookingMode === mode ? "bg-white text-plum shadow-sm" : "text-ink/70 hover:text-ink"
+                  bookingMode === mode ? "bg-white text-forest shadow-sm" : "text-ink/70 hover:text-ink"
                 }`}
               >
                 {label}
@@ -231,14 +231,14 @@ export function WhatsAppBookingForm() {
         </div>
 
         {depositSuccess && (
-          <div role="status" className="mt-6 flex gap-3 border-l-4 border-plum bg-mist p-5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-plum text-white">
+          <div role="status" className="mt-6 flex gap-3 border-l-4 border-forest bg-mist p-5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest text-white">
               <CheckIcon width={16} height={16} strokeWidth={2.2} />
             </span>
             <div>
-              <h3 className="text-lg text-plum">Deposit confirmed via Paystack sandbox</h3>
+              <h3 className="text-lg text-forest">Deposit confirmed via Paystack sandbox</h3>
               <p className="mt-1 text-sm">
-                Transaction reference: <strong className="font-mono text-plum">{depositSuccess.reference}</strong>
+                Transaction reference: <strong className="font-mono text-forest">{depositSuccess.reference}</strong>
               </p>
               <p className="mt-1 text-sm text-ink/75">
                 Your slot is reserved in sandbox mode. Send your complete booking to our front desk on WhatsApp.
@@ -352,8 +352,8 @@ export function WhatsAppBookingForm() {
           {bookingMode === "paystack" && (
             <div className="border border-line bg-mist p-4 text-sm">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-bold text-plum">Paystack sandbox deposit</span>
-                <span className="rounded-[3px] bg-plum px-2 py-0.5 font-bold text-white">GHS {depositAmount}.00</span>
+                <span className="font-bold text-forest">Paystack sandbox deposit</span>
+                <span className="rounded-[3px] bg-forest px-2 py-0.5 font-bold text-white">GHS {depositAmount}.00</span>
               </div>
               <p className="mt-2 leading-relaxed text-ink/75">
                 Test checkout supports simulated Mobile Money (MTN, Telecel) and card payments. No real funds are taken.

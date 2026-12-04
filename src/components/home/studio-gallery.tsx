@@ -17,7 +17,7 @@ const TILES: Tile[] = [
 export function StudioGallery() {
   return (
     <section className="bg-mist px-6 pb-16 pt-10 lg:px-10">
-      <Reveal className="mx-auto max-w-[800px] text-center">
+      <Reveal stagger className="mx-auto max-w-[800px] text-center">
         <h2 className="section-title">Inside The Studio</h2>
         <p className="mt-4 text-[17px] leading-[26px]">
           Our space is made for women ready to embrace their natural texture and their glow. From custom consultations
@@ -26,10 +26,10 @@ export function StudioGallery() {
       </Reveal>
       <div className="mx-auto mt-10 max-w-[1200px] columns-2 gap-3 md:columns-3 [&>*]:mb-3">
         {TILES.map((t, i) => (
-          <Reveal key={t.src} order={i % 3} className="break-inside-avoid overflow-hidden">
+          <Reveal key={t.src} order={i % 3} variant="zoom" className="break-inside-avoid overflow-hidden">
             {t.kind === "image" ? (
               <div className={`relative ${i % 2 ? "aspect-[4/5]" : "aspect-[3/4]"}`}>
-                <Image src={t.src} alt={t.alt} fill sizes="(min-width:768px) 400px, 50vw" className="object-cover" />
+                <Image src={t.src} alt={t.alt} fill sizes="(min-width:768px) 400px, 50vw" className="settle object-cover" />
               </div>
             ) : (
               <AmbientClip src={t.src} poster={t.poster} label={t.alt} className="aspect-[4/5] w-full object-cover" />

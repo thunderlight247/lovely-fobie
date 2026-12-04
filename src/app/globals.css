@@ -2,16 +2,19 @@
 
 /* Design tokens — see rea-notes.md §3–5 */
 @theme {
-  --color-plum: #714078;
-  --color-plum-deep: #491450;
-  --color-ink: #555576;
-  --color-ink-soft: #7878a0;
-  --color-gold: #e79f22;
-  --color-gold-ink: #37003e;
-  --color-mist: #f3f3f7;
-  --color-tint: #eeeef1;
-  --color-line: #dddde4;
-  --color-lavender: #aaaabb;
+  /* Greens + champagne gold sampled from the Lovely Fobie logo.
+     forest = logo leaf green (#1e965a) deepened to keep white text at AA (5.5:1). */
+  --color-forest: #16784d;
+  --color-forest-deep: #0e5536;
+  --color-leaf: #1e965a;
+  --color-ink: #3d5a4d;
+  --color-ink-soft: #4a7a64;
+  --color-gold: #d4b25e;
+  --color-gold-ink: #0f3b27;
+  --color-mist: #eef6f1;
+  --color-tint: #e3efe8;
+  --color-line: #d0e2d7;
+  --color-mint: #a2d2ba;
 
   --font-serif: var(--font-frank), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-raleway), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -36,22 +39,22 @@
     letter-spacing: -0.02em;
   }
   :focus-visible {
-    outline: 2px solid var(--color-plum);
+    outline: 2px solid var(--color-forest);
     outline-offset: 3px;
   }
 }
 
 @layer components {
-  /* Primary CTA: gold fill, inverts to white/plum on hover */
+  /* Primary CTA: gold fill, inverts to white/forest on hover */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-[4px] border border-gold bg-gold px-8 py-3.5 text-[15px] font-semibold text-gold-ink shadow-[0_2px_6px_rgb(55_0_62/0.18)] transition-colors duration-300;
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] border border-gold bg-gold px-8 py-3.5 text-[15px] font-semibold text-gold-ink shadow-[0_2px_6px_rgb(15_59_39/0.18)] transition-colors duration-300;
     transition-timing-function: var(--ease-theme);
   }
   .btn-primary:hover {
-    @apply border-plum bg-white text-plum;
+    @apply border-forest bg-white text-forest;
   }
 
-  /* Light button for plum / slate surfaces */
+  /* Light button for forest / slate surfaces */
   .btn-light {
     @apply inline-flex items-center justify-center gap-2 rounded-[4px] border border-white bg-white px-8 py-3.5 text-[15px] font-semibold text-ink transition-colors duration-300;
     transition-timing-function: var(--ease-theme);
@@ -70,39 +73,104 @@
   }
 }
 
-/* Scroll reveal: slide up 2rem, 0.6s, staggered 0.1s (rea-notes §5).
-   Hidden state only applies once JS has flagged the document. */
+/* ---------------------------------------------------------------------------
+   Motion system (rea-notes §5). Reference timing: 0.6s, cubic-bezier(0,0,.3,1),
+   0.1s stagger. Hidden start states only apply once JS has flagged <html>,
+   and everything is skipped for prefers-reduced-motion.
+   ------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Direction presets, read by the keyframes below */
+  [data-variant="up"] { --from: translateY(2rem); }
+  [data-variant="left"] { --from: translateX(-2.5rem); }
+  [data-variant="right"] { --from: translateX(2.5rem); }
+  [data-variant="zoom"] { --from: scale(0.94); }
+  [data-variant="fade"] { --from: none; }
+
+  /* Whole-block reveal on scroll */
   html.js .reveal {
     opacity: 0.01;
-    transform: translateY(2rem);
+    transform: var(--from, translateY(2rem));
   }
   html.js .reveal[data-shown] {
-    animation: slide-in 0.6s var(--ease-out-slow) forwards;
+    animation: enter 0.7s var(--ease-out-slow) forwards;
     animation-delay: calc(var(--order, 0) * 0.1s);
   }
-  .ambient {
-    animation: ambient 30s linear infinite;
+
+  /* Child-by-child reveal: heading, then copy, then button… */
+  html.js .reveal-stagger > * {
+    opacity: 0.01;
+    transform: var(--from, translateY(1.25rem));
+  }
+  html.js .reveal-stagger[data-shown] > * {
+    animation: enter 0.65s var(--ease-out-slow) forwards;
+    animation-delay: calc(var(--order, 0) * 0.1s + var(--child, 0) * 0.09s);
+  }
+  .reveal-stagger > :nth-child(2) { --child: 1; }
+  .reveal-stagger > :nth-child(3) { --child: 2; }
+  .reveal-stagger > :nth-child(4) { --child: 3; }
+  .reveal-stagger > :nth-child(5) { --child: 4; }
+  .reveal-stagger > :nth-child(6) { --child: 5; }
+
+  /* Photos settle from a slight zoom as their block arrives */
+  html.js .reveal .settle {
+    transform: scale(1.08);
+    transition: transform 1.4s var(--ease-out-slow);
+  }
+  html.js .reveal[data-shown] .settle {
+    transform: scale(1);
+  }
+
+  /* Page-load intro (hero, page headers, floating UI): --d sets the delay */
+  html.js .intro {
+    opacity: 0;
+    transform: var(--from, translateY(1.5rem));
+    animation: enter 0.9s var(--ease-out-slow) forwards;
+    animation-delay: var(--d, 0s);
+  }
+  html.js .intro-rise { --from: translateY(3rem) scale(0.98); }
+  html.js .intro-fade { --from: none; }
+  html.js .intro-edge { --from: translateX(100%); }
+  html.js .intro-right { --from: translateX(2.5rem); }
+
+  /* Scroll-linked drift where supported (Chrome/Edge); uses the individual
+     translate property so it never fights transform-based entrances. */
+  @supports (animation-timeline: view()) {
+    .drift {
+      animation: drift-y linear both;
+      animation-timeline: view();
+    }
+    .drift-x {
+      animation: drift-x linear both;
+      animation-timeline: view();
+    }
+    html.js .drift.intro {
+      animation: enter 0.9s var(--ease-out-slow) var(--d, 0s) forwards, drift-y linear both;
+      animation-timeline: auto, view();
+    }
   }
 }
 
-@keyframes slide-in {
+@keyframes drift-y {
+  from { translate: 0 -3rem; }
+  to { translate: 0 3rem; }
+}
+@keyframes drift-x {
+  from { translate: 4rem 0; }
+  to { translate: -4rem 0; }
+}
+
+@keyframes enter {
   from {
     opacity: 0.01;
-    transform: translateY(2rem);
+    transform: var(--from, translateY(2rem));
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes ambient {
-  from {
-    transform: rotate(0) translate(1em) rotate(0);
-  }
-  to {
-    transform: rotate(360deg) translate(1em) rotate(-360deg);
+    transform: none;
   }
 }
 

@@ -31,7 +31,7 @@ export default async function CategoryPage({ params }: PageProps) {
   return (
     <>
       {/* Plum hero with word texture, image right */}
-      <section className="relative overflow-hidden bg-plum text-white">
+      <section className="relative overflow-hidden bg-forest text-white">
         <WordTexture className="text-white/[0.07]" />
         <div className="relative mx-auto grid max-w-[1300px] items-center gap-10 px-5 pb-6 pt-12 lg:grid-cols-2 lg:px-10 lg:pt-16">
           <Reveal className="text-center">
@@ -60,7 +60,7 @@ export default async function CategoryPage({ params }: PageProps) {
 
       <section className="bg-white px-5 pb-20 pt-6 lg:px-10">
         <div className="mx-auto max-w-[1300px]">
-          <p className="text-center text-sm font-semibold text-plum">{pillar.priceNote}</p>
+          <p className="text-center text-sm font-semibold text-forest">{pillar.priceNote}</p>
           <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {pillar.treatments.map((t, i) => (
               <li key={t.slug}>
@@ -78,7 +78,7 @@ export default async function CategoryPage({ params }: PageProps) {
                 <Link
                   key={p.id}
                   href={`/services/${p.id}`}
-                  className="rounded-[4px] border border-line bg-mist px-6 py-3 text-[15px] font-semibold transition-colors hover:border-plum hover:text-plum"
+                  className="rounded-[4px] border border-line bg-mist px-6 py-3 text-[15px] font-semibold transition-colors hover:border-forest hover:text-forest"
                 >
                   {p.title}
                 </Link>

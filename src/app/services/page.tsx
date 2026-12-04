@@ -61,7 +61,7 @@ export default async function ServicesPage({ searchParams }: PageProps) {
               <p className="mt-3 max-w-2xl leading-relaxed text-ink/85">{pillar.blurb}</p>
               <Link
                 href={`/services/${pillar.id}`}
-                className="mt-4 text-[15px] font-semibold text-plum underline underline-offset-4 hover:text-ink"
+                className="mt-4 text-[15px] font-semibold text-forest underline underline-offset-4 hover:text-ink"
               >
                 View {pillar.title.toLowerCase()}
               </Link>

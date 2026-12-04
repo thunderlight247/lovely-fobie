@@ -41,7 +41,7 @@ export function Carousel({
   };
 
   const arrow =
-    "absolute top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-ink text-white shadow-md transition-colors hover:bg-plum disabled:opacity-0 sm:flex";
+    "absolute top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-ink text-white shadow-md transition-colors hover:bg-forest disabled:opacity-0 sm:flex";
 
   return (
     <div className="relative" role="region" aria-roledescription="carousel" aria-label={label}>

@@ -27,9 +27,9 @@ export default function HomePage() {
       {/* Plum band with white cards: hours + policy (reference "training" block) */}
       <section id="policy" className="scroll-mt-20 bg-white">
         <div className="bg-mist">
-          <Wave className="-mb-px h-16 text-plum sm:h-24" />
+          <Wave className="-mb-px h-16 text-forest sm:h-24" />
         </div>
-        <div className="bg-plum px-6 pb-12 pt-6 lg:px-10">
+        <div className="bg-forest px-6 pb-12 pt-6 lg:px-10">
           <Reveal>
             <h2 className="section-title text-center text-white">Studio Policies &amp; Hours</h2>
           </Reveal>
@@ -37,13 +37,13 @@ export default function HomePage() {
             <StudioInfoCards />
           </div>
         </div>
-        <Wave flip className="-mt-px h-16 text-plum sm:h-24" />
+        <Wave flip className="-mt-px h-16 text-forest sm:h-24" />
       </section>
 
       {/* Reference "behind the chair" block */}
       <section className="overflow-hidden bg-white px-6 pb-6 lg:px-10">
         <div className="mx-auto grid max-w-[1300px] items-center gap-8 lg:grid-cols-[1fr_1fr]">
-          <Reveal className="text-center">
+          <Reveal stagger className="text-center">
             <p className="eyebrow">Meet Lovely Fobie</p>
             <h2 className="section-title mt-2">Beauty That Starts With Health</h2>
             <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-[26px]">
@@ -57,8 +57,8 @@ export default function HomePage() {
               See Our Services
             </Link>
           </Reveal>
-          <div className="relative mx-auto h-[420px] w-full max-w-[560px] sm:h-[520px]">
-            <Contours tone="plum" className="absolute inset-0 h-full w-full object-cover [mask-image:radial-gradient(closest-side,black_60%,transparent)]" />
+          <Reveal variant="right" order={1} className="relative mx-auto h-[420px] w-full max-w-[560px] sm:h-[520px]">
+            <Contours tone="green" className="drift absolute inset-0 h-full w-full object-cover [mask-image:radial-gradient(closest-side,black_60%,transparent)]" />
             <Image
               src="/images/lf/feature-portrait.png"
               alt="A client's finished silk press, side profile"
@@ -67,7 +67,7 @@ export default function HomePage() {
               sizes="(min-width:1024px) 340px, 70vw"
               className="absolute bottom-0 left-1/2 h-[94%] w-auto max-w-none -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
             />
-          </div>
+          </Reveal>
         </div>
       </section>
     </>

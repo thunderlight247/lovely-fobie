@@ -40,11 +40,11 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
     <>
       <nav aria-label="Breadcrumb" className="bg-mist">
         <ol className="mx-auto flex max-w-[1300px] flex-wrap items-center gap-2 px-5 py-4 text-sm text-[#999] lg:px-10">
-          <li><Link href="/" className="hover:text-plum">Home</Link></li>
+          <li><Link href="/" className="hover:text-forest">Home</Link></li>
           <li aria-hidden>/</li>
-          <li><Link href="/services" className="hover:text-plum">Services</Link></li>
+          <li><Link href="/services" className="hover:text-forest">Services</Link></li>
           <li aria-hidden>/</li>
-          <li><Link href={`/services/${treatment.category}`} className="hover:text-plum">{treatment.categoryTitle}</Link></li>
+          <li><Link href={`/services/${treatment.category}`} className="hover:text-forest">{treatment.categoryTitle}</Link></li>
           <li aria-hidden>/</li>
           <li aria-current="page" className="text-ink">{treatment.name}</li>
         </ol>
@@ -52,7 +52,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
 
       <section className="px-5 py-12 lg:px-10 lg:py-16">
         <div className="mx-auto grid max-w-[1300px] gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="relative aspect-[4/5] bg-mist p-3 shadow-[0_6px_24px_rgb(85_85_118/0.12)] lg:sticky lg:top-8 lg:self-start">
+          <div className="relative aspect-[4/5] bg-mist p-3 shadow-[0_6px_24px_rgb(61_90_77/0.12)] lg:sticky lg:top-8 lg:self-start">
             <div className="relative h-full w-full overflow-hidden">
               <Image src={treatment.image} alt={treatment.name} fill priority sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
             </div>
@@ -71,7 +71,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
               ].map(([k, v]) => (
                 <div key={k} className="bg-white p-4">
                   <dt className="text-xs uppercase tracking-[0.08em] text-[#969696]">{k}</dt>
-                  <dd className="mt-1 text-sm font-semibold text-plum">{v}</dd>
+                  <dd className="mt-1 text-sm font-semibold text-forest">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -91,7 +91,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
             <ul className="mt-4 space-y-3">
               {treatment.benefits.map((b) => (
                 <li key={b} className="flex gap-3 leading-relaxed">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-plum text-white">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-forest text-white">
                     <CheckIcon width={14} height={14} strokeWidth={2.2} />
                   </span>
                   {b}
@@ -103,14 +103,14 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
             <ol className="mt-4 space-y-3">
               {treatment.steps.map((s, i) => (
                 <li key={s} className="flex items-center gap-4 bg-mist p-4">
-                  <span className="font-serif text-2xl text-plum">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="font-serif text-2xl text-forest">{String(i + 1).padStart(2, "0")}</span>
                   <span>{s}</span>
                 </li>
               ))}
             </ol>
 
             <div className="mt-10 flex gap-3 border-l-4 border-gold bg-mist p-5">
-              <ClockIcon className="mt-0.5 shrink-0 text-plum" />
+              <ClockIcon className="mt-0.5 shrink-0 text-forest" />
               <p>
                 <strong>Suitable for:</strong> {treatment.suitableFor}
               </p>

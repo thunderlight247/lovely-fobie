@@ -11,12 +11,12 @@ import { Reveal } from "@/components/ui/reveal";
  */
 export function BestSellersBand() {
   return (
-    <section className="relative bg-plum text-white">
+    <section className="relative bg-forest text-white">
       <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1fr_370px] lg:pr-[50px]">
         {/* Pinned side */}
         <div className="relative lg:sticky lg:top-0 lg:h-screen lg:max-h-[900px]">
-          <WordTexture rows={8} className="absolute inset-x-0 bottom-0 hidden h-[52%] text-white/[0.16] lg:block" />
-          <Reveal className="relative z-10 mx-auto max-w-[600px] px-6 pb-10 pt-12 text-center lg:absolute lg:left-[8%] lg:top-[150px] lg:w-[48%] lg:p-0">
+          <WordTexture rows={8} className="drift-x absolute inset-x-0 bottom-0 hidden h-[52%] text-white/[0.16] lg:block" />
+          <Reveal stagger className="relative z-10 mx-auto max-w-[600px] px-6 pb-10 pt-12 text-center lg:absolute lg:left-[8%] lg:top-[150px] lg:w-[48%] lg:p-0">
             <h2 className="text-[38px] leading-tight sm:text-[44px] lg:text-[52px] lg:leading-[60px]">Our Best Sellers</h2>
             <p className="mx-auto mt-5 max-w-[580px] text-[17px] leading-[26px] text-white/95 sm:text-[18px]">
               The moisture heroes our clients reorder most. They hydrate, soften and define, so your hair feels
@@ -26,6 +26,7 @@ export function BestSellersBand() {
               Shop Our Products
             </Link>
           </Reveal>
+          <Reveal variant="right" className="pointer-events-none absolute inset-0 hidden lg:block">
           <Image
             src="/images/lf/band-portrait.png"
             alt=""
@@ -34,6 +35,7 @@ export function BestSellersBand() {
             sizes="(min-width:1024px) 520px, 0px"
             className="pointer-events-none absolute -top-24 right-[-4%] hidden h-[calc(100%+6rem)] w-auto max-w-none lg:block"
           />
+          </Reveal>
         </div>
 
         {/* Scrolling product column */}

@@ -48,7 +48,7 @@ export function MobileNav() {
         inert={!open}
         className={`fixed inset-y-0 left-0 z-50 flex w-[86%] max-w-sm flex-col bg-white transition-transform duration-300 ease-[var(--ease-out-slow)] ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="flex items-center justify-between bg-plum px-5 py-4 text-white">
+        <div className="flex items-center justify-between bg-forest px-5 py-4 text-white">
           <span className="font-serif text-lg uppercase tracking-[0.14em]">Menu</span>
           <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="p-1">
             <CloseIcon width={24} height={24} />

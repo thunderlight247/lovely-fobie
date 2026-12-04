@@ -4,7 +4,7 @@ import { WhatsAppIcon } from "./icons";
 
 /**
  * Product tile modelled on the reference: photo on a soft grey studio backdrop,
- * centred title, plum price line, and a gold order bar (always visible on
+ * centred title, forest price line, and a gold order bar (always visible on
  * mobile, revealed on hover on desktop).
  */
 export function ProductCard({ product, variant = "grid" }: { product: Product; variant?: "grid" | "feature" }) {
@@ -17,7 +17,7 @@ export function ProductCard({ product, variant = "grid" }: { product: Product; v
         href={order}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative block aspect-square overflow-hidden bg-mist shadow-[0_3px_12px_rgb(85_85_118/0.12)]"
+        className="relative block aspect-square overflow-hidden bg-mist shadow-[0_3px_12px_rgb(61_90_77/0.12)]"
         aria-label={`Order ${product.name} on WhatsApp`}
       >
         <Image
@@ -38,7 +38,7 @@ export function ProductCard({ product, variant = "grid" }: { product: Product; v
           </a>
         </h3>
         {feature && <p className="mt-2 text-[15px] leading-snug text-ink/75">{product.note}</p>}
-        <p className="mt-2 text-[14px] font-semibold text-plum">{product.price ?? "Price on request"}</p>
+        <p className="mt-2 text-[14px] font-semibold text-forest">{product.price ?? "Price on request"}</p>
       </div>
     </article>
   );

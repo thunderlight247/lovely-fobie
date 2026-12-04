@@ -29,7 +29,7 @@ export function BookingPaths() {
           <Reveal key={p.title} order={i} className="h-full">
             <article className="flex h-full flex-col bg-ink p-2.5 text-center text-white">
               <div className="relative aspect-[16/11] overflow-hidden">
-                <Image src={p.image} alt="" fill sizes="(min-width:768px) 560px, 100vw" className="object-cover" />
+                <Image src={p.image} alt="" fill sizes="(min-width:768px) 560px, 100vw" className="settle object-cover" />
               </div>
               <div className="flex flex-1 flex-col items-center px-4 pb-8 pt-12 sm:px-8">
                 <h3 className="text-[30px] leading-tight tracking-[0.01em] sm:text-[34px]">{p.title}</h3>
