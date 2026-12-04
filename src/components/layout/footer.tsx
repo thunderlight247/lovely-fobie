@@ -1,106 +1,81 @@
 import Link from "next/link";
-import { BUSINESS, HOURS, BOOKING_TIMES, WHATSAPP_URL } from "@/lib/site";
+import { BUSINESS, HOURS, PILLARS, WHATSAPP_URL } from "@/lib/site";
+import { Wave } from "@/components/ui/decor";
+import { ClockIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { Wordmark } from "./header";
+
+const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`;
 
 export function Footer() {
-  const mapQuery = encodeURIComponent(BUSINESS.address);
+  const openDays = HOURS.filter((h) => !h.closed).map((h) => h.day.slice(0, 3));
+  const closedDays = HOURS.filter((h) => h.closed).map((h) => h.day);
 
   return (
-    <footer id="contact" className="bg-emerald-deep text-white border-t border-white/10">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-16">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Brand Info */}
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-emerald-deep font-serif text-lg font-bold">
-                L
-              </span>
-              <p className="font-serif text-xl font-bold">{BUSINESS.name}</p>
-            </div>
-            <p className="mt-3 text-xs sm:text-sm text-white/70 leading-relaxed">
-              In partnership with {BUSINESS.partner}. Science-backed hair, skin, and beauty solutions led by a Doctor of Pharmacy.
-            </p>
-            <div className="mt-4">
-              <Link
-                href="/contact"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-rose-gold hover:bg-white/20 transition-colors border border-white/15"
-              >
-                <span>Book an Appointment →</span>
-              </Link>
-            </div>
+    <footer className="text-white">
+      <Wave className="-mb-px text-plum" />
+      <div className="bg-plum">
+        <div className="mx-auto grid max-w-[1400px] gap-12 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-10">
+          <div className="space-y-4">
+            <Wordmark light />
+            <p className="text-[15px] leading-relaxed text-white/80">In partnership with {BUSINESS.partner}.</p>
           </div>
 
-          {/* Visit & Contact */}
-          <address className="text-sm not-italic">
-            <p className="font-serif font-bold text-base text-rose-gold">Studio Location</p>
-            <p className="mt-2.5 text-white/80">{BUSINESS.address}</p>
-            <a
-              className="mt-3 block font-semibold text-white hover:text-rose-gold transition-colors"
-              href={`tel:${BUSINESS.phoneTel}`}
-            >
-              📞 {BUSINESS.phoneDisplay}
-            </a>
-            <a
-              className="mt-2 block text-xs text-[#25D366] hover:underline"
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              💬 WhatsApp: +233 24 056 5892
-            </a>
-            <p className="mt-3 inline-block rounded-lg bg-white/10 px-2.5 py-1 text-xs text-white/80">
-              {BUSINESS.payment}
-            </p>
-          </address>
+          <div>
+            <h2 className="font-serif text-xl uppercase tracking-[0.08em]">Visit</h2>
+            <ul className="mt-5 space-y-4 text-[15px]">
+              <li className="flex gap-3">
+                <PinIcon className="mt-0.5 shrink-0" />
+                <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-gold">
+                  {BUSINESS.address}
+                </a>
+              </li>
+              <li className="flex gap-3">
+                <PhoneIcon className="mt-0.5 shrink-0" />
+                <a href={`tel:${BUSINESS.phoneTel}`} className="underline underline-offset-4 hover:text-gold">
+                  {BUSINESS.phoneDisplay}
+                </a>
+              </li>
+              <li className="flex gap-3">
+                <WhatsAppIcon className="mt-0.5 shrink-0" />
+                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-gold">
+                  Chat with the front desk
+                </a>
+              </li>
+            </ul>
+          </div>
 
-          {/* Operating Hours */}
-          <div id="hours" className="text-sm">
-            <p className="font-serif font-bold text-base text-rose-gold">Opening Hours</p>
-            <dl className="mt-2.5 space-y-1.5 text-xs sm:text-sm">
-              {HOURS.map((h) => (
-                <div key={h.day} className="flex justify-between gap-3 py-0.5 border-b border-white/5">
-                  <dt className="text-white/80">{h.day}</dt>
-                  <dd className={h.closed ? "font-semibold text-rose-gold" : "text-white"}>
-                    {h.hours}
-                  </dd>
-                </div>
+          <div>
+            <h2 className="font-serif text-xl uppercase tracking-[0.08em]">Helpful Links</h2>
+            <ul className="mt-5 space-y-3 text-[15px] text-white/85">
+              <li><Link href="/services" className="hover:text-gold">All Services</Link></li>
+              {PILLARS.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/services/${p.id}`} className="hover:text-gold">{p.title}</Link>
+                </li>
               ))}
-            </dl>
-
-            <div className="mt-4 rounded-xl bg-white/10 p-2.5 text-xs">
-              <span className="font-bold text-rose-gold block mb-1">Booking Slots:</span>
-              <span className="text-white/85">{BOOKING_TIMES.join(" • ")}</span>
-            </div>
+              <li><Link href="/#policy" className="hover:text-gold">Salon Policy</Link></li>
+              <li><Link href="/contact" className="hover:text-gold">Book &amp; Contact</Link></li>
+            </ul>
           </div>
 
-          {/* Directions & Maps */}
           <div>
-            <p className="font-serif font-bold text-base text-rose-gold mb-2.5">Find Studio</p>
-            <p className="text-xs text-white/70 mb-3">
-              Dave Junction, Ho, Volta Region. Easy access and parking available.
-            </p>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="grid min-h-24 place-items-center rounded-2xl border border-white/20 bg-white/5 text-sm transition-transform hover:scale-[1.02] p-4 text-center"
-            >
-              <span className="rounded-full bg-white px-4 py-2 font-semibold text-xs text-emerald-deep shadow-md">
-                🗺️ Open in Google Maps
+            <h2 className="font-serif text-xl uppercase tracking-[0.08em]">Hours</h2>
+            <p className="mt-5 flex gap-3 text-[15px] leading-relaxed">
+              <ClockIcon className="mt-0.5 shrink-0" />
+              <span>
+                {openDays.join(", ")}
+                <br />
+                9:00 AM – 8:00 PM
+                <br />
+                <span className="text-white/70">Closed {closedDays.join(" & ")}</span>
               </span>
-            </a>
+            </p>
+            <p className="mt-4 text-sm text-white/70">{BUSINESS.payment}</p>
           </div>
         </div>
-
-        {/* Bottom copyright & quick links */}
-        <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/60">
-          <p>© {new Date().getFullYear()} {BUSINESS.fullName}. All rights reserved.</p>
-          <div className="flex gap-4">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <Link href="/services" className="hover:text-white transition-colors">Services</Link>
-            <Link href="/#policy" className="hover:text-white transition-colors">Salon Policy</Link>
-            <Link href="/contact" className="hover:text-white transition-colors">Book & Contact</Link>
-          </div>
-        </div>
+      </div>
+      <div className="bg-plum-deep px-6 py-4 text-center text-[13px] text-white/75">
+        © {new Date().getFullYear()} {BUSINESS.name}. All rights reserved.
       </div>
     </footer>
   );

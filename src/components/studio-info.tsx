@@ -1,0 +1,59 @@
+import Link from "next/link";
+import { BOOKING_TIMES, BUSINESS, HOURS, SALON_POLICIES } from "@/lib/site";
+import { CheckIcon } from "@/components/ui/icons";
+import { Reveal } from "@/components/ui/reveal";
+
+/** Hours + policy as two white cards; used on plum (home) and white (contact). */
+export function StudioInfoCards({ showCta = true }: { showCta?: boolean }) {
+  return (
+    <div className="mx-auto grid max-w-[1200px] gap-6 md:grid-cols-2">
+      <Reveal className="h-full">
+        <article id="hours" className="flex h-full scroll-mt-24 flex-col bg-white p-6 text-ink shadow-xl sm:p-8">
+          <h3 className="text-center text-[30px] sm:text-[34px]">Studio Hours</h3>
+          <p className="mt-1 text-center text-sm text-ink/70">{BUSINESS.address}</p>
+          <table className="mt-6 w-full text-[15px]">
+            <tbody>
+              {HOURS.map((h) => (
+                <tr key={h.day} className="border-b border-tint last:border-0">
+                  <th scope="row" className="py-2.5 text-left font-medium">{h.day}</th>
+                  <td className={`py-2.5 text-right font-semibold ${h.closed ? "text-ink/45" : "text-plum"}`}>{h.hours}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-6 bg-mist p-4 text-center">
+            <p className="text-sm font-bold">Daily booking slots</p>
+            <p className="mt-1 text-sm text-plum">{BOOKING_TIMES.join(" · ")}</p>
+          </div>
+        </article>
+      </Reveal>
+
+      <Reveal order={1} className="h-full">
+        <article className="flex h-full flex-col bg-white p-6 text-ink shadow-xl sm:p-8">
+          <h3 className="text-center text-[30px] sm:text-[34px]">Salon Policy</h3>
+          <p className="mt-1 text-center text-sm text-ink/70">So every guest gets our full attention</p>
+          <ul className="mt-6 space-y-4 text-[15px] leading-relaxed">
+            {SALON_POLICIES.map((p) => (
+              <li key={p} className="flex gap-3">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-plum text-white">
+                  <CheckIcon width={14} height={14} strokeWidth={2.2} />
+                </span>
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 bg-mist p-4 text-center text-sm">
+            Balance payments: <strong className="text-plum">cash only at the studio</strong>
+          </p>
+          {showCta && (
+            <div className="mt-auto pt-6 text-center">
+              <Link href="/contact" className="btn-primary w-full max-w-[300px]">
+                Reserve A Time Slot
+              </Link>
+            </div>
+          )}
+        </article>
+      </Reveal>
+    </div>
+  );
+}

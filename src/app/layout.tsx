@@ -1,12 +1,28 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import localFont from "next/font/local";
 import "./globals.css";
-import { SmoothScroll } from "@/components/providers/smooth-scroll";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
-import { Navbar } from "@/components/layout/navbar";
+import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { WhatsAppFab } from "@/components/layout/whatsapp-fab";
 import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
+
+// Self-hosted Google Fonts (OFL), latin subset, variable weight. See rea-notes.md §3.
+const frank = localFont({
+  src: [{ path: "./fonts/frank-ruhl-libre-latin.woff2", weight: "300 900", style: "normal" }],
+  variable: "--font-frank",
+  display: "swap",
+});
+
+const raleway = localFont({
+  src: [
+    { path: "./fonts/raleway-latin.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/raleway-italic-latin.woff2", weight: "100 900", style: "italic" },
+  ],
+  variable: "--font-raleway",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: `${BUSINESS.name} | Hair, Makeup & Skincare in Ho`,
@@ -40,24 +56,24 @@ const schema = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${frank.variable} ${raleway.variable}`} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
-          rel="stylesheet"
-        />
+        {/* Enables scroll-reveal hidden states only when JS runs */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-        <SmoothScroll>
-          <AnnouncementBar />
-          <Navbar />
-          <main>{children}</main>
-          <Footer />
-          <WhatsAppFab />
-        </SmoothScroll>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2"
+        >
+          Skip to content
+        </a>
+        <AnnouncementBar />
+        <Header />
+        <main id="main">{children}</main>
+        <Footer />
+        <WhatsAppFab />
       </body>
     </html>
   );

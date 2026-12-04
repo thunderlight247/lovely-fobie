@@ -1,31 +1,114 @@
 @import "tailwindcss";
 
+/* Design tokens — see rea-notes.md §3–5 */
 @theme {
-  --color-rose-gold: #d9a99a;
-  --color-nude: #f6ece6;
-  --color-sage: #a9bfa9;
-  --color-emerald-deep: #1f4a3a;
-  --color-ink: #23201e;
-  --font-serif: "Playfair Display", Georgia, Cambria, serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-plum: #714078;
+  --color-plum-deep: #491450;
+  --color-ink: #555576;
+  --color-ink-soft: #7878a0;
+  --color-gold: #e79f22;
+  --color-gold-ink: #37003e;
+  --color-mist: #f3f3f7;
+  --color-tint: #eeeef1;
+  --color-line: #dddde4;
+  --color-lavender: #aaaabb;
+
+  --font-serif: var(--font-frank), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-raleway), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --ease-theme: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-out-slow: cubic-bezier(0, 0, 0.3, 1);
 }
 
-html { scroll-behavior: auto; }
-html.lenis, html.lenis body { height: auto; }
-body { background: #fffaf7; color: var(--color-ink); font-family: var(--font-sans); }
-
-.marquee { animation: marquee 30s linear infinite; }
-@keyframes marquee { to { transform: translateX(-50%); } }
-
-.shimmer { position: relative; overflow: hidden; }
-.shimmer::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%);
-  transform: translateX(-100%); animation: shimmer 3s infinite;
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    letter-spacing: 0.02em;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif font-normal;
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-plum);
+    outline-offset: 3px;
+  }
 }
-@keyframes shimmer { to { transform: translateX(100%); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .marquee, .shimmer::after { animation: none; }
+@layer components {
+  /* Primary CTA: gold fill, inverts to white/plum on hover */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] border border-gold bg-gold px-8 py-3.5 text-[15px] font-semibold text-gold-ink shadow-[0_2px_6px_rgb(55_0_62/0.18)] transition-colors duration-300;
+    transition-timing-function: var(--ease-theme);
+  }
+  .btn-primary:hover {
+    @apply border-plum bg-white text-plum;
+  }
+
+  /* Light button for plum / slate surfaces */
+  .btn-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] border border-white bg-white px-8 py-3.5 text-[15px] font-semibold text-ink transition-colors duration-300;
+    transition-timing-function: var(--ease-theme);
+  }
+  .btn-light:hover {
+    @apply border-white bg-ink text-white;
+  }
+
+  .eyebrow {
+    @apply text-base font-bold text-ink sm:text-lg;
+  }
+
+  .section-title {
+    @apply text-[30px] leading-tight sm:text-[34px] lg:text-[50px] lg:leading-[1.15];
+    text-transform: capitalize;
+  }
 }
-:focus-visible { outline: 2px solid var(--color-emerald-deep); outline-offset: 3px; }
+
+/* Scroll reveal: slide up 2rem, 0.6s, staggered 0.1s (rea-notes §5).
+   Hidden state only applies once JS has flagged the document. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .reveal {
+    opacity: 0.01;
+    transform: translateY(2rem);
+  }
+  html.js .reveal[data-shown] {
+    animation: slide-in 0.6s var(--ease-out-slow) forwards;
+    animation-delay: calc(var(--order, 0) * 0.1s);
+  }
+  .ambient {
+    animation: ambient 30s linear infinite;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0.01;
+    transform: translateY(2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ambient {
+  from {
+    transform: rotate(0) translate(1em) rotate(0);
+  }
+  to {
+    transform: rotate(360deg) translate(1em) rotate(-360deg);
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

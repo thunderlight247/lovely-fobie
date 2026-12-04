@@ -1,0 +1,9 @@
+export const NAV_LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/services", label: "Services" },
+  { href: "/services/hair", label: "Hair" },
+  { href: "/services/makeup", label: "Makeup" },
+  { href: "/services/skin", label: "Skincare" },
+  { href: "/#policy", label: "Policy & Hours" },
+  { href: "/contact", label: "Book" },
+] as const;

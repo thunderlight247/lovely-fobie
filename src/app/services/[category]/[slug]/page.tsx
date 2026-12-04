@@ -1,33 +1,24 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  TREATMENTS,
-  getTreatmentBySlug,
-  getPillarById,
-  WHATSAPP_NUMBER,
-  Treatment,
-} from "@/lib/site";
+import { TREATMENTS, WHATSAPP_NUMBER, getPillarById, getTreatmentBySlug } from "@/lib/site";
+import { Wave } from "@/components/ui/decor";
+import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { Reveal } from "@/components/ui/reveal";
+import { TreatmentCard } from "@/components/ui/treatment-card";
 
 interface PageProps {
-  params: Promise<{
-    category: string;
-    slug: string;
-  }>;
+  params: Promise<{ category: string; slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return TREATMENTS.map((t) => ({
-    category: t.category,
-    slug: t.slug,
-  }));
+export function generateStaticParams() {
+  return TREATMENTS.map((t) => ({ category: t.category, slug: t.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const treatment = getTreatmentBySlug(slug);
+  const treatment = getTreatmentBySlug((await params).slug);
   if (!treatment) return { title: "Treatment Not Found" };
-
   return {
     title: `${treatment.name} | Lovely Fobie Glam & Health Consult`,
     description: treatment.shortNote,
@@ -35,236 +26,119 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function TreatmentDetailPage({ params }: PageProps) {
-  const { slug } = await params;
+  const { category, slug } = await params;
   const treatment = getTreatmentBySlug(slug);
-
-  if (!treatment) {
-    notFound();
-  }
+  if (!treatment || treatment.category !== category) notFound();
 
   const pillar = getPillarById(treatment.category);
-  const relatedTreatments = TREATMENTS.filter(
-    (t) => t.category === treatment.category && t.slug !== treatment.slug
-  );
-
+  const related = TREATMENTS.filter((t) => t.category === treatment.category && t.slug !== treatment.slug);
   const whatsappInquiryUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    `Hello Lovely Fobie Glam! I am interested in booking: ${treatment.name} (${treatment.duration}). Please let me know the next available slot.`
+    `Hello Lovely Fobie Glam! I am interested in booking: ${treatment.name} (${treatment.duration}). Please let me know the next available slot.`,
   )}`;
 
   return (
-    <div className="bg-[#fffaf7] pb-24">
-      {/* Top Breadcrumb Bar */}
-      <nav className="border-b border-neutral-200/60 bg-white/60 py-4" aria-label="Breadcrumb">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 text-xs font-medium text-ink/60 sm:px-6">
-          <Link href="/" className="hover:text-emerald-deep">Home</Link>
-          <span>/</span>
-          <Link href="/#services" className="hover:text-emerald-deep">Services</Link>
-          <span>/</span>
-          <Link href={`/services/${treatment.category}`} className="hover:text-emerald-deep">
-            {treatment.categoryTitle}
-          </Link>
-          <span>/</span>
-          <span className="text-emerald-deep font-semibold">{treatment.name}</span>
-        </div>
+    <>
+      <nav aria-label="Breadcrumb" className="bg-mist">
+        <ol className="mx-auto flex max-w-[1300px] flex-wrap items-center gap-2 px-5 py-4 text-sm text-[#999] lg:px-10">
+          <li><Link href="/" className="hover:text-plum">Home</Link></li>
+          <li aria-hidden>/</li>
+          <li><Link href="/services" className="hover:text-plum">Services</Link></li>
+          <li aria-hidden>/</li>
+          <li><Link href={`/services/${treatment.category}`} className="hover:text-plum">{treatment.categoryTitle}</Link></li>
+          <li aria-hidden>/</li>
+          <li aria-current="page" className="text-ink">{treatment.name}</li>
+        </ol>
       </nav>
 
-      {/* Main Treatment Hero Section (21st.dev Inspired Product/Service Detail Layout) */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 sm:pt-14">
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-          {/* Left Column: High-Res Image Display (5 Cols) */}
-          <div className="lg:col-span-5">
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl border border-neutral-200/80 bg-neutral-100 shadow-xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={treatment.image}
-                alt={treatment.name}
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="absolute top-4 left-4">
-                <span className="rounded-full bg-white/95 px-3.5 py-1 text-xs font-bold text-emerald-deep shadow-md backdrop-blur-md">
-                  {treatment.categoryTitle}
-                </span>
-              </div>
-              <div className="absolute bottom-4 right-4">
-                <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-                  ⏱️ {treatment.duration}
-                </span>
-              </div>
+      <section className="px-5 py-12 lg:px-10 lg:py-16">
+        <div className="mx-auto grid max-w-[1300px] gap-10 lg:grid-cols-2 lg:gap-16">
+          <div className="relative aspect-[4/5] bg-mist p-3 shadow-[0_6px_24px_rgb(85_85_118/0.12)] lg:sticky lg:top-8 lg:self-start">
+            <div className="relative h-full w-full overflow-hidden">
+              <Image src={treatment.image} alt={treatment.name} fill priority sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
             </div>
           </div>
 
-          {/* Right Column: Treatment Details & Booking CTA (7 Cols) */}
-          <div className="lg:col-span-7 flex flex-col justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-nude px-3 py-1 text-xs font-semibold text-emerald-deep mb-3">
-                <span>✨</span> Specialty Treatment
-              </div>
+          <div>
+            <p className="eyebrow">{pillar?.badge}</p>
+            <h1 className="mt-2 text-[40px] leading-tight lg:text-[52px]">{treatment.name}</h1>
+            <p className="mt-3 text-lg text-ink/85">{treatment.shortNote}</p>
 
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-emerald-deep">
-                {treatment.name}
-              </h1>
-
-              <p className="mt-4 text-base sm:text-lg text-ink/80 leading-relaxed">
-                {treatment.description}
-              </p>
-
-              {/* Quick Specs Pill Grid */}
-              <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 border-y border-neutral-200/60 py-5">
-                <div>
-                  <span className="block text-[11px] uppercase tracking-wider text-ink/50 font-semibold">
-                    Duration
-                  </span>
-                  <span className="text-sm sm:text-base font-bold text-emerald-deep">
-                    {treatment.duration}
-                  </span>
+            <dl className="mt-6 grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-3">
+              {[
+                ["Duration", treatment.duration],
+                ["Price guide", treatment.priceGuide],
+                ["Deposit", `GHS ${treatment.depositAmount}`],
+              ].map(([k, v]) => (
+                <div key={k} className="bg-white p-4">
+                  <dt className="text-xs uppercase tracking-[0.08em] text-[#969696]">{k}</dt>
+                  <dd className="mt-1 text-sm font-semibold text-plum">{v}</dd>
                 </div>
-                <div>
-                  <span className="block text-[11px] uppercase tracking-wider text-ink/50 font-semibold">
-                    Pricing Guide
-                  </span>
-                  <span className="text-sm sm:text-base font-bold text-emerald-deep">
-                    {treatment.priceGuide}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[11px] uppercase tracking-wider text-ink/50 font-semibold">
-                    Supervision
-                  </span>
-                  <span className="text-sm sm:text-base font-bold text-emerald-deep">
-                    PharmD Guided
-                  </span>
-                </div>
-              </div>
+              ))}
+            </dl>
 
-              {/* Action Buttons */}
-              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <Link
-                  href={`/contact?service=${encodeURIComponent(treatment.name)}`}
-                  className="shimmer flex-1 flex items-center justify-center gap-2 rounded-2xl bg-emerald-deep px-6 py-4 text-sm font-bold text-white shadow-lg hover:bg-emerald-deep/90 transition-all hover:scale-[1.01] active:scale-[0.99] text-center"
-                >
-                  <span>Book This Treatment</span>
-                  <span>→</span>
-                </Link>
-
-                <a
-                  href={whatsappInquiryUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-2xl border border-[#25D366]/40 bg-[#25D366]/10 px-6 py-4 text-sm font-bold text-emerald-deep hover:bg-[#25D366]/20 transition-all text-center"
-                >
-                  <span>Inquire on WhatsApp</span>
-                  <span>💬</span>
-                </a>
-              </div>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href={`/contact?service=${encodeURIComponent(treatment.name)}`} className="btn-primary flex-1">
+                Book This Treatment
+              </Link>
+              <a href={whatsappInquiryUrl} target="_blank" rel="noopener noreferrer" className="btn-light flex-1 border-ink">
+                <WhatsAppIcon /> Ask On WhatsApp
+              </a>
             </div>
 
-            {/* Suitable For Card */}
-            <div className="mt-8 rounded-2xl bg-white p-5 border border-neutral-200/80 shadow-xs">
-              <span className="text-xs font-bold uppercase tracking-wider text-rose-gold block mb-1">
-                Recommended For:
-              </span>
-              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
-                {treatment.suitableFor}
-              </p>
-            </div>
-          </div>
-        </div>
+            <p className="mt-10 text-[17px] leading-relaxed">{treatment.description}</p>
 
-        {/* Benefits & Step-by-Step Procedure Grid */}
-        <div className="mt-14 sm:mt-18 grid gap-8 md:grid-cols-2">
-          {/* Benefits */}
-          <div className="rounded-3xl border border-neutral-200/80 bg-white/80 p-6 sm:p-8 shadow-xs backdrop-blur-md">
-            <h3 className="font-serif text-xl font-bold text-emerald-deep mb-4 flex items-center gap-2">
-              <span>🌿</span> Key Benefits & Results
-            </h3>
-            <ul className="space-y-3 text-xs sm:text-sm text-ink/75">
-              {treatment.benefits.map((b, i) => (
-                <li key={i} className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-deep/10 text-emerald-deep text-xs font-bold mt-0.5">
-                    ✓
+            <h2 className="mt-10 text-[28px]">Benefits</h2>
+            <ul className="mt-4 space-y-3">
+              {treatment.benefits.map((b) => (
+                <li key={b} className="flex gap-3 leading-relaxed">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-plum text-white">
+                    <CheckIcon width={14} height={14} strokeWidth={2.2} />
                   </span>
-                  <span>{b}</span>
+                  {b}
                 </li>
               ))}
             </ul>
-          </div>
 
-          {/* Treatment Steps / Procedure */}
-          <div className="rounded-3xl border border-neutral-200/80 bg-white/80 p-6 sm:p-8 shadow-xs backdrop-blur-md">
-            <h3 className="font-serif text-xl font-bold text-emerald-deep mb-4 flex items-center gap-2">
-              <span>💆🏽‍♀️</span> What to Expect During Your Session
-            </h3>
-            <ol className="space-y-3.5 text-xs sm:text-sm text-ink/75">
-              {treatment.steps.map((step, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-emerald-deep text-white text-xs font-bold">
-                    {i + 1}
-                  </span>
-                  <div className="pt-0.5">
-                    <span className="font-medium text-ink/90">{step}</span>
-                  </div>
+            <h2 className="mt-10 text-[28px]">What Happens In Your Session</h2>
+            <ol className="mt-4 space-y-3">
+              {treatment.steps.map((s, i) => (
+                <li key={s} className="flex items-center gap-4 bg-mist p-4">
+                  <span className="font-serif text-2xl text-plum">{String(i + 1).padStart(2, "0")}</span>
+                  <span>{s}</span>
                 </li>
               ))}
             </ol>
+
+            <div className="mt-10 flex gap-3 border-l-4 border-gold bg-mist p-5">
+              <ClockIcon className="mt-0.5 shrink-0 text-plum" />
+              <p>
+                <strong>Suitable for:</strong> {treatment.suitableFor}
+              </p>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Related Treatments from same category */}
-        {relatedTreatments.length > 0 && (
-          <div className="mt-16 sm:mt-20 border-t border-neutral-200/60 pt-12">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-rose-gold">
-                  Explore More Options
-                </span>
-                <h3 className="font-serif text-2xl font-bold text-emerald-deep mt-1">
-                  Other {treatment.categoryTitle} Services
-                </h3>
-              </div>
-              <Link
-                href={`/services/${treatment.category}`}
-                className="hidden sm:inline-flex text-xs font-bold text-emerald-deep hover:underline"
-              >
-                View Category Hub →
-              </Link>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {relatedTreatments.map((item) => (
-                <Link
-                  key={item.slug}
-                  href={`/services/${item.category}/${item.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-xs hover:shadow-md transition-all"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute bottom-2 right-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      {item.duration}
-                    </div>
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <h4 className="font-serif text-lg font-bold text-emerald-deep group-hover:text-rose-gold transition-colors">
-                      {item.name}
-                    </h4>
-                    <p className="mt-1.5 text-xs text-ink/65 line-clamp-2">
-                      {item.shortNote}
-                    </p>
-                    <div className="mt-auto pt-4 flex items-center justify-between text-xs font-semibold text-emerald-deep">
-                      <span>View Details</span>
-                      <span>→</span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
+      {related.length > 0 && (
+        <section className="bg-white">
+          <Wave className="-mb-px text-mist" />
+          <div className="bg-mist px-5 pb-20 pt-6 lg:px-10">
+            <div className="mx-auto max-w-[1300px]">
+              <h2 className="section-title text-center">More {treatment.categoryTitle}</h2>
+              <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {related.map((t, i) => (
+                  <li key={t.slug}>
+                    <Reveal order={i} className="h-full">
+                      <TreatmentCard treatment={t} />
+                    </Reveal>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
-        )}
-      </section>
-    </div>
+          <Wave flip className="-mt-px text-mist" />
+        </section>
+      )}
+    </>
   );
 }

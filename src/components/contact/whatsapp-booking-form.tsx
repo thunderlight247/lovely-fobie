@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   BOOKING_TIMES,
   HAIR_TYPES,
@@ -11,6 +10,24 @@ import {
   generateWhatsAppBookingUrl,
   WhatsAppFormPayload,
 } from "@/lib/site";
+import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
+
+const fieldClass =
+  "w-full rounded-[4px] border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink/40 transition-colors focus:border-plum focus:outline-none focus:ring-1 focus:ring-plum";
+const labelClass = "mb-1.5 block text-[13px] font-bold uppercase tracking-[0.06em] text-ink";
+const hintClass = "mt-1 block text-xs text-ink/60";
+
+function pillClass(active: boolean) {
+  return `rounded-[4px] px-2 py-2.5 text-[13px] font-semibold transition-colors ${
+    active ? "bg-plum text-white" : "border border-line bg-white text-ink hover:border-plum hover:text-plum"
+  }`;
+}
+
+const CATEGORY_GROUPS = [
+  { id: "hair", label: "Natural Hair Care" },
+  { id: "makeup", label: "Makeup Artistry" },
+  { id: "skin", label: "Skincare & Consultations" },
+] as const;
 
 export function WhatsAppBookingForm() {
   const searchParams = useSearchParams();
@@ -175,350 +192,183 @@ export function WhatsAppBookingForm() {
     window.open(url, "_blank");
   };
 
+
   return (
     <div className="mx-auto max-w-3xl">
-      {/* Main Booking Card (21st.dev Minimalist Glassmorphism) */}
-      <div className="relative overflow-hidden rounded-3xl border border-neutral-200/80 bg-white/90 p-6 sm:p-10 shadow-xl backdrop-blur-xl transition-all">
-        {/* Ambient Blur Accents */}
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-rose-gold/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-emerald-deep/5 blur-3xl" />
-
-        {/* Card Header */}
-        <div className="relative mb-8 border-b border-neutral-100 pb-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-nude px-3 py-1 text-xs font-semibold text-emerald-deep">
-            <span>✨</span> Private Appointment Booking
-          </div>
-          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium tracking-tight text-emerald-deep">
-            Reserve Your Session
-          </h2>
-          <p className="mt-1.5 text-xs sm:text-sm text-ink/70">
-            Fill in your preferred details. Choose to book directly on WhatsApp or secure your slot with a test deposit via Paystack sandbox.
+      <div className="bg-white p-6 shadow-[0_6px_30px_rgb(85_85_118/0.14)] sm:p-10">
+        <div className="border-b border-tint pb-6 text-center">
+          <h2 className="text-[30px] leading-tight sm:text-[34px]">Reserve Your Session</h2>
+          <p className="mx-auto mt-2 max-w-lg text-[15px] leading-relaxed text-ink/80">
+            Fill in your preferred details, then book directly on WhatsApp or secure your slot with a test deposit via
+            Paystack sandbox.
           </p>
 
-          {/* Booking Mode Selector (21st.dev Segmented Pill) */}
-          <div className="mt-6 flex rounded-2xl bg-neutral-100/90 p-1.5 text-xs sm:text-sm">
-            <button
-              type="button"
-              onClick={() => {
-                setBookingMode("whatsapp");
-                setDepositSuccess(null);
-                setErrorMessage(null);
-              }}
-              className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 font-semibold transition-all ${
-                bookingMode === "whatsapp"
-                  ? "bg-white text-emerald-deep shadow-xs"
-                  : "text-ink/65 hover:text-ink"
-              }`}
-            >
-              <span>💬 Book on WhatsApp</span>
-              <span className="rounded-md bg-emerald-deep/10 px-2 py-0.5 text-[11px] text-emerald-deep font-bold">
-                Instant
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setBookingMode("paystack");
-                setDepositSuccess(null);
-                setErrorMessage(null);
-              }}
-              className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 font-semibold transition-all ${
-                bookingMode === "paystack"
-                  ? "bg-white text-emerald-deep shadow-xs"
-                  : "text-ink/65 hover:text-ink"
-              }`}
-            >
-              <span>💳 Paystack Sandbox</span>
-              <span className="rounded-md bg-emerald-deep/10 px-2 py-0.5 text-[11px] text-emerald-deep font-bold">
-                Deposit
-              </span>
-            </button>
+          <div className="mt-6 grid grid-cols-2 gap-1 bg-mist p-1" role="group" aria-label="Booking method">
+            {(
+              [
+                ["whatsapp", "Book on WhatsApp", "Instant"],
+                ["paystack", "Paystack Sandbox", "Deposit"],
+              ] as const
+            ).map(([mode, label, tag]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={bookingMode === mode}
+                onClick={() => {
+                  setBookingMode(mode);
+                  setDepositSuccess(null);
+                  setErrorMessage(null);
+                }}
+                className={`flex flex-col items-center gap-0.5 px-2 py-3 text-sm font-semibold transition-colors sm:flex-row sm:justify-center sm:gap-2 ${
+                  bookingMode === mode ? "bg-white text-plum shadow-sm" : "text-ink/70 hover:text-ink"
+                }`}
+              >
+                {label}
+                <span className="rounded-[3px] bg-gold/20 px-1.5 text-[11px] font-bold text-gold-ink">{tag}</span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Success Banner if Paystack Sandbox verified */}
-        <AnimatePresence>
-          {depositSuccess && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mb-8 rounded-2xl border border-emerald-deep/20 bg-emerald-50/80 p-5 text-emerald-950 shadow-xs"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-deep text-white font-bold text-sm">
-                  ✓
-                </span>
-                <div>
-                  <h4 className="font-serif text-base font-bold text-emerald-deep">
-                    Deposit Confirmed via Paystack Sandbox!
-                  </h4>
-                  <p className="mt-1 text-xs sm:text-sm text-emerald-900/80">
-                    Transaction Reference: <strong className="font-mono text-emerald-deep">{depositSuccess.reference}</strong>
-                  </p>
-                  <p className="mt-1 text-xs text-emerald-800/70">
-                    Your appointment slot is reserved in sandbox mode. Click below to alert our Front Desk on WhatsApp with your complete booking!
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleFinishWhatsAppWithDeposit}
-                    className="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-emerald-deep px-5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-deep/90 transition-all hover:scale-[1.01]"
-                  >
-                    <span>Send Confirmed Booking to WhatsApp →</span>
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {depositSuccess && (
+          <div role="status" className="mt-6 flex gap-3 border-l-4 border-plum bg-mist p-5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-plum text-white">
+              <CheckIcon width={16} height={16} strokeWidth={2.2} />
+            </span>
+            <div>
+              <h3 className="text-lg text-plum">Deposit confirmed via Paystack sandbox</h3>
+              <p className="mt-1 text-sm">
+                Transaction reference: <strong className="font-mono text-plum">{depositSuccess.reference}</strong>
+              </p>
+              <p className="mt-1 text-sm text-ink/75">
+                Your slot is reserved in sandbox mode. Send your complete booking to our front desk on WhatsApp.
+              </p>
+              <button type="button" onClick={handleFinishWhatsAppWithDeposit} className="btn-primary mt-4 px-5 py-2.5 text-sm">
+                <WhatsAppIcon /> Send Confirmed Booking
+              </button>
+            </div>
+          </div>
+        )}
 
-        {/* Error Alert */}
         {errorMessage && (
-          <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-xs sm:text-sm text-rose-900">
+          <div role="alert" className="mt-6 border border-[#d93333]/30 bg-[#fceeee] p-4 text-sm text-[#a12626]">
             {errorMessage}
           </div>
         )}
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Guest Identity */}
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-                Full Name <span className="text-rose-500">*</span>
+              <label htmlFor="fullName" className={labelClass}>
+                Full name <span className="text-[#d93333]">*</span>
               </label>
-              <input
-                type="text"
-                name="fullName"
-                required
-                placeholder="e.g. Ama Mensah"
-                value={formData.fullName}
-                onChange={handleInputChange}
-                className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-emerald-deep focus:outline-none focus:ring-1 focus:ring-emerald-deep transition-all"
-              />
+              <input id="fullName" type="text" name="fullName" required autoComplete="name" placeholder="e.g. Ama Mensah" value={formData.fullName} onChange={handleInputChange} className={fieldClass} />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-                Phone Number <span className="text-rose-500">*</span>
+              <label htmlFor="phone" className={labelClass}>
+                Phone number <span className="text-[#d93333]">*</span>
               </label>
-              <input
-                type="tel"
-                name="phone"
-                required
-                placeholder="e.g. 024 123 4567"
-                value={formData.phone}
-                onChange={handleInputChange}
-                className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-emerald-deep focus:outline-none focus:ring-1 focus:ring-emerald-deep transition-all"
-              />
+              <input id="phone" type="tel" name="phone" required autoComplete="tel" placeholder="e.g. 024 123 4567" value={formData.phone} onChange={handleInputChange} className={fieldClass} />
             </div>
           </div>
 
-          {/* Email */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-              Email Address {bookingMode === "paystack" && <span className="text-rose-500">*</span>}
-              <span className="text-[11px] font-normal text-ink/50 lowercase ml-1">
-                (for booking summary & deposit receipt)
-              </span>
+            <label htmlFor="email" className={labelClass}>
+              Email {bookingMode === "paystack" && <span className="text-[#d93333]">*</span>}
+              <span className="ml-1 font-normal normal-case tracking-normal text-ink/60">(booking summary &amp; deposit receipt)</span>
             </label>
-            <input
-              type="email"
-              name="email"
-              required={bookingMode === "paystack"}
-              placeholder="e.g. ama@example.com"
-              value={formData.email}
-              onChange={handleInputChange}
-              className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-emerald-deep focus:outline-none focus:ring-1 focus:ring-emerald-deep transition-all"
-            />
+            <input id="email" type="email" name="email" required={bookingMode === "paystack"} autoComplete="email" placeholder="e.g. ama@example.com" value={formData.email} onChange={handleInputChange} className={fieldClass} />
           </div>
 
-          {/* Service Needed Dropdown */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-              Service / Treatment <span className="text-rose-500">*</span>
+            <label htmlFor="serviceNeeded" className={labelClass}>
+              Service / treatment <span className="text-[#d93333]">*</span>
             </label>
-            <select
-              name="serviceNeeded"
-              value={formData.serviceNeeded}
-              onChange={handleInputChange}
-              className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-ink focus:border-emerald-deep focus:outline-none focus:ring-1 focus:ring-emerald-deep transition-all"
-            >
-              <optgroup label="Natural Hair Care">
-                {TREATMENTS.filter((t) => t.category === "hair").map((t) => (
-                  <option key={t.slug} value={t.name}>
-                    {t.name} ({t.duration})
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Makeup Artistry">
-                {TREATMENTS.filter((t) => t.category === "makeup").map((t) => (
-                  <option key={t.slug} value={t.name}>
-                    {t.name} ({t.duration})
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Skincare & Consultations">
-                {TREATMENTS.filter((t) => t.category === "skin").map((t) => (
-                  <option key={t.slug} value={t.name}>
-                    {t.name} ({t.duration})
-                  </option>
-                ))}
-              </optgroup>
+            <select id="serviceNeeded" name="serviceNeeded" value={formData.serviceNeeded} onChange={handleInputChange} className={fieldClass}>
+              {CATEGORY_GROUPS.map((g) => (
+                <optgroup key={g.id} label={g.label}>
+                  {TREATMENTS.filter((t) => t.category === g.id).map((t) => (
+                    <option key={t.slug} value={t.name}>
+                      {t.name} ({t.duration})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </div>
 
-          {/* Date & Time Slot Grid */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-                Preferred Date <span className="text-rose-500">*</span>
+              <label htmlFor="preferredDate" className={labelClass}>
+                Preferred date <span className="text-[#d93333]">*</span>
               </label>
-              <input
-                type="date"
-                name="preferredDate"
-                min={todayStr}
-                required
-                value={formData.preferredDate}
-                onChange={handleInputChange}
-                className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-ink focus:border-emerald-deep focus:outline-none focus:ring-1 focus:ring-emerald-deep transition-all"
-              />
-              <span className="mt-1 block text-[11px] text-ink/50">
-                Working Days: Mon, Tue, Wed, Fri, Sat
-              </span>
+              <input id="preferredDate" type="date" name="preferredDate" min={todayStr} required value={formData.preferredDate} onChange={handleInputChange} className={fieldClass} />
+              <span className={hintClass}>Working days: Mon, Tue, Wed, Fri, Sat</span>
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-                Time Window <span className="text-rose-500">*</span>
-              </label>
+            <fieldset>
+              <legend className={labelClass}>
+                Time window <span className="text-[#d93333]">*</span>
+              </legend>
               <div className="grid grid-cols-3 gap-2">
                 {BOOKING_TIMES.map((time) => (
-                  <button
-                    key={time}
-                    type="button"
-                    onClick={() => setFormData((prev) => ({ ...prev, preferredTime: time }))}
-                    className={`rounded-xl py-3 px-1 text-xs font-bold transition-all ${
-                      formData.preferredTime === time
-                        ? "bg-emerald-deep text-white shadow-xs"
-                        : "border border-neutral-200 bg-white text-ink/75 hover:bg-neutral-50"
-                    }`}
-                  >
+                  <button key={time} type="button" aria-pressed={formData.preferredTime === time} onClick={() => setFormData((prev) => ({ ...prev, preferredTime: time }))} className={pillClass(formData.preferredTime === time)}>
                     {time}
                   </button>
                 ))}
               </div>
-              <span className="mt-1 block text-[11px] text-ink/50">
-                Studio appointment slots
-              </span>
-            </div>
+              <span className={hintClass}>Studio appointment slots</span>
+            </fieldset>
           </div>
 
-          {/* Hair Texture & Length (21st.dev Style Pills) */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-                Hair Texture
-              </label>
-              <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <fieldset>
+              <legend className={labelClass}>Hair texture</legend>
+              <div className="grid grid-cols-2 gap-2">
                 {HAIR_TYPES.map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setFormData((prev) => ({ ...prev, hairType: type }))}
-                    className={`rounded-xl py-2 px-2 text-xs font-semibold transition-all ${
-                      formData.hairType === type
-                        ? "bg-emerald-deep text-white shadow-xs"
-                        : "border border-neutral-200 bg-white text-ink/75 hover:bg-neutral-50"
-                    }`}
-                  >
+                  <button key={type} type="button" aria-pressed={formData.hairType === type} onClick={() => setFormData((prev) => ({ ...prev, hairType: type }))} className={pillClass(formData.hairType === type)}>
                     {type}
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-                Hair Length
-              </label>
-              <div className="grid grid-cols-3 gap-1.5">
+            </fieldset>
+            <fieldset>
+              <legend className={labelClass}>Hair length</legend>
+              <div className="grid grid-cols-3 gap-2">
                 {HAIR_LENGTHS.map((len) => (
-                  <button
-                    key={len}
-                    type="button"
-                    onClick={() => setFormData((prev) => ({ ...prev, hairLength: len }))}
-                    className={`rounded-xl py-2 px-2 text-xs font-semibold transition-all ${
-                      formData.hairLength === len
-                        ? "bg-emerald-deep text-white shadow-xs"
-                        : "border border-neutral-200 bg-white text-ink/75 hover:bg-neutral-50"
-                    }`}
-                  >
+                  <button key={len} type="button" aria-pressed={formData.hairLength === len} onClick={() => setFormData((prev) => ({ ...prev, hairLength: len }))} className={pillClass(formData.hairLength === len)}>
                     {len}
                   </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
           </div>
 
-          {/* Style & Inspiration Note */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-ink/75 mb-1.5">
-              Specific Style or Notes
-            </label>
-            <input
-              type="text"
-              name="preferredStyle"
-              placeholder="e.g. Chunky twists, steam scalp focus, or bridal theme"
-              value={formData.preferredStyle}
-              onChange={handleInputChange}
-              className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-emerald-deep focus:outline-none focus:ring-1 focus:ring-emerald-deep transition-all"
-            />
-            <p className="mt-1 text-[11px] text-ink/50">
-              📸 You can also send reference photos directly on WhatsApp after booking.
-            </p>
+            <label htmlFor="preferredStyle" className={labelClass}>Specific style or notes</label>
+            <input id="preferredStyle" type="text" name="preferredStyle" placeholder="e.g. Chunky twists, steam scalp focus, or bridal theme" value={formData.preferredStyle} onChange={handleInputChange} className={fieldClass} />
+            <span className={hintClass}>You can send reference photos on WhatsApp after booking.</span>
           </div>
 
-          {/* Paystack Sandbox Notice */}
           {bookingMode === "paystack" && (
-            <div className="rounded-2xl border border-emerald-deep/20 bg-nude/40 p-4 text-xs text-ink/80">
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-emerald-deep">Paystack Sandbox Deposit</span>
-                <span className="rounded-md bg-emerald-deep text-white px-2 py-0.5 font-bold">
-                  GHS {depositAmount}.00
-                </span>
+            <div className="border border-line bg-mist p-4 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-bold text-plum">Paystack sandbox deposit</span>
+                <span className="rounded-[3px] bg-plum px-2 py-0.5 font-bold text-white">GHS {depositAmount}.00</span>
               </div>
-              <p className="text-ink/65 leading-relaxed">
-                Test checkout supports simulated Mobile Money (MTN, Telecel) and card payments. This secures your reservation without needing real funds.
+              <p className="mt-2 leading-relaxed text-ink/75">
+                Test checkout supports simulated Mobile Money (MTN, Telecel) and card payments. No real funds are taken.
               </p>
             </div>
           )}
 
-          {/* Submit Action */}
           <div className="pt-2">
             {bookingMode === "whatsapp" ? (
-              <button
-                type="submit"
-                className="shimmer w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-deep py-4 text-sm font-bold text-white shadow-lg hover:bg-emerald-deep/90 transition-all hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <span>Reserve on WhatsApp</span>
-                <span>→</span>
+              <button type="submit" className="btn-primary w-full py-4">
+                <WhatsAppIcon /> Reserve On WhatsApp
               </button>
             ) : (
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#1b4332] py-4 text-sm font-bold text-white shadow-lg hover:bg-[#163829] transition-all disabled:opacity-75"
-              >
-                {isSubmitting ? (
-                  <span>Connecting to Paystack Sandbox...</span>
-                ) : (
-                  <>
-                    <span>Proceed with Paystack Sandbox (GHS {depositAmount}.00)</span>
-                    <span>→</span>
-                  </>
-                )}
+              <button type="submit" disabled={isSubmitting} className="btn-primary w-full py-4 disabled:cursor-wait disabled:opacity-70">
+                {isSubmitting ? "Connecting to Paystack sandbox…" : `Proceed With Paystack Sandbox (GHS ${depositAmount}.00)`}
               </button>
             )}
           </div>

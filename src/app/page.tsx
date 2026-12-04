@@ -1,49 +1,70 @@
-import { Hero } from "@/components/home/hero";
-import { TriadMatrix } from "@/components/home/triad-matrix";
-import { SalonPolicySection } from "@/components/home/salon-policy-section";
+import Image from "next/image";
 import Link from "next/link";
 import { WHATSAPP_URL } from "@/lib/site";
+import { Hero } from "@/components/home/hero";
+import { PillarsBand } from "@/components/home/pillars-band";
+import { SignatureTreatments } from "@/components/home/signature-treatments";
+import { ConsultFeature } from "@/components/home/consult-feature";
+import { BookingPaths } from "@/components/home/booking-paths";
+import { StudioInfoCards } from "@/components/studio-info";
+import { ContourLines, Wave } from "@/components/ui/decor";
+import { Reveal } from "@/components/ui/reveal";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <TriadMatrix />
-      <SalonPolicySection />
+      <PillarsBand />
+      <SignatureTreatments />
+      <ConsultFeature />
+      <BookingPaths />
 
-      {/* Minimalist 21st.dev Style Call-To-Action Banner */}
-      <section className="bg-emerald-deep py-14 sm:py-20 text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#d9a99a_1px,transparent_1px)] [background-size:20px_20px]" />
+      {/* Plum band: hours + policy */}
+      <section id="policy" className="scroll-mt-20 bg-mist">
+        <Wave className="-mb-px text-plum" />
+        <div className="bg-plum px-5 py-14 lg:px-10 lg:py-16">
+          <Reveal>
+            <h2 className="section-title text-center text-white">Studio Policies &amp; Hours</h2>
+            <p className="mx-auto mt-4 max-w-xl text-center leading-relaxed text-white/85">
+              We work by scheduled reservation so every client gets undivided attention and pharmaceutical-grade care.
+            </p>
+          </Reveal>
+          <div className="mt-10">
+            <StudioInfoCards />
+          </div>
+        </div>
+        <Wave flip className="-mt-px bg-white text-plum" />
+      </section>
 
-        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-rose-gold border border-white/15 mb-4">
-            ✨ Private Beauty & Health Sanctuary
-          </span>
-
-          <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight">
-            Ready for your hair, skin, or glam transformation?
-          </h2>
-
-          <p className="mt-3 max-w-xl mx-auto text-sm sm:text-base text-white/80 leading-relaxed">
-            Personalized consultations and dedicated appointment sessions at Dave Junction, Ho.
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/contact"
-              className="shimmer w-full sm:w-auto rounded-full bg-white px-8 py-3.5 text-sm sm:text-base font-bold text-emerald-deep shadow-lg hover:bg-neutral-100 transition-all text-center"
-            >
-              Book an Appointment
-            </Link>
-
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto rounded-full border border-white/30 bg-white/10 px-7 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 transition-all text-center"
-            >
-              Chat With Front Desk
-            </a>
+      {/* Closing CTA with portrait, mirrors the founder block layout */}
+      <section className="overflow-hidden bg-white px-5 pb-20 pt-10 lg:px-10">
+        <div className="mx-auto grid max-w-[1300px] items-center gap-10 lg:grid-cols-2">
+          <Reveal className="text-center">
+            <p className="eyebrow">Your private beauty &amp; health sanctuary</p>
+            <h2 className="section-title mt-3">Ready For Your Hair, Skin Or Glam Transformation?</h2>
+            <p className="mx-auto mt-5 max-w-lg leading-relaxed text-ink/85">
+              <strong>Personal consultations, dedicated sessions.</strong> Book a slot online or send a quick message to
+              our front desk at Dave Junction, Ho.
+            </p>
+            <div className="mt-8 flex flex-col items-center gap-4">
+              <Link href="/contact" className="btn-primary w-full max-w-[300px]">
+                Book An Appointment
+              </Link>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[15px] font-semibold underline underline-offset-4 hover:text-plum"
+              >
+                Chat with the front desk
+              </a>
+            </div>
+          </Reveal>
+          <div className="relative mx-auto aspect-square w-full max-w-[520px]">
+            <ContourLines className="ambient absolute -left-10 top-0 w-full text-plum/25" />
+            <div className="absolute inset-[8%] overflow-hidden rounded-[46%_54%_42%_58%/55%_45%_55%_45%]">
+              <Image src="/images/makeup-1.jpg" alt="Soft glam makeup finish" fill sizes="(min-width:1024px) 520px, 90vw" className="object-cover" />
+            </div>
           </div>
         </div>
       </section>
