@@ -16,9 +16,11 @@ export function TreatmentCard({ treatment }: { treatment: Treatment }) {
           sizes="(min-width:1024px) 25vw, (min-width:640px) 45vw, 80vw"
           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
-        <span className="absolute left-2 top-2 rounded-[4px] bg-white/95 px-2 text-xs uppercase leading-5 tracking-wide text-ink">
-          {treatment.duration}
-        </span>
+        {treatment.duration && (
+          <span className="absolute left-2 top-2 rounded-[4px] bg-white/95 px-2 text-xs uppercase leading-5 tracking-wide text-ink">
+            {treatment.duration}
+          </span>
+        )}
       </Link>
       <Link
         href={`/contact?service=${encodeURIComponent(treatment.name)}`}

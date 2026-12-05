@@ -27,8 +27,11 @@ export default async function ServicesPage({ searchParams }: PageProps) {
   return (
     <>
       <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Services" }]} title="Our Services">
-        Three specialist pillars under one roof. Pick a treatment to see what is included, how long it takes and the
-        price guide.
+        Three specialist pillars under one roof. Pick a treatment to see what is included and what it costs, or see the{" "}
+        <Link href="/pricing" className="font-semibold text-forest underline underline-offset-4">
+          full price list
+        </Link>
+        .
       </PageHeader>
 
       {q && (

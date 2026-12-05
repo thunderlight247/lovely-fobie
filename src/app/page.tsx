@@ -5,6 +5,7 @@ import { Hero } from "@/components/home/hero";
 import { BestSellersBand } from "@/components/home/best-sellers-band";
 import { ShopProducts } from "@/components/home/shop-products";
 import { VideoFeature } from "@/components/home/video-feature";
+import { EbooksSection } from "@/components/home/ebooks-section";
 import { ServicesShowcase } from "@/components/home/services-showcase";
 import { BookingPaths } from "@/components/home/booking-paths";
 import { StudioGallery } from "@/components/home/studio-gallery";
@@ -20,6 +21,7 @@ export default function HomePage() {
       <BestSellersBand />
       <ShopProducts />
       <VideoFeature />
+      <EbooksSection />
       <ServicesShowcase />
       <BookingPaths />
       <StudioGallery />
@@ -62,8 +64,8 @@ export default function HomePage() {
             <Image
               src="/images/lf/feature-portrait.png"
               alt="A client's finished silk press, side profile"
-              width={248}
-              height={384}
+              width={664}
+              height={631}
               sizes="(min-width:1024px) 340px, 70vw"
               className="absolute bottom-0 left-1/2 h-[94%] w-auto max-w-none -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
             />

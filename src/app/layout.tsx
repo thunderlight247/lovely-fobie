@@ -35,6 +35,7 @@ const schema = {
   "@type": "BeautySalon",
   name: BUSINESS.fullName,
   telephone: BUSINESS.phoneTel,
+  sameAs: Object.values(BUSINESS.social).map((s) => s.url),
   url: WHATSAPP_URL,
   paymentAccepted: "Cash",
   address: {

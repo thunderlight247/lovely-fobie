@@ -320,7 +320,7 @@ export function WhatsAppBookingForm() {
                 <optgroup key={g.id} label={g.label}>
                   {TREATMENTS.filter((t) => t.category === g.id).map((t) => (
                     <option key={t.slug} value={t.name}>
-                      {t.name} ({t.duration})
+                      {t.name}{t.duration ? ` (${t.duration})` : ""}
                     </option>
                   ))}
                 </optgroup>

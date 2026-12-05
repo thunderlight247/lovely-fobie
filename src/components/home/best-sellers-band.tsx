@@ -16,7 +16,7 @@ export function BestSellersBand() {
         {/* Pinned side */}
         <div className="relative lg:sticky lg:top-0 lg:h-screen lg:max-h-[900px]">
           <WordTexture rows={8} className="drift-x absolute inset-x-0 bottom-0 hidden h-[52%] text-white/[0.16] lg:block" />
-          <Reveal stagger className="relative z-10 mx-auto max-w-[600px] px-6 pb-10 pt-12 text-center lg:absolute lg:left-[8%] lg:top-[150px] lg:w-[48%] lg:p-0">
+          <Reveal stagger className="relative z-10 mx-auto max-w-[600px] px-6 pb-10 pt-12 text-center lg:absolute lg:left-[7%] lg:top-[130px] lg:w-[42%] lg:p-0">
             <h2 className="text-[38px] leading-tight sm:text-[44px] lg:text-[52px] lg:leading-[60px]">Our Best Sellers</h2>
             <p className="mx-auto mt-5 max-w-[580px] text-[17px] leading-[26px] text-white/95 sm:text-[18px]">
               The moisture heroes our clients reorder most. They hydrate, soften and define, so your hair feels
@@ -30,17 +30,17 @@ export function BestSellersBand() {
           <Image
             src="/images/lf/band-portrait.png"
             alt=""
-            width={322}
-            height={612}
-            sizes="(min-width:1024px) 520px, 0px"
-            className="pointer-events-none absolute -top-24 right-[-4%] hidden h-[calc(100%+6rem)] w-auto max-w-none lg:block"
+            width={1243}
+            height={1100}
+            sizes="(min-width:1024px) 640px, 0px"
+            className="pointer-events-none absolute bottom-0 right-[-12%] hidden h-[62%] w-auto max-w-none lg:block"
           />
           </Reveal>
         </div>
 
         {/* Scrolling product column */}
         <ul className="relative z-10 space-y-10 px-6 pb-20 sm:px-16 lg:space-y-[50px] lg:px-0 lg:py-[150px]">
-          {PRODUCTS.map((p, i) => (
+          {PRODUCTS.filter((p) => p.featured).map((p, i) => (
             <li key={p.slug}>
               <Reveal order={i % 2}>
                 <ProductCard product={p} variant="feature" />

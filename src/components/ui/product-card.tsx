@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { productOrderUrl, type Product } from "@/lib/products";
+import { formatGhs, productOrderUrl, type Product } from "@/lib/products";
+import { BuyNow } from "@/components/shop/buy-now";
 import { WhatsAppIcon } from "./icons";
 
 /**
@@ -38,7 +39,10 @@ export function ProductCard({ product, variant = "grid" }: { product: Product; v
           </a>
         </h3>
         <p className={`mt-2 leading-snug text-ink/75 ${feature ? "text-[15px]" : "line-clamp-3 text-[13px]"}`}>{product.description}</p>
-        <p className="mt-auto pt-2 text-[14px] font-semibold text-forest">{product.price ?? "Price on request"}</p>
+        <p className="mt-auto pt-2 text-[15px] font-semibold text-forest">
+          {product.price === undefined ? "Price on request" : formatGhs(product.price)}
+        </p>
+        {product.price !== undefined && <BuyNow product={product} className="mt-3" />}
       </div>
     </article>
   );

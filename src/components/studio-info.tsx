@@ -50,7 +50,7 @@ export function StudioInfoCards({ showCta = true }: { showCta?: boolean }) {
             ))}
           </ul>
           <p className="mt-6 bg-mist p-4 text-center text-sm">
-            Balance payments: <strong className="text-forest">cash only at the studio</strong>
+            Balance payments: <strong className="text-forest">cash or Mobile Money ({BUSINESS.momo.number})</strong>
           </p>
           {showCta && (
             <div className="mt-auto pt-6 text-center">

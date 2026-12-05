@@ -1,9 +1,12 @@
 import { WHATSAPP_NUMBER } from "./site";
 
 /**
- * Placeholder retail products. The photos are temporary stand-ins and will be
- * replaced with Lovely Fobie's own range. Prices are left to the front desk
- * until real pricing is supplied.
+ * Retail products sold at the studio.
+ *
+ * PRICES: set `price` (in GHS, e.g. 120 or 85.5) to turn on "Buy Now" with
+ * Paystack for that product. This file is the single source of truth: the
+ * checkout API charges exactly this amount, whatever the browser sends.
+ * Products without a price keep "Price on request" + WhatsApp ordering.
  */
 export interface Product {
   slug: string;
@@ -11,37 +14,79 @@ export interface Product {
   /** One or two sentences: what it is and who it suits. */
   description: string;
   image: string;
-  price?: string;
+  /** Shown in the home page "Best Sellers" band. */
+  featured?: boolean;
+  /** Price in GHS. Leave out to sell by WhatsApp only. */
+  price?: number;
 }
 
 export const PRODUCTS: readonly Product[] = [
   {
-    slug: "moisture-journey-kit",
-    name: "Moisture Journey Kit",
+    slug: "leave-in-conditioner",
+    name: "iam Naturals Leave-In Conditioner",
     description:
-      "Everything for a complete wash day in one set: leave-in milk, curl foam, gel, cream-oil and a sealing butter. Ideal if you are starting a moisture routine for natural hair.",
-    image: "/images/lf/product-moisture-kit.jpg",
+      "A creamy leave-in with aloe vera that softens, detangles and holds in moisture after washing. The first layer of your LOC or LCO moisture routine.",
+    image: "/images/lf/p-leave-in-conditioner.jpg",
+    featured: true,
   },
   {
-    slug: "moisture-butter",
-    name: "Wrap Me In Softness Moisture Butter",
+    slug: "hydrating-mist",
+    name: "iam Naturals Hydrating Hair Mist",
     description:
-      "A rich whipped butter that seals moisture into coils, twists and braid-outs. Use a small amount on damp hair to keep it soft for days.",
-    image: "/images/lf/product-moisture-butter.jpg",
+      "A light spray-on mist for all hair types that refreshes and re-hydrates dry strands between wash days without weighing hair down.",
+    image: "/images/lf/p-hydrating-mist.jpg",
+    featured: true,
   },
   {
-    slug: "leave-in-milk",
-    name: "Miracle Milk Leave-In",
+    slug: "heat-protector",
+    name: "CSCR Heat Protector Spray (150 ml)",
     description:
-      "A lightweight spray-on leave-in that softens and detangles without weighing hair down. Great for refreshing curls between wash days.",
-    image: "/images/lf/product-leave-in-milk.jpg",
+      "Mist on before blow-drying, pressing or curling. Shields hair from heat up to 230°C (450°F) and leaves it smooth and shiny.",
+    image: "/images/lf/p-heat-protector.jpg",
+    featured: true,
   },
   {
-    slug: "butter-and-oil-duo",
-    name: "Moisture Butter & Cream-Oil Duo",
+    slug: "hair-food",
+    name: "Blue Magic Hair Food",
     description:
-      "Our most-used pairing: smooth on the cream-oil for slip and shine, then seal with the butter. Best for thick, dry or high-porosity hair.",
-    image: "/images/lf/product-butter-oil-duo.jpg",
+      "A classic hair and scalp grease with vitamin E, wheat germ oil and coconut oil that seals in moisture and helps prevent breakage and split ends.",
+    image: "/images/lf/p-hair-food.jpg",
+    featured: true,
+  },
+  {
+    slug: "tresemme-conditioner",
+    name: "TRESemmé Rich Moisture Conditioner (500 ml)",
+    description:
+      "A rich, vitamin E conditioner that softens dry hair and gives the slip you need for easier detangling on wash day.",
+    image: "/images/lf/p-tresemme-conditioner.jpg",
+  },
+  {
+    slug: "olive-oil-mousse",
+    name: "ORS Olive Oil Wrap/Set Mousse (207 ml)",
+    description:
+      "A conditioning styling mousse for twist-outs, wrap sets and roller sets. Adds hold, shine and definition without a crunchy feel.",
+    image: "/images/lf/p-olive-oil-mousse.jpg",
+  },
+  {
+    slug: "satin-bonnet",
+    name: "Satin Hair Bonnet",
+    description:
+      "A quilted bonnet to wear to bed. It protects your style overnight and cuts down the friction that causes frizz, dryness and breakage.",
+    image: "/images/lf/p-satin-bonnet.jpg",
+  },
+  {
+    slug: "detangling-brush",
+    name: "Detangling Brush",
+    description:
+      "A hand-shaped detangling brush that works through knots with less pulling. Use on damp, conditioned hair, from the ends up to the roots.",
+    image: "/images/lf/p-detangling-brush.jpg",
+  },
+  {
+    slug: "vented-brush",
+    name: "Vented Detangling Paddle Brush",
+    description:
+      "An open, vented paddle brush for gentle detangling and faster blow-drying. Kind to coils, curls and relaxed hair alike.",
+    image: "/images/lf/p-vented-brush.jpg",
   },
 ];
 
@@ -49,4 +94,22 @@ export function productOrderUrl(product: Product): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
     `Hello Lovely Fobie Glam! I would like to order: ${product.name}. Is it available?`,
   )}`;
+}
+
+export const MAX_ORDER_QUANTITY = 10;
+
+export function findProduct(slug: unknown): Product | undefined {
+  return PRODUCTS.find((p) => p.slug === slug);
+}
+
+/** Pesewas for `quantity` of a priced product (integer maths, no float drift). */
+export function productTotalPesewas(product: Product, quantity: number): number | null {
+  if (product.price === undefined || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ORDER_QUANTITY) {
+    return null;
+  }
+  return Math.round(product.price * 100) * quantity;
+}
+
+export function formatGhs(amount: number): string {
+  return `GHS ${amount.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

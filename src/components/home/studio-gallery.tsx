@@ -5,6 +5,8 @@ import { Reveal } from "@/components/ui/reveal";
 type Tile = { kind: "image"; src: string; alt: string } | { kind: "video"; src: string; poster: string; alt: string };
 
 const TILES: Tile[] = [
+  { kind: "image", src: "/images/lf/client-twists.jpg", alt: "Twist-out finished in the studio" },
+  { kind: "image", src: "/images/lf/client-waves.jpg", alt: "Client with soft, defined waves and glam makeup" },
   { kind: "image", src: "/images/lf/studio-1.jpg", alt: "Silk press with sculpted curls" },
   { kind: "video", src: "/videos/studio-shoot-1.mp4", poster: "/videos/studio-shoot-1.jpg", alt: "Afro styling photo shoot" },
   { kind: "video", src: "/videos/natural-hair-care.mp4", poster: "/videos/natural-hair-care.jpg", alt: "Natural hair care in progress" },

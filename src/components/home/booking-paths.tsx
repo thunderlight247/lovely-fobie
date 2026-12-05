@@ -7,14 +7,14 @@ const PATHS = [
   {
     title: "Book On WhatsApp",
     body: "Fill in a short form and we open a pre-written WhatsApp message to our front desk with your service, date, time and hair details. Send inspiration photos in the same chat.",
-    image: "/images/lf/booking-whatsapp.jpg",
+    image: "/images/lf/eb-group-green.jpg",
     href: WHATSAPP_URL,
     external: true,
   },
   {
     title: "Secure With A Deposit",
     body: "Prefer a guaranteed slot? Pay a small deposit by card or Mobile Money through Paystack, then send your confirmed booking and payment reference to the front desk.",
-    image: "/images/lf/booking-deposit.jpg",
+    image: "/images/lf/eb-celebrate.jpg",
     href: "/contact",
     external: false,
   },

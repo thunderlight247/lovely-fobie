@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { BUSINESS } from "@/lib/site";
+import { PRICE_GROUPS, PRICE_LIST_INTRO } from "@/lib/price-list";
+import { PageHeader } from "@/components/ui/page-header";
+import { Reveal } from "@/components/ui/reveal";
+import { Wave } from "@/components/ui/decor";
+
+export const metadata: Metadata = {
+  title: "Services & Prices | Lovely Fobie Glam & Health Consult",
+  description:
+    "Full price list for hair treatments, washing, protective styling, monthly bundles, locs and makeup at Lovely Fobie Glam & Health Consult, Ho.",
+};
+
+export default function PricingPage() {
+  return (
+    <>
+      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Services & Prices" }]} title="Services & Prices">
+        {PRICE_LIST_INTRO} Prices marked &ldquo;from&rdquo; depend on your hair length and density; we confirm the
+        final price before we start.
+      </PageHeader>
+
+      <section className="px-5 pb-16 lg:px-10">
+        <div className="mx-auto max-w-[1200px] columns-1 gap-6 md:columns-2 [&>*]:mb-6">
+          {PRICE_GROUPS.map((group, i) => (
+            <Reveal key={group.id} order={i % 2} className="break-inside-avoid">
+              <article id={group.id} className="scroll-mt-28 bg-white p-6 shadow-[0_6px_26px_rgb(61_90_77/0.12)] sm:p-8">
+                <div className="flex items-end justify-between gap-4 border-b-2 border-forest pb-3">
+                  <h2 className="text-[26px] leading-tight text-forest">{group.title}</h2>
+                  <span className="shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-ink/60">
+                    {group.priceLabel ?? "Price"}
+                  </span>
+                </div>
+                <ul className="mt-2">
+                  {group.items.map((item) => (
+                    <li key={item.name} className="flex items-baseline gap-3 border-b border-tint py-3 last:border-0">
+                      <span className="text-[15px] leading-snug">
+                        {item.name}
+                        {item.note && (
+                          <span className="ml-2 inline-block rounded-[3px] bg-gold/25 px-1.5 text-[11px] font-bold uppercase tracking-wide text-gold-ink">
+                            {item.note}
+                          </span>
+                        )}
+                      </span>
+                      <span aria-hidden className="min-w-4 flex-1 border-b border-dotted border-ink/25" />
+                      <span className="shrink-0 font-semibold text-forest">{item.price}</span>
+                    </li>
+                  ))}
+                </ul>
+                {group.footnote && <p className="mt-4 bg-mist p-3 text-[13px] leading-relaxed text-ink/85">{group.footnote}</p>}
+                {group.href && (
+                  <Link href={group.href} className="mt-4 inline-block text-sm font-semibold text-forest underline-offset-4 hover:underline">
+                    About these services →
+                  </Link>
+                )}
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-white">
+        <Wave className="-mb-px h-16 text-forest sm:h-24" />
+        <div className="bg-forest px-6 pb-14 pt-4 text-white lg:px-10">
+          <div className="mx-auto grid max-w-[1100px] items-center gap-10 md:grid-cols-[1fr_360px]">
+            <Reveal stagger className="text-center md:text-left">
+              <h2 className="text-[34px] leading-tight sm:text-[40px]">Ready To Book?</h2>
+              <p className="mt-4 text-[17px] leading-[26px] text-white/90">
+                Book on WhatsApp, or secure your slot with a deposit online by card or Mobile Money. You can also pay
+                by Mobile Money directly:
+              </p>
+              <p className="mt-4 inline-block border border-white/30 bg-white/10 px-5 py-3 text-left">
+                <span className="block text-[12px] font-bold uppercase tracking-[0.08em] text-white/75">Mobile Money</span>
+                <span className="block text-[22px] font-semibold tracking-wide">{BUSINESS.momo.number}</span>
+                <span className="block text-sm text-white/85">Name: {BUSINESS.momo.name}</span>
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row md:justify-start">
+                <Link href="/contact" className="btn-primary px-8 py-3.5">
+                  Book An Appointment
+                </Link>
+                <Link href="/#policy" className="btn-light px-8 py-3.5">
+                  Studio Policies
+                </Link>
+              </div>
+            </Reveal>
+            <Reveal variant="zoom" order={1} className="relative mx-auto aspect-[4/5] w-full max-w-[360px] overflow-hidden border-[6px] border-white shadow-xl">
+              <Image src="/images/lf/eb-wash-basin.jpg" alt="A client relaxing during a wash at the basin" fill sizes="360px" className="settle object-cover" />
+            </Reveal>
+          </div>
+        </div>
+        <Wave flip className="-mt-px h-16 text-forest sm:h-24" />
+      </section>
+    </>
+  );
+}

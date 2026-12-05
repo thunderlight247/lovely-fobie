@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 import { TREATMENTS } from "@/lib/site";
+import { findProduct, productTotalPesewas } from "@/lib/products";
 import { PaystackConfigError, initializeTransaction, isTestKey, getSecretKey, newReference } from "@/lib/paystack";
 
 /**
- * Starts a Paystack checkout for a booking deposit.
+ * Starts a Paystack checkout.
  *
- * The browser only says WHICH treatment is being booked; the amount always
- * comes from the treatment catalogue here, so it cannot be changed client-side.
+ * The browser only says WHAT is being paid for; the amount always comes from
+ * the catalogue here (treatment deposits in site.ts, product prices in
+ * products.ts), so it cannot be changed client-side.
  *
- * Body: { email, service: <treatment slug>, details?: { fullName, phone, … } }
+ * Deposit: { kind?: "deposit", email, service: <treatment slug>, details?: {…} }
+ * Product: { kind: "product", email, product: <product slug>, quantity, details?: {…} }
  */
 
 const DETAIL_FIELDS = [
@@ -19,6 +22,7 @@ const DETAIL_FIELDS = [
   ["hairType", "Hair type"],
   ["hairLength", "Hair length"],
   ["preferredStyle", "Style notes"],
+  ["orderNotes", "Order notes"],
 ] as const;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,14 +62,53 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A valid email address is required for your receipt." }, { status: 400 });
   }
 
-  const treatment = TREATMENTS.find((t) => t.slug === body.service);
-  if (!treatment) {
-    return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
+  let amount: number;
+  let label: { display_name: string; variable_name: string; value: string }[];
+  let kindMeta: Record<string, unknown>;
+  let returnPath: string;
+  let prefix: string;
+
+  if (body.kind === "product") {
+    const product = findProduct(body.product);
+    if (!product) {
+      return NextResponse.json({ error: "That product could not be found." }, { status: 400 });
+    }
+    const quantity = typeof body.quantity === "number" ? body.quantity : 1;
+    const total = productTotalPesewas(product, quantity);
+    if (total === null) {
+      return NextResponse.json(
+        {
+          error:
+            product.price === undefined
+              ? "This product is not available for online payment. Please order on WhatsApp."
+              : "Please choose a quantity between 1 and 10.",
+        },
+        { status: 400 },
+      );
+    }
+    amount = total;
+    label = [
+      { display_name: "Product", variable_name: "product", value: product.name },
+      { display_name: "Quantity", variable_name: "quantity", value: String(quantity) },
+    ];
+    kindMeta = { kind: "product", product_slug: product.slug, quantity };
+    returnPath = "/products?status=order_return";
+    prefix = "ORD";
+  } else {
+    const treatment = TREATMENTS.find((t) => t.slug === body.service);
+    if (!treatment) {
+      return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
+    }
+    amount = treatment.depositAmount * 100;
+    label = [{ display_name: "Service", variable_name: "service", value: treatment.name }];
+    kindMeta = { kind: "deposit", service_slug: treatment.slug };
+    returnPath = "/contact?status=deposit_return";
+    prefix = "DEP";
   }
 
   const details = isRecord(body.details) ? body.details : {};
   const customFields = [
-    { display_name: "Service", variable_name: "service", value: treatment.name },
+    ...label,
     ...DETAIL_FIELDS.map(([key, label]) => ({ display_name: label, variable_name: key, value: clean(details[key]) })).filter(
       (f) => f.value,
     ),
@@ -77,7 +120,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof PaystackConfigError) {
       console.error(`Paystack is not configured: ${error.message}`);
-      return NextResponse.json({ error: "Online deposits are not available right now. Please book on WhatsApp." }, { status: 503 });
+      return NextResponse.json({ error: "Online payments are not available right now. Please book or order on WhatsApp." }, { status: 503 });
     }
     throw error;
   }
@@ -85,21 +128,17 @@ export async function POST(request: Request) {
   try {
     const { ok, body: result } = await initializeTransaction({
       email,
-      amount: treatment.depositAmount * 100,
-      reference: newReference("DEP"),
-      callbackUrl: `${siteOrigin(request)}/contact?status=deposit_return`,
-      metadata: {
-        kind: "deposit",
-        service_slug: treatment.slug,
-        custom_fields: customFields,
-      },
+      amount,
+      reference: newReference(prefix),
+      callbackUrl: `${siteOrigin(request)}${returnPath}`,
+      metadata: { ...kindMeta, custom_fields: customFields },
     });
 
     if (ok && result.data?.authorization_url) {
       return NextResponse.json({
         authorization_url: result.data.authorization_url,
         reference: result.data.reference,
-        amount: treatment.depositAmount,
+        amount: amount / 100,
         test_mode: testMode,
       });
     }

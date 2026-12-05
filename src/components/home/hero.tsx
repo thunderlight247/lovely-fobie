@@ -27,9 +27,9 @@ export function Hero() {
         <Contours className="intro intro-fade drift absolute -left-10 top-0 h-full w-[112%] object-cover object-left-top [mask-image:linear-gradient(to_right,black_70%,transparent)]" />
         <Image
           src="/images/lf/hero-group.png"
-          alt="Lovely Fobie clients showing natural and styled hair"
-          width={892}
-          height={640}
+          alt="Four smiling women with healthy natural hair"
+          width={1315}
+          height={1000}
           priority
           sizes="(min-width:1024px) 62vw, 100vw"
           style={{ "--d": "0.1s" } as React.CSSProperties}

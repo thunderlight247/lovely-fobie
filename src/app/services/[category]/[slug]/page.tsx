@@ -33,7 +33,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
   const pillar = getPillarById(treatment.category);
   const related = TREATMENTS.filter((t) => t.category === treatment.category && t.slug !== treatment.slug);
   const whatsappInquiryUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    `Hello Lovely Fobie Glam! I am interested in booking: ${treatment.name} (${treatment.duration}). Please let me know the next available slot.`,
+    `Hello Lovely Fobie Glam! I am interested in booking: ${treatment.name}. Please let me know the next available slot.`,
   )}`;
 
   return (
@@ -63,11 +63,11 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
             <h1 className="mt-2 text-[40px] leading-tight lg:text-[52px]">{treatment.name}</h1>
             <p className="mt-3 text-lg text-ink/85">{treatment.shortNote}</p>
 
-            <dl className="mt-6 grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-3">
+            <dl className={`mt-6 grid gap-px overflow-hidden border border-line bg-line ${treatment.duration ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               {[
-                ["Duration", treatment.duration],
-                ["Price guide", treatment.priceGuide],
-                ["Deposit", `GHS ${treatment.depositAmount}`],
+                ...(treatment.duration ? [["Duration", treatment.duration]] : []),
+                ["Price", treatment.priceGuide],
+                ["Booking deposit", `GHS ${treatment.depositAmount}`],
               ].map(([k, v]) => (
                 <div key={k} className="bg-white p-4">
                   <dt className="text-xs uppercase tracking-[0.08em] text-[#969696]">{k}</dt>

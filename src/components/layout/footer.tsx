@@ -32,6 +32,8 @@ export function Footer() {
           <ul className="mt-5 space-y-3 text-[16px] text-white/90">
             <li><Link href="/products" className="hover:text-gold">Products</Link></li>
             <li><Link href="/services" className="hover:text-gold">All Services</Link></li>
+            <li><Link href="/pricing" className="hover:text-gold">Services &amp; Prices</Link></li>
+            <li><Link href="/#guides" className="hover:text-gold">Hair Care Guides</Link></li>
             <li><Link href="/#policy" className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
             <li><Link href="/contact" className="hover:text-gold">Book &amp; Contact</Link></li>
           </ul>
@@ -60,9 +62,15 @@ export function Footer() {
           </li>
           <li className="flex gap-3">
             <PhoneIcon className="mt-0.5 shrink-0" width={22} height={22} />
-            <a href={`tel:${BUSINESS.phoneTel}`} className="underline underline-offset-4 hover:text-gold">
-              {BUSINESS.phoneDisplay}
-            </a>
+            <span>
+              <a href={`tel:${BUSINESS.phoneTel}`} className="underline underline-offset-4 hover:text-gold">
+                {BUSINESS.phoneDisplay}
+              </a>
+              {" / "}
+              <a href={`tel:${BUSINESS.phone2Tel}`} className="underline underline-offset-4 hover:text-gold">
+                {BUSINESS.phone2Display}
+              </a>
+            </span>
           </li>
           <li className="flex gap-3">
             <WhatsAppIcon className="mt-0.5 shrink-0" width={22} height={22} />
@@ -70,12 +78,28 @@ export function Footer() {
               Chat with the front desk
             </a>
           </li>
+          <li className="flex flex-wrap gap-x-5 gap-y-2 pl-[34px] text-[15px]">
+            {(
+              [
+                ["Instagram", BUSINESS.social.instagram],
+                ["Facebook", BUSINESS.social.facebook],
+                ["TikTok", BUSINESS.social.tiktok],
+              ] as const
+            ).map(([label, acct]) => (
+              <a key={label} href={acct.url} target="_blank" rel="noopener noreferrer" className="hover:text-gold">
+                {label} <span className="text-white/70">@{acct.handle}</span>
+              </a>
+            ))}
+          </li>
         </ul>
       </div>
 
       </div>
       <div className="bg-mist px-6 py-6 text-center text-[14px] leading-relaxed text-ink/80">
-        <p>{BUSINESS.payment}. Booking deposits can be paid by card or Mobile Money through Paystack.</p>
+        <p>
+          {BUSINESS.payment}. Mobile Money: {BUSINESS.momo.number} ({BUSINESS.momo.name}). Online deposits by card or
+          Mobile Money through Paystack.
+        </p>
         <p className="mt-1">In partnership with {BUSINESS.partner}.</p>
       </div>
       <div className="bg-ink px-6 py-4 text-center text-[14px] text-white/85">

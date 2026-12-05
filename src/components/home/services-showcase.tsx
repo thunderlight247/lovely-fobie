@@ -14,18 +14,23 @@ export function ServicesShowcase() {
         <WordTexture word="GLAM" rows={10} className="absolute left-0 top-0 hidden h-[460px] w-[45%] text-ink/[0.05] lg:block" />
         <div className="relative mx-auto grid max-w-[1300px] items-center gap-10 lg:grid-cols-[380px_1fr]">
           <Reveal variant="left" className="relative mx-auto h-[300px] w-[300px] sm:h-[340px] sm:w-[340px]">
-            <Frame src="/images/lf/t-fresh-skin.jpg" className="absolute left-0 top-4 w-[62%] -rotate-[9deg]" />
-            <Frame src="/images/lf/t-twists.jpg" className="absolute bottom-0 right-2 w-[62%] rotate-[4deg]" />
+            <Frame src="/images/lf/eb-green-afro.jpg" className="absolute left-0 top-4 w-[62%] -rotate-[9deg]" />
+            <Frame src="/images/lf/eb-twists.jpg" className="absolute bottom-0 right-2 w-[62%] rotate-[4deg]" />
           </Reveal>
           <Reveal stagger order={1} className="text-center lg:pr-[10%]">
             <h2 className="section-title">Get To Know Our Treatments</h2>
             <p className="mx-auto mt-4 max-w-[640px] text-[17px] leading-[26px]">
-              Natural hair washing and styling, professional makeup artistry and PharmD-led skin care. Each treatment
-              page explains what happens in your session, who it suits and the price guide.
+              Hair treatments, washing and protective styles for natural hair, relaxed hair and locs, plus makeup and
+              PharmD-led skin care. Each treatment page explains what happens in your session and what it costs.
             </p>
-            <Link href="/services" className="btn-primary mt-6 w-full max-w-[230px]">
-              View Services
-            </Link>
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href="/services" className="btn-primary w-full max-w-[230px]">
+                View Services
+              </Link>
+              <Link href="/pricing" className="btn-light w-full max-w-[230px] border border-forest/30">
+                Full Price List
+              </Link>
+            </div>
           </Reveal>
         </div>
 
