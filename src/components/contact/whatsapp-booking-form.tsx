@@ -85,10 +85,19 @@ export function WhatsAppBookingForm() {
     const controller = new AbortController();
     fetch(`/api/verify-transaction?reference=${encodeURIComponent(callbackReference)}`, { signal: controller.signal })
       .then(async (res) => {
-        const data = await res.json();
+        const data = (await res.json()) as {
+          verified?: boolean;
+          reference: string;
+          amount: number;
+          test_mode: boolean;
+          service?: string | null;
+          status?: string;
+          error?: string;
+        };
         if (data.verified) {
           setDepositSuccess({ reference: data.reference, amount: data.amount, testMode: data.test_mode });
-          if (data.service) setFormData((prev) => ({ ...prev, serviceNeeded: data.service }));
+          const service = data.service;
+          if (service) setFormData((prev) => ({ ...prev, serviceNeeded: service }));
         } else {
           setErrorMessage(
             data.error ||
@@ -147,7 +156,15 @@ export function WhatsAppBookingForm() {
         preferredStyle: formData.preferredStyle,
       };
       const url = generateWhatsAppBookingUrl(payload);
+      // Open WhatsApp first (synchronously, so popup blockers allow it),
+      // then copy the request into the studio dashboard in the background.
       window.open(url, "_blank");
+      fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      }).catch(() => {});
       return;
     }
 
@@ -178,7 +195,7 @@ export function WhatsAppBookingForm() {
           }),
         });
 
-        const data = await response.json();
+        const data = (await response.json()) as { authorization_url?: string; error?: string };
 
         if (!response.ok || data.error) {
           throw new Error(data.error || "Could not initiate Paystack sandbox checkout.");

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { TREATMENTS } from "@/lib/site";
 import { findProduct, productTotalPesewas } from "@/lib/products";
 import { PaystackConfigError, initializeTransaction, isTestKey, getSecretKey, newReference } from "@/lib/paystack";
+import { getDb } from "@/lib/server/db";
+import { cleanDate, cleanText, createBooking, ipHash, recordPendingPayment } from "@/lib/server/records";
 
 /**
  * Starts a Paystack checkout.
@@ -67,6 +69,7 @@ export async function POST(request: Request) {
   let kindMeta: Record<string, unknown>;
   let returnPath: string;
   let prefix: string;
+  let record: { kind: "deposit" | "product"; slug: string; name: string; quantity: number };
 
   if (body.kind === "product") {
     const product = findProduct(body.product);
@@ -94,6 +97,7 @@ export async function POST(request: Request) {
     kindMeta = { kind: "product", product_slug: product.slug, quantity };
     returnPath = "/products?status=order_return";
     prefix = "ORD";
+    record = { kind: "product", slug: product.slug, name: product.name, quantity };
   } else {
     const treatment = TREATMENTS.find((t) => t.slug === body.service);
     if (!treatment) {
@@ -104,6 +108,7 @@ export async function POST(request: Request) {
     kindMeta = { kind: "deposit", service_slug: treatment.slug };
     returnPath = "/contact?status=deposit_return";
     prefix = "DEP";
+    record = { kind: "deposit", slug: treatment.slug, name: treatment.name, quantity: 1 };
   }
 
   const details = isRecord(body.details) ? body.details : {};
@@ -135,6 +140,14 @@ export async function POST(request: Request) {
     });
 
     if (ok && result.data?.authorization_url) {
+      await saveForDashboard(request, {
+        reference: result.data.reference,
+        email,
+        amount,
+        testMode,
+        details,
+        ...record,
+      });
       return NextResponse.json({
         authorization_url: result.data.authorization_url,
         reference: result.data.reference,
@@ -147,5 +160,64 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Paystack initialize request failed.", error);
     return NextResponse.json({ error: "Unable to reach Paystack. Please try again." }, { status: 502 });
+  }
+}
+
+/**
+ * Puts the attempt in the dashboard (Cloudflare only): a booking request for
+ * deposits, plus a pending payment the webhook/verify call later completes.
+ * Never blocks the checkout: failures are only logged.
+ */
+async function saveForDashboard(
+  request: Request,
+  p: {
+    reference: string;
+    email: string;
+    amount: number;
+    testMode: boolean;
+    details: Record<string, unknown>;
+    kind: "deposit" | "product";
+    slug: string;
+    name: string;
+    quantity: number;
+  },
+) {
+  const db = getDb();
+  if (!db) return;
+  try {
+    const customerName = cleanText(p.details.fullName, 120);
+    const phone = cleanText(p.details.phone, 40);
+    let bookingId: number | null = null;
+    if (p.kind === "deposit") {
+      bookingId = await createBooking(db, {
+        clientName: customerName || p.email,
+        phone,
+        email: p.email,
+        serviceSlug: p.slug,
+        serviceName: p.name,
+        preferredDate: cleanDate(p.details.preferredDate),
+        preferredTime: cleanText(p.details.preferredTime, 20),
+        hairType: cleanText(p.details.hairType, 40),
+        hairLength: cleanText(p.details.hairLength, 40),
+        clientNotes: cleanText(p.details.preferredStyle, 1000),
+        source: "deposit",
+        ipHash: await ipHash(request),
+      });
+    }
+    await recordPendingPayment(db, {
+      reference: p.reference,
+      kind: p.kind,
+      bookingId,
+      itemSlug: p.slug,
+      itemName: p.name,
+      quantity: p.quantity,
+      amountPesewas: p.amount,
+      customerName,
+      phone,
+      email: p.email,
+      testMode: p.testMode,
+    });
+  } catch (error) {
+    console.error("Could not save checkout for the dashboard.", error);
   }
 }

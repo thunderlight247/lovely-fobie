@@ -1,0 +1,32 @@
+/**
+ * Cloudflare Workers config for the site (built with @opennextjs/cloudflare).
+ *
+ * Local dev needs no Cloudflare account: `npm run dev` and `npm run preview`
+ * simulate D1 and R2 on this machine (stored in .wrangler/).
+ *
+ * Before the first deploy (see docs/cloudflare.md):
+ *   npx wrangler d1 create lovely-fobie   → paste the id into database_id below
+ *   npx wrangler r2 bucket create lovely-fobie-media
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lovely-fobie",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "lovely-fobie" }],
+  "observability": { "enabled": true },
+  // Resizes /_next/image requests (Cloudflare Images; free tier covers a small salon).
+  "images": { "binding": "IMAGES" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lovely-fobie",
+      // Placeholder until the real database exists; local dev ignores it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lovely-fobie-media" }]
+}

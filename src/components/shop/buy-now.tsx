@@ -38,7 +38,7 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
           details: { fullName: form.get("fullName"), phone: form.get("phone"), orderNotes: form.get("orderNotes") },
         }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as { authorization_url?: string; error?: string };
       if (!res.ok || !data.authorization_url) throw new Error(data.error || "Could not start the checkout.");
       sessionStorage.setItem(
         "lovely_fobie_last_order",

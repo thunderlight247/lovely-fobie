@@ -3,7 +3,7 @@
  * key is read from the environment and must never reach the browser.
  *
  * Set PAYSTACK_SECRET_KEY in .env.local (and in Vercel → Settings →
- * Environment Variables). A test key (sk_test_…) keeps every payment in
+ * Environment Variables, or `wrangler secret put PAYSTACK_SECRET_KEY` on Cloudflare). A test key (sk_test_…) keeps every payment in
  * Paystack's sandbox.
  */
 
@@ -81,6 +81,7 @@ export interface VerifiedTransaction {
   paid_at: string | null;
   domain: "test" | "live";
   metadata: unknown;
+  channel?: string;
   customer?: { email?: string };
 }
 

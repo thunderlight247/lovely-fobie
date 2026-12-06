@@ -17,12 +17,24 @@ export function OrderReturn() {
   const [order, setOrder] = useState<Verified | null>(null);
   const [message, setMessage] = useState("");
 
+  type VerifyResult = {
+    verified?: boolean;
+    kind?: string;
+    reference: string;
+    amount: number;
+    product: string;
+    quantity: number;
+    test_mode: boolean;
+    status?: string;
+    error?: string;
+  };
+
   useEffect(() => {
     if (status !== "order_return" || !reference) return;
     setState("checking");
     const controller = new AbortController();
     fetch(`/api/verify-transaction?reference=${encodeURIComponent(reference)}`, { signal: controller.signal })
-      .then((r) => r.json())
+      .then((r) => r.json() as Promise<VerifyResult>)
       .then((data) => {
         if (data.verified && data.kind === "product") {
           setOrder({ reference: data.reference, amount: data.amount, product: data.product, quantity: data.quantity, testMode: data.test_mode });

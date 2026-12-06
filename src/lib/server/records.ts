@@ -1,0 +1,378 @@
+/**
+ * Bookings and payments in D1. Every function takes the database explicitly so
+ * callers decide what to do when it is missing (see getDb).
+ */
+import type { BookingStatus, PaymentStatus } from "@/lib/admin-labels";
+import { TREATMENTS } from "@/lib/site";
+import { findProduct, productTotalPesewas } from "@/lib/products";
+import type { VerifiedTransaction } from "@/lib/paystack";
+import { nowIso } from "./db";
+import { sha256Hex } from "./crypto";
+
+export interface BookingInput {
+  clientName: string;
+  phone: string;
+  email?: string;
+  serviceSlug?: string | null;
+  serviceName: string;
+  preferredDate?: string;
+  preferredTime?: string;
+  hairType?: string;
+  hairLength?: string;
+  clientNotes?: string;
+  source: "whatsapp" | "deposit" | "staff";
+  status?: BookingStatus;
+  ipHash?: string | null;
+  createdBy?: number;
+}
+
+export interface BookingRow {
+  id: number;
+  client_name: string;
+  phone: string;
+  email: string | null;
+  service_slug: string | null;
+  service_name: string;
+  preferred_date: string | null;
+  preferred_time: string | null;
+  hair_type: string | null;
+  hair_length: string | null;
+  client_notes: string | null;
+  source: string;
+  status: BookingStatus;
+  staff_notes: string | null;
+  created_at: string;
+  updated_at: string;
+  updated_by: number | null;
+  /** joined: total paid deposits in pesewas */
+  deposit_paid?: number | null;
+}
+
+export interface PaymentRow {
+  reference: string;
+  kind: "deposit" | "product";
+  booking_id: number | null;
+  item_slug: string | null;
+  item_name: string;
+  quantity: number;
+  amount_pesewas: number;
+  paid_pesewas: number | null;
+  currency: string;
+  status: PaymentStatus;
+  customer_name: string | null;
+  phone: string | null;
+  email: string | null;
+  channel: string | null;
+  test_mode: number;
+  fulfilled: number;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function cleanText(value: unknown, max = 200): string {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+
+export function cleanDate(value: unknown): string {
+  const v = cleanText(value, 10);
+  return DATE_PATTERN.test(v) ? v : "";
+}
+
+/** Hash of the client IP + a daily salt: enough to rate-limit, useless for tracking. */
+export async function ipHash(request: Request): Promise<string | null> {
+  const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (!ip) return null;
+  return sha256Hex(`${new Date().toISOString().slice(0, 10)}|${ip}`);
+}
+
+/** True when this IP already sent `limit` requests in the last hour. */
+export async function tooManyBookings(db: D1Database, hash: string | null, limit = 6): Promise<boolean> {
+  if (!hash) return false;
+  const since = new Date(Date.now() - 3_600_000).toISOString();
+  const row = await db
+    .prepare("SELECT COUNT(*) AS n FROM bookings WHERE ip_hash = ? AND created_at > ?")
+    .bind(hash, since)
+    .first<{ n: number }>();
+  return (row?.n ?? 0) >= limit;
+}
+
+export async function createBooking(db: D1Database, input: BookingInput): Promise<number> {
+  const now = nowIso();
+  const row = await db
+    .prepare(
+      `INSERT INTO bookings (client_name, phone, email, service_slug, service_name, preferred_date, preferred_time,
+         hair_type, hair_length, client_notes, source, status, ip_hash, created_at, updated_at, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    )
+    .bind(
+      input.clientName,
+      input.phone,
+      input.email || null,
+      input.serviceSlug || null,
+      input.serviceName,
+      input.preferredDate || null,
+      input.preferredTime || null,
+      input.hairType || null,
+      input.hairLength || null,
+      input.clientNotes || null,
+      input.source,
+      input.status ?? "new",
+      input.ipHash ?? null,
+      now,
+      now,
+      input.createdBy ?? null,
+    )
+    .first<{ id: number }>();
+  if (!row) throw new Error("Booking insert returned no id.");
+  return row.id;
+}
+
+export interface PendingPaymentInput {
+  reference: string;
+  kind: "deposit" | "product";
+  bookingId?: number | null;
+  itemSlug: string;
+  itemName: string;
+  quantity: number;
+  amountPesewas: number;
+  customerName?: string;
+  phone?: string;
+  email: string;
+  testMode: boolean;
+}
+
+export async function recordPendingPayment(db: D1Database, p: PendingPaymentInput): Promise<void> {
+  const now = nowIso();
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO payments (reference, kind, booking_id, item_slug, item_name, quantity, amount_pesewas,
+         status, customer_name, phone, email, test_mode, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      p.reference,
+      p.kind,
+      p.bookingId ?? null,
+      p.itemSlug,
+      p.itemName,
+      p.quantity,
+      p.amountPesewas,
+      p.customerName || null,
+      p.phone || null,
+      p.email,
+      p.testMode ? 1 : 0,
+      now,
+      now,
+    )
+    .run();
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export interface Expectation {
+  kind: "deposit" | "product";
+  expected: number | null;
+  itemName: string | null;
+  itemSlug: string | null;
+  quantity: number | null;
+}
+
+/** What a Paystack transaction SHOULD have cost, from our own catalogue. */
+export function expectationFor(tx: Pick<VerifiedTransaction, "metadata">): Expectation {
+  const meta = isRecord(tx.metadata) ? tx.metadata : {};
+  if (meta.kind === "product") {
+    const product = findProduct(meta.product_slug);
+    // Paystack may hand metadata numbers back as strings ("3").
+    const q = Number(meta.quantity);
+    const quantity = Number.isInteger(q) ? q : null;
+    return {
+      kind: "product",
+      expected: product && quantity !== null ? productTotalPesewas(product, quantity) : null,
+      itemName: product?.name ?? null,
+      itemSlug: product?.slug ?? null,
+      quantity,
+    };
+  }
+  const treatment = TREATMENTS.find((t) => t.slug === meta.service_slug);
+  return {
+    kind: "deposit",
+    expected: treatment ? treatment.depositAmount * 100 : null,
+    itemName: treatment?.name ?? null,
+    itemSlug: treatment?.slug ?? null,
+    quantity: 1,
+  };
+}
+
+export function isVerifiedPayment(tx: VerifiedTransaction, exp: Expectation): boolean {
+  return tx.status === "success" && tx.currency === "GHS" && exp.expected !== null && tx.amount === exp.expected;
+}
+
+/**
+ * Stores the outcome Paystack reports for a transaction (from the verify call
+ * or the signed webhook). Safe to call repeatedly for the same reference.
+ */
+export async function applyTransaction(db: D1Database, tx: VerifiedTransaction & { channel?: string }): Promise<void> {
+  const exp = expectationFor(tx);
+  const meta = isRecord(tx.metadata) ? tx.metadata : {};
+  let status: PaymentStatus;
+  if (tx.status === "success") status = isVerifiedPayment(tx, exp) ? "paid" : "mismatch";
+  else if (tx.status === "failed" || tx.status === "reversed") status = "failed";
+  else if (tx.status === "abandoned") status = "abandoned";
+  else status = "pending";
+
+  const bookingId = Number(meta.booking_id);
+  const now = nowIso();
+  await db
+    .prepare(
+      `INSERT INTO payments (reference, kind, booking_id, item_slug, item_name, quantity, amount_pesewas, paid_pesewas,
+         currency, status, email, channel, test_mode, paid_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(reference) DO UPDATE SET
+         paid_pesewas = excluded.paid_pesewas,
+         currency = excluded.currency,
+         status = excluded.status,
+         channel = COALESCE(excluded.channel, payments.channel),
+         paid_at = COALESCE(excluded.paid_at, payments.paid_at),
+         updated_at = excluded.updated_at
+       -- Once paid, only another success report may touch the row.
+       WHERE payments.status != 'paid' OR excluded.status = 'paid'`,
+    )
+    .bind(
+      tx.reference,
+      exp.kind,
+      Number.isInteger(bookingId) && bookingId > 0 ? bookingId : null,
+      exp.itemSlug,
+      exp.itemName ?? "Unknown item",
+      exp.quantity ?? 1,
+      exp.expected ?? 0,
+      tx.amount,
+      tx.currency,
+      status,
+      tx.customer?.email ?? null,
+      tx.channel ?? null,
+      tx.domain === "test" ? 1 : 0,
+      tx.status === "success" ? tx.paid_at : null,
+      now,
+      now,
+    )
+    .run();
+}
+
+// ---------- Dashboard queries ----------
+
+const BOOKING_SELECT = `SELECT b.*,
+  (SELECT SUM(p.paid_pesewas) FROM payments p WHERE p.booking_id = b.id AND p.status = 'paid') AS deposit_paid
+  FROM bookings b`;
+
+export interface BookingFilter {
+  status?: BookingStatus | "all";
+  q?: string;
+  date?: string;
+  limit?: number;
+}
+
+export async function listBookings(db: D1Database, f: BookingFilter = {}): Promise<BookingRow[]> {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (f.status && f.status !== "all") {
+    where.push("b.status = ?");
+    args.push(f.status);
+  }
+  if (f.date) {
+    where.push("b.preferred_date = ?");
+    args.push(f.date);
+  }
+  if (f.q) {
+    where.push("(b.client_name LIKE ? OR b.phone LIKE ? OR b.service_name LIKE ?)");
+    const like = `%${f.q.replace(/[%_]/g, "")}%`;
+    args.push(like, like, like);
+  }
+  const order =
+    f.status === "new" || f.status === "all" || !f.status
+      ? "b.created_at DESC"
+      : "b.preferred_date IS NULL, b.preferred_date ASC, b.created_at DESC";
+  const sql = `${BOOKING_SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY ${order} LIMIT ?`;
+  const { results } = await db.prepare(sql).bind(...args, f.limit ?? 100).all<BookingRow>();
+  return results;
+}
+
+export async function getBooking(db: D1Database, id: number): Promise<BookingRow | null> {
+  return db.prepare(`${BOOKING_SELECT} WHERE b.id = ?`).bind(id).first<BookingRow>();
+}
+
+export async function bookingCounts(db: D1Database): Promise<Record<BookingStatus, number>> {
+  const { results } = await db.prepare("SELECT status, COUNT(*) AS n FROM bookings GROUP BY status").all<{ status: BookingStatus; n: number }>();
+  const counts = { new: 0, confirmed: 0, completed: 0, no_show: 0, cancelled: 0 };
+  for (const r of results) counts[r.status] = r.n;
+  return counts;
+}
+
+export async function updateBooking(
+  db: D1Database,
+  id: number,
+  staffId: number,
+  fields: { status?: BookingStatus; staffNotes?: string; preferredDate?: string; preferredTime?: string },
+): Promise<void> {
+  const sets: string[] = [];
+  const args: unknown[] = [];
+  if (fields.status) {
+    sets.push("status = ?");
+    args.push(fields.status);
+  }
+  if (fields.staffNotes !== undefined) {
+    sets.push("staff_notes = ?");
+    args.push(fields.staffNotes || null);
+  }
+  if (fields.preferredDate !== undefined) {
+    sets.push("preferred_date = ?");
+    args.push(fields.preferredDate || null);
+  }
+  if (fields.preferredTime !== undefined) {
+    sets.push("preferred_time = ?");
+    args.push(fields.preferredTime || null);
+  }
+  if (!sets.length) return;
+  sets.push("updated_at = ?", "updated_by = ?");
+  args.push(nowIso(), staffId, id);
+  await db.prepare(`UPDATE bookings SET ${sets.join(", ")} WHERE id = ?`).bind(...args).run();
+}
+
+export interface PaymentFilter {
+  status?: PaymentStatus | "all";
+  kind?: "deposit" | "product" | "all";
+  limit?: number;
+}
+
+export async function listPayments(db: D1Database, f: PaymentFilter = {}): Promise<PaymentRow[]> {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (f.status && f.status !== "all") {
+    where.push("status = ?");
+    args.push(f.status);
+  }
+  if (f.kind && f.kind !== "all") {
+    where.push("kind = ?");
+    args.push(f.kind);
+  }
+  const sql = `SELECT * FROM payments ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at DESC LIMIT ?`;
+  const { results } = await db.prepare(sql).bind(...args, f.limit ?? 100).all<PaymentRow>();
+  return results;
+}
+
+export async function paymentsForBooking(db: D1Database, bookingId: number): Promise<PaymentRow[]> {
+  const { results } = await db.prepare("SELECT * FROM payments WHERE booking_id = ? ORDER BY created_at DESC").bind(bookingId).all<PaymentRow>();
+  return results;
+}
+
+export async function paidTotalSince(db: D1Database, sinceIso: string): Promise<{ total: number; count: number }> {
+  const row = await db
+    .prepare("SELECT COALESCE(SUM(paid_pesewas), 0) AS total, COUNT(*) AS count FROM payments WHERE status = 'paid' AND paid_at >= ?")
+    .bind(sinceIso)
+    .first<{ total: number; count: number }>();
+  return { total: row?.total ?? 0, count: row?.count ?? 0 };
+}

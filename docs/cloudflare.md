@@ -1,0 +1,66 @@
+# Moving the site to Cloudflare
+
+The site and the Studio Desk (`/admin`) run on Cloudflare Workers through
+[OpenNext](https://opennext.js.org/cloudflare):
+
+- **D1** (`DB`): staff accounts, bookings and payments
+- **R2** (`MEDIA`): reserved for gallery and product photos (later phase)
+
+Until the move, the site keeps working on Vercel: everything that needs the
+database switches itself off there, and `/admin` shows "Not connected yet".
+
+## Working locally (no account needed)
+
+```bash
+npm install
+npm run db:migrate:local                                  # create the local tables
+npm run admin:create -- --email you@example.com --name "Your Name"   # prints a temporary password
+npm run dev                                               # http://localhost:3000/admin/login
+```
+
+`npm run dev` simulates D1 and R2 on this machine (data lives in `.wrangler/`).
+`npm run preview` builds the real Cloudflare worker and runs it locally.
+
+Put `PAYSTACK_SECRET_KEY=sk_test_…` in `.env.local` for `npm run dev`, and in
+`.dev.vars` for `npm run preview`.
+
+## Going live (once the Cloudflare account exists)
+
+1. Sign in from this machine: `npx wrangler login`
+2. Create the database, then paste the printed `database_id` into `wrangler.jsonc`:
+   ```bash
+   npx wrangler d1 create lovely-fobie
+   ```
+3. Create the photo bucket:
+   ```bash
+   npx wrangler r2 bucket create lovely-fobie-media
+   ```
+4. Create the tables and the owner account on Cloudflare:
+   ```bash
+   npm run db:migrate:remote
+   npm run admin:create -- --email owner@example.com --name "Eunice Fobi" --remote
+   ```
+5. Add the Paystack key as a secret (paste it when asked; it is never stored in the code):
+   ```bash
+   npx wrangler secret put PAYSTACK_SECRET_KEY
+   ```
+6. Deploy: `npm run deploy`. Check the `*.workers.dev` address it prints.
+7. In Paystack → Settings → API Keys & Webhooks, set the webhook URL to
+   `https://<your-domain>/api/paystack/webhook`.
+8. When everything checks out, point the domain at the worker (Cloudflare
+   dashboard → Workers → lovely-fobie → Settings → Domains & Routes). Keep
+   Vercel running until this step is done, then remove the Vercel project.
+
+## Later database changes
+
+Add a new numbered file to `migrations/`, then run `npm run db:migrate:local`
+and, when deploying, `npm run db:migrate:remote`.
+
+## Roles
+
+- **Owner**: everything, including money totals and the Team page.
+- **Front desk**: bookings and payments, no totals, no team settings.
+
+People added from the Team page get a temporary password (shown once) and must
+choose their own at first sign-in. Eight wrong passwords in 15 minutes locks
+that email for 15 minutes.
