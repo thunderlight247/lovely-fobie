@@ -56,10 +56,24 @@ Put `PAYSTACK_SECRET_KEY=sk_test_…` in `.env.local` for `npm run dev`, and in
 Add a new numbered file to `migrations/`, then run `npm run db:migrate:local`
 and, when deploying, `npm run db:migrate:remote`.
 
+## Prices & stock (Studio Desk → Prices)
+
+- **Products**: online price (empty = WhatsApp orders only), in/out of stock, description.
+  Setting a price turns on "Buy Now"; out of stock hides it.
+- **Services & deposits**: the price text on each service page and the online deposit.
+- **Price list**: every line on /pricing.
+
+Edits are stored in D1 on top of the defaults in `src/lib/products.ts`,
+`src/lib/site.ts` and `src/lib/price-list.ts`, and show on the website
+immediately (pages that show prices render per request on Cloudflare; the
+build scripts set `LF_RUNTIME=cloudflare` for this). Checkout always charges
+the server-side price, and a payment is checked against the amount recorded
+when its checkout started, so editing a price mid-payment is safe.
+
 ## Roles
 
 - **Owner**: everything, including money totals and the Team page.
-- **Front desk**: bookings and payments, no totals, no team settings.
+- **Front desk**: bookings, payments and product stock; no prices, totals or team settings.
 
 People added from the Team page get a temporary password (shown once) and must
 choose their own at first sign-in. Eight wrong passwords in 15 minutes locks

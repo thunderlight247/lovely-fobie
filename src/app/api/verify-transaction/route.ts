@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PaystackConfigError, REFERENCE_PATTERN, verifyTransaction } from "@/lib/paystack";
 import { getDb } from "@/lib/server/db";
-import { applyTransaction, expectationFor, isVerifiedPayment } from "@/lib/server/records";
+import { applyTransaction, isVerifiedPayment, resolveExpectation } from "@/lib/server/records";
 
 /**
  * Confirms a payment with Paystack after the customer is redirected back.
@@ -27,13 +27,13 @@ export async function GET(request: Request) {
     }
 
     // Recompute what this payment SHOULD have been from our own catalogue.
-    const exp = expectationFor(tx);
+    const db = getDb();
+    const exp = await resolveExpectation(db, tx);
     const verified = isVerifiedPayment(tx, exp);
 
     // Keep the dashboard in step (the webhook does the same; both are idempotent).
-    const db = getDb();
     if (db) {
-      await applyTransaction(db, tx).catch((error) => console.error("Could not record payment.", error));
+      await applyTransaction(db, tx, exp).catch((error) => console.error("Could not record payment.", error));
     }
 
     return NextResponse.json(

@@ -480,7 +480,7 @@ export const PILLARS: readonly Pillar[] = [
     gradient: "from-[#a0684f] via-[#7d4e39] to-[#4e2f20]",
     accentColor: "#d9a99a",
     badge: "Texture & Scalp Care",
-    priceNote: "Prices from GHS 10 · see the full price list",
+    priceNote: "Washing, treatments, styling and bundles · see the full price list",
     treatments: TREATMENTS.filter((t) => t.category === "hair"),
   },
   {
@@ -493,7 +493,7 @@ export const PILLARS: readonly Pillar[] = [
     gradient: "from-[#9e5263] via-[#7a3749] to-[#4a1c29]",
     accentColor: "#f6ece6",
     badge: "Flawless Artistry",
-    priceNote: "Barely there GHS 150 · Soft glam GHS 200 · Full glam GHS 300",
+    priceNote: "Barely there, soft glam, full glam and bridal · see each look for its price",
     treatments: TREATMENTS.filter((t) => t.category === "makeup"),
   },
   {

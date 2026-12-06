@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { TREATMENTS } from "@/lib/site";
 import { findProduct, productTotalPesewas } from "@/lib/products";
+import { getCatalog } from "@/lib/server/catalog";
 import { PaystackConfigError, initializeTransaction, isTestKey, getSecretKey, newReference } from "@/lib/paystack";
 import { getDb } from "@/lib/server/db";
 import { cleanDate, cleanText, createBooking, ipHash, recordPendingPayment } from "@/lib/server/records";
@@ -9,8 +9,8 @@ import { cleanDate, cleanText, createBooking, ipHash, recordPendingPayment } fro
  * Starts a Paystack checkout.
  *
  * The browser only says WHAT is being paid for; the amount always comes from
- * the catalogue here (treatment deposits in site.ts, product prices in
- * products.ts), so it cannot be changed client-side.
+ * the server-side catalogue (code defaults plus Studio Desk settings), so it
+ * cannot be changed client-side.
  *
  * Deposit: { kind?: "deposit", email, service: <treatment slug>, details?: {…} }
  * Product: { kind: "product", email, product: <product slug>, quantity, details?: {…} }
@@ -71,8 +71,10 @@ export async function POST(request: Request) {
   let prefix: string;
   let record: { kind: "deposit" | "product"; slug: string; name: string; quantity: number };
 
+  const { products, treatments } = await getCatalog();
+
   if (body.kind === "product") {
-    const product = findProduct(body.product);
+    const product = findProduct(body.product, products);
     if (!product) {
       return NextResponse.json({ error: "That product could not be found." }, { status: 400 });
     }
@@ -84,6 +86,8 @@ export async function POST(request: Request) {
           error:
             product.price === undefined
               ? "This product is not available for online payment. Please order on WhatsApp."
+              : product.inStock === false
+              ? "This product is out of stock right now. Please ask on WhatsApp."
               : "Please choose a quantity between 1 and 10.",
         },
         { status: 400 },
@@ -99,7 +103,7 @@ export async function POST(request: Request) {
     prefix = "ORD";
     record = { kind: "product", slug: product.slug, name: product.name, quantity };
   } else {
-    const treatment = TREATMENTS.find((t) => t.slug === body.service);
+    const treatment = treatments.find((t) => t.slug === body.service);
     if (!treatment) {
       return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
     }

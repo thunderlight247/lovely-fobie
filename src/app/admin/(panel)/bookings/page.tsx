@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BookingCard } from "@/components/admin/booking-card";
-import { inputClass } from "@/components/admin/forms";
+import { inputClass } from "@/components/admin/styles";
 import { Empty, LinkButton, PageTitle, Tabs } from "@/components/admin/ui";
 import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, isBookingStatus, type BookingStatus } from "@/lib/admin-labels";
 import { formatDay } from "@/lib/admin-format";

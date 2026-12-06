@@ -5,6 +5,8 @@
 
 export interface PriceItem {
   name: string;
+  /** Set by priceItemKey(); stable id used by dashboard edits */
+  key?: string;
   price: string;
   note?: string;
 }
@@ -99,3 +101,13 @@ export const PRICE_GROUPS: readonly PriceGroup[] = [
     ],
   },
 ];
+
+/** Stable id for a price list line, e.g. "makeup/soft-glam". */
+export function priceItemKey(groupId: string, itemName: string): string {
+  const slug = itemName
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${groupId}/${slug}`;
+}

@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { TREATMENTS } from "@/lib/site";
+import type { Treatment } from "@/lib/site";
 import { Carousel } from "@/components/ui/carousel";
 import { Wave, WordTexture } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
 
 /** Reference e-book block: framed "device" stack, centred intro, framed carousel. */
-export function ServicesShowcase() {
+export function ServicesShowcase({ treatments }: { treatments: readonly Treatment[] }) {
   return (
     <section className="relative bg-white">
       <Wave className="-mb-px h-16 text-mist sm:h-24" />
@@ -36,7 +36,7 @@ export function ServicesShowcase() {
 
         <div className="relative mx-auto mt-14 max-w-[1220px] sm:px-8">
           <Carousel label="Treatments" slideClassName="w-[46%] sm:w-[31%] lg:w-[calc(25%-18px)]">
-            {TREATMENTS.map((t) => (
+            {treatments.map((t) => (
               <Link key={t.slug} href={`/services/${t.category}/${t.slug}`} className="group block text-center">
                 <Frame src={t.image} className="mx-auto w-[82%] transition-transform duration-300 group-hover:-translate-y-1" />
                 <h3 className="mt-4 font-sans text-[16px] leading-[22px] tracking-[0.02em] group-hover:text-ink-soft">{t.name}</h3>

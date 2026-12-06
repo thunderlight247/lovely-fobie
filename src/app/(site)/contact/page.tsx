@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Wave } from "@/components/ui/decor";
 import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
 import { PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { getCatalog } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "Contact & Appointments | Lovely Fobie Glam & Health Consult",
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
     "Book an appointment for natural hair styling, bridal makeup, or PharmD skin consultation at Dave Junction, Ho, Ghana.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const { treatments } = await getCatalog();
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`;
 
   return (
@@ -30,7 +32,7 @@ export default function ContactPage() {
             </div>
           }
         >
-          <WhatsAppBookingForm />
+          <WhatsAppBookingForm treatments={treatments} />
         </Suspense>
 
         <ul className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-3 text-[15px]">

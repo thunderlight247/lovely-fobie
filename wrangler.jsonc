@@ -17,6 +17,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "lovely-fobie" }],
   "observability": { "enabled": true },
+  // Tells server code it runs on Cloudflare (the build scripts set it too).
+  "vars": { "LF_RUNTIME": "cloudflare" },
   // Resizes /_next/image requests (Cloudflare Images; free tier covers a small salon).
   "images": { "binding": "IMAGES" },
   "d1_databases": [

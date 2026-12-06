@@ -12,17 +12,19 @@ import { StudioGallery } from "@/components/home/studio-gallery";
 import { StudioInfoCards } from "@/components/studio-info";
 import { Contours, Wave } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
+import { getCatalog } from "@/lib/server/catalog";
 
 /** Section order follows the reference homepage (rea-notes.md §2). */
-export default function HomePage() {
+export default async function HomePage() {
+  const { products, treatments } = await getCatalog();
   return (
     <>
       <Hero />
-      <BestSellersBand />
-      <ShopProducts />
+      <BestSellersBand products={products} />
+      <ShopProducts products={products} />
       <VideoFeature />
       <EbooksSection />
-      <ServicesShowcase />
+      <ServicesShowcase treatments={treatments} />
       <BookingPaths />
       <StudioGallery />
 

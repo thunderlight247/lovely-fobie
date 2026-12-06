@@ -20,6 +20,14 @@ export default async function AccountPage() {
                 Sign Out
               </button>
             </form>
+            {staff.role === "owner" && (
+              <Link
+                href="/admin/team"
+                className="inline-flex min-h-11 items-center rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest hover:text-forest"
+              >
+                Manage Team
+              </Link>
+            )}
             <Link href="/" className="inline-flex min-h-11 items-center rounded-md px-2 text-[14px] font-bold text-forest hover:underline">
               View the website
             </Link>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TREATMENTS, WHATSAPP_NUMBER, getPillarById, getTreatmentBySlug } from "@/lib/site";
+import { getCatalog } from "@/lib/server/catalog";
 import { Wave } from "@/components/ui/decor";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/reveal";
@@ -27,11 +28,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TreatmentDetailPage({ params }: PageProps) {
   const { category, slug } = await params;
-  const treatment = getTreatmentBySlug(slug);
+  const { treatments } = await getCatalog();
+  const treatment = treatments.find((t) => t.slug === slug);
   if (!treatment || treatment.category !== category) notFound();
 
   const pillar = getPillarById(treatment.category);
-  const related = TREATMENTS.filter((t) => t.category === treatment.category && t.slug !== treatment.slug);
+  const related = treatments.filter((t) => t.category === treatment.category && t.slug !== treatment.slug);
   const whatsappInquiryUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
     `Hello Lovely Fobie Glam! I am interested in booking: ${treatment.name}. Please let me know the next available slot.`,
   )}`;

@@ -42,7 +42,13 @@ export function ProductCard({ product, variant = "grid" }: { product: Product; v
         <p className="mt-auto pt-2 text-[15px] font-semibold text-forest">
           {product.price === undefined ? "Price on request" : formatGhs(product.price)}
         </p>
-        {product.price !== undefined && <BuyNow product={product} className="mt-3" />}
+        {product.inStock === false ? (
+          <p className="mt-2 rounded-[3px] bg-tint px-2.5 py-1 text-[12px] font-bold uppercase tracking-wide text-ink/75">
+            Out of stock · ask on WhatsApp
+          </p>
+        ) : (
+          product.price !== undefined && <BuyNow product={product} className="mt-3" />
+        )}
       </div>
     </article>
   );

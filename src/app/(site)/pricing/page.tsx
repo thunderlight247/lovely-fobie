@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BUSINESS } from "@/lib/site";
-import { PRICE_GROUPS, PRICE_LIST_INTRO } from "@/lib/price-list";
+import { PRICE_LIST_INTRO } from "@/lib/price-list";
+import { getCatalog } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { Wave } from "@/components/ui/decor";
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
     "Full price list for hair treatments, washing, protective styling, monthly bundles, locs and makeup at Lovely Fobie Glam & Health Consult, Ho.",
 };
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const { priceGroups } = await getCatalog();
   return (
     <>
       <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Services & Prices" }]} title="Services & Prices">
@@ -23,7 +25,7 @@ export default function PricingPage() {
 
       <section className="px-5 pb-16 lg:px-10">
         <div className="mx-auto max-w-[1200px] columns-1 gap-6 md:columns-2 [&>*]:mb-6">
-          {PRICE_GROUPS.map((group, i) => (
+          {priceGroups.map((group, i) => (
             <Reveal key={group.id} order={i % 2} className="break-inside-avoid">
               <article id={group.id} className="scroll-mt-28 bg-white p-6 shadow-[0_6px_26px_rgb(61_90_77/0.12)] sm:p-8">
                 <div className="flex items-end justify-between gap-4 border-b-2 border-forest pb-3">
@@ -34,7 +36,7 @@ export default function PricingPage() {
                 </div>
                 <ul className="mt-2">
                   {group.items.map((item) => (
-                    <li key={item.name} className="flex items-baseline gap-3 border-b border-tint py-3 last:border-0">
+                    <li key={item.key ?? item.name} className="flex items-baseline gap-3 border-b border-tint py-3 last:border-0">
                       <span className="text-[15px] leading-snug">
                         {item.name}
                         {item.note && (

@@ -3,8 +3,8 @@
  * callers decide what to do when it is missing (see getDb).
  */
 import type { BookingStatus, PaymentStatus } from "@/lib/admin-labels";
-import { TREATMENTS } from "@/lib/site";
 import { findProduct, productTotalPesewas } from "@/lib/products";
+import { getCatalog } from "./catalog";
 import type { VerifiedTransaction } from "@/lib/paystack";
 import { nowIso } from "./db";
 import { sha256Hex } from "./crypto";
@@ -182,23 +182,37 @@ export interface Expectation {
   quantity: number | null;
 }
 
-/** What a Paystack transaction SHOULD have cost, from our own catalogue. */
-export function expectationFor(tx: Pick<VerifiedTransaction, "metadata">): Expectation {
+/**
+ * What a Paystack transaction SHOULD have cost.
+ * Prefers the amount we recorded when the checkout started (so a price edit
+ * during payment cannot cause a false mismatch), then the current catalogue.
+ */
+export async function resolveExpectation(db: D1Database | null, tx: Pick<VerifiedTransaction, "metadata" | "reference">): Promise<Expectation> {
+  if (db) {
+    const row = await db
+      .prepare("SELECT kind, item_slug, item_name, quantity, amount_pesewas FROM payments WHERE reference = ?")
+      .bind(tx.reference)
+      .first<{ kind: "deposit" | "product"; item_slug: string | null; item_name: string; quantity: number; amount_pesewas: number }>();
+    if (row && row.amount_pesewas > 0) {
+      return { kind: row.kind, expected: row.amount_pesewas, itemName: row.item_name, itemSlug: row.item_slug, quantity: row.quantity };
+    }
+  }
+  const { products, treatments } = await getCatalog();
   const meta = isRecord(tx.metadata) ? tx.metadata : {};
   if (meta.kind === "product") {
-    const product = findProduct(meta.product_slug);
+    const product = findProduct(meta.product_slug, products);
     // Paystack may hand metadata numbers back as strings ("3").
     const q = Number(meta.quantity);
     const quantity = Number.isInteger(q) ? q : null;
     return {
       kind: "product",
-      expected: product && quantity !== null ? productTotalPesewas(product, quantity) : null,
+      expected: product && quantity !== null ? productTotalPesewas({ ...product, inStock: true }, quantity) : null,
       itemName: product?.name ?? null,
       itemSlug: product?.slug ?? null,
       quantity,
     };
   }
-  const treatment = TREATMENTS.find((t) => t.slug === meta.service_slug);
+  const treatment = treatments.find((t) => t.slug === meta.service_slug);
   return {
     kind: "deposit",
     expected: treatment ? treatment.depositAmount * 100 : null,
@@ -216,8 +230,8 @@ export function isVerifiedPayment(tx: VerifiedTransaction, exp: Expectation): bo
  * Stores the outcome Paystack reports for a transaction (from the verify call
  * or the signed webhook). Safe to call repeatedly for the same reference.
  */
-export async function applyTransaction(db: D1Database, tx: VerifiedTransaction & { channel?: string }): Promise<void> {
-  const exp = expectationFor(tx);
+export async function applyTransaction(db: D1Database, tx: VerifiedTransaction, known?: Expectation): Promise<void> {
+  const exp = known ?? (await resolveExpectation(db, tx));
   const meta = isRecord(tx.metadata) ? tx.metadata : {};
   let status: PaymentStatus;
   if (tx.status === "success") status = isVerifiedPayment(tx, exp) ? "paid" : "mismatch";

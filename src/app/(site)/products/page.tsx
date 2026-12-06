@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OrderReturn } from "@/components/shop/order-return";
-import { PRODUCTS } from "@/lib/products";
+import { getCatalog } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProductCard } from "@/components/ui/product-card";
 import { Reveal } from "@/components/ui/reveal";
@@ -11,7 +11,8 @@ export const metadata: Metadata = {
   description: "Hair and skin care products available at Lovely Fobie Glam & Health Consult, Ho.",
 };
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const { products } = await getCatalog();
   return (
     <>
       <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Products" }]} title="Shop Our Products">
@@ -23,7 +24,7 @@ export default function ProductsPage() {
           <OrderReturn />
         </Suspense>
         <ul className="mx-auto grid max-w-[1220px] grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
-          {PRODUCTS.map((p, i) => (
+          {products.map((p, i) => (
             <li key={p.slug}>
               <Reveal order={i} className="h-full">
                 <ProductCard product={p} />

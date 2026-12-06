@@ -3,9 +3,10 @@ import { WHATSAPP_NUMBER } from "./site";
 /**
  * Retail products sold at the studio.
  *
- * PRICES: set `price` (in GHS, e.g. 120 or 85.5) to turn on "Buy Now" with
- * Paystack for that product. This file is the single source of truth: the
- * checkout API charges exactly this amount, whatever the browser sends.
+ * These are the defaults. Once the site runs on Cloudflare, the owner sets
+ * prices, stock and descriptions in the Studio Desk (/admin/catalog), which
+ * override these values (see src/lib/server/catalog.ts). The checkout API
+ * always charges the server-side price, whatever the browser sends.
  * Products without a price keep "Price on request" + WhatsApp ordering.
  */
 export interface Product {
@@ -18,6 +19,8 @@ export interface Product {
   featured?: boolean;
   /** Price in GHS. Leave out to sell by WhatsApp only. */
   price?: number;
+  /** False hides "Buy Now" and shows "Out of stock". Default true. */
+  inStock?: boolean;
 }
 
 export const PRODUCTS: readonly Product[] = [
@@ -98,13 +101,14 @@ export function productOrderUrl(product: Product): string {
 
 export const MAX_ORDER_QUANTITY = 10;
 
-export function findProduct(slug: unknown): Product | undefined {
-  return PRODUCTS.find((p) => p.slug === slug);
+/** Finds a product in a list (pass the merged catalog list on the server). */
+export function findProduct(slug: unknown, products: readonly Product[] = PRODUCTS): Product | undefined {
+  return products.find((p) => p.slug === slug);
 }
 
 /** Pesewas for `quantity` of a priced product (integer maths, no float drift). */
 export function productTotalPesewas(product: Product, quantity: number): number | null {
-  if (product.price === undefined || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ORDER_QUANTITY) {
+  if (product.price === undefined || product.inStock === false || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ORDER_QUANTITY) {
     return null;
   }
   return Math.round(product.price * 100) * quantity;

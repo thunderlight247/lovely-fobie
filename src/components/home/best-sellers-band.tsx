@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { PRODUCTS } from "@/lib/products";
+import type { Product } from "@/lib/products";
 import { Wave, WordTexture } from "@/components/ui/decor";
 import { ProductCard } from "@/components/ui/product-card";
 import { Reveal } from "@/components/ui/reveal";
@@ -9,7 +9,7 @@ import { Reveal } from "@/components/ui/reveal";
  * Reference "sticky scrolling banner": headline + cut-out portrait stay pinned
  * while a column of product cards scrolls past on the right.
  */
-export function BestSellersBand() {
+export function BestSellersBand({ products }: { products: readonly Product[] }) {
   return (
     <section className="relative bg-forest text-white">
       <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1fr_370px] lg:pr-[50px]">
@@ -40,7 +40,7 @@ export function BestSellersBand() {
 
         {/* Scrolling product column */}
         <ul className="relative z-10 space-y-10 px-6 pb-20 sm:px-16 lg:space-y-[50px] lg:px-0 lg:py-[150px]">
-          {PRODUCTS.filter((p) => p.featured).map((p, i) => (
+          {products.filter((p) => p.featured).map((p, i) => (
             <li key={p.slug}>
               <Reveal order={i % 2}>
                 <ProductCard product={p} variant="feature" />

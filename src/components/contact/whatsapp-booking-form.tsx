@@ -6,9 +6,9 @@ import {
   BOOKING_TIMES,
   HAIR_TYPES,
   HAIR_LENGTHS,
-  TREATMENTS,
   generateWhatsAppBookingUrl,
   WhatsAppFormPayload,
+  type Treatment,
 } from "@/lib/site";
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
 
@@ -29,7 +29,8 @@ const CATEGORY_GROUPS = [
   { id: "skin", label: "Skincare & Consultations" },
 ] as const;
 
-export function WhatsAppBookingForm() {
+/** `treatments` comes from the server so deposits match the dashboard settings. */
+export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treatment[] }) {
   const searchParams = useSearchParams();
   const preselectedService = searchParams.get("service") || "";
   const callbackStatus = searchParams.get("status") || "";
@@ -42,7 +43,7 @@ export function WhatsAppBookingForm() {
     email: "",
     preferredDate: "",
     preferredTime: "9:00 AM",
-    serviceNeeded: preselectedService || TREATMENTS[0].name,
+    serviceNeeded: preselectedService || treatments[0].name,
     hairType: "Natural",
     hairLength: "Medium",
     preferredStyle: "",
@@ -130,7 +131,7 @@ export function WhatsAppBookingForm() {
     });
   };
 
-  const matchedTreatment = TREATMENTS.find((t) => t.name === formData.serviceNeeded);
+  const matchedTreatment = treatments.find((t) => t.name === formData.serviceNeeded);
   const depositAmount = matchedTreatment?.depositAmount || 50;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -335,7 +336,7 @@ export function WhatsAppBookingForm() {
             <select id="serviceNeeded" name="serviceNeeded" value={formData.serviceNeeded} onChange={handleInputChange} className={fieldClass}>
               {CATEGORY_GROUPS.map((g) => (
                 <optgroup key={g.id} label={g.label}>
-                  {TREATMENTS.filter((t) => t.category === g.id).map((t) => (
+                  {treatments.filter((t) => t.category === g.id).map((t) => (
                     <option key={t.slug} value={t.name}>
                       {t.name}{t.duration ? ` (${t.duration})` : ""}
                     </option>

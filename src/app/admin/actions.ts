@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { TREATMENTS } from "@/lib/site";
+import { PRODUCTS } from "@/lib/products";
+import { PRICE_GROUPS, priceItemKey } from "@/lib/price-list";
 import { isBookingStatus } from "@/lib/admin-labels";
 import { getDb, nowIso } from "@/lib/server/db";
 import { MIN_PASSWORD_LENGTH, requireStaff, setPassword, signIn, signOut, type Role } from "@/lib/server/auth";
@@ -232,4 +234,124 @@ export async function updateStaffAction(_prev: FormState, form: FormData): Promi
     return { message: `${target.name}'s role was updated.` };
   }
   return { error: "Unknown action." };
+}
+
+// ---------- Prices & stock (phase 2) ----------
+
+/** "120", "85.5", "GHS 1,200.00" → pesewas; "" → null; invalid → NaN. */
+function parseGhsToPesewas(raw: string): number | null {
+  const cleaned = raw.replace(/ghs|₵|,|\s/gi, "");
+  if (!cleaned) return null;
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(cleaned)) return Number.NaN;
+  return Math.round(Number(cleaned) * 100);
+}
+
+function refreshCatalog() {
+  revalidatePath("/", "layout");
+}
+
+export async function saveProductAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const slug = str(form, "slug", 80);
+  const product = PRODUCTS.find((p) => p.slug === slug);
+  if (!product) return { error: "Unknown product." };
+  const inStock = form.get("inStock") === "on" ? 1 : 0;
+
+  const existing = await db
+    .prepare("SELECT price_pesewas, description FROM product_settings WHERE slug = ?")
+    .bind(slug)
+    .first<{ price_pesewas: number | null; description: string | null }>();
+
+  // Front desk may only change stock; keep whatever price/description is set.
+  let pricePesewas = existing ? existing.price_pesewas : product.price === undefined ? null : Math.round(product.price * 100);
+  let description = existing?.description ?? null;
+  if (staff.role === "owner") {
+    const parsed = parseGhsToPesewas(str(form, "price", 20));
+    if (Number.isNaN(parsed)) return { error: "Enter the price as a number, e.g. 120 or 85.50 (leave empty for WhatsApp only)." };
+    if (parsed !== null && parsed < 100) return { error: "The lowest online price is GHS 1.00." };
+    pricePesewas = parsed;
+    const text = str(form, "description", 400);
+    if (text.length < 10) return { error: "Please keep a short description (at least a few words)." };
+    description = text === product.description ? null : text;
+  }
+
+  await db
+    .prepare(
+      `INSERT INTO product_settings (slug, price_pesewas, in_stock, description, updated_at, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(slug) DO UPDATE SET price_pesewas = excluded.price_pesewas, in_stock = excluded.in_stock,
+         description = excluded.description, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+    )
+    .bind(slug, pricePesewas, inStock, description, nowIso(), staff.id)
+    .run();
+  refreshCatalog();
+  const priceText = pricePesewas === null ? "WhatsApp only" : `GHS ${(pricePesewas / 100).toFixed(2)} online`;
+  return { message: `Saved: ${priceText}, ${inStock ? "in stock" : "out of stock"}.` };
+}
+
+export async function saveServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const slug = str(form, "slug", 80);
+  const treatment = TREATMENTS.find((t) => t.slug === slug);
+  if (!treatment) return { error: "Unknown service." };
+  const priceGuide = str(form, "priceGuide", 120);
+  if (priceGuide.length < 2) return { error: "Please enter the price text clients will see." };
+  const deposit = Number(str(form, "deposit", 6));
+  if (!Number.isInteger(deposit) || deposit < 1 || deposit > 5000) return { error: "The deposit must be a whole number of cedis between 1 and 5000." };
+
+  if (priceGuide === treatment.priceGuide && deposit === treatment.depositAmount) {
+    await db.prepare("DELETE FROM service_settings WHERE slug = ?").bind(slug).run();
+  } else {
+    await db
+      .prepare(
+        `INSERT INTO service_settings (slug, price_guide, deposit_ghs, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(slug) DO UPDATE SET price_guide = excluded.price_guide, deposit_ghs = excluded.deposit_ghs,
+           updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+      )
+      .bind(slug, priceGuide, deposit, nowIso(), staff.id)
+      .run();
+  }
+  refreshCatalog();
+  return { message: `Saved. Online deposit is now GHS ${deposit}.` };
+}
+
+export async function savePriceGroupAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const group = PRICE_GROUPS.find((g) => g.id === str(form, "group", 60));
+  if (!group) return { error: "Unknown price list section." };
+
+  const statements: D1PreparedStatement[] = [];
+  for (const item of group.items) {
+    const key = priceItemKey(group.id, item.name);
+    const value = str(form, `price:${key}`, 40);
+    if (!value) return { error: `Please enter a price for “${item.name}”.` };
+    if (value === item.price) {
+      statements.push(db.prepare("DELETE FROM price_list_settings WHERE item_key = ?").bind(key));
+    } else {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO price_list_settings (item_key, price, updated_at, updated_by) VALUES (?, ?, ?, ?)
+             ON CONFLICT(item_key) DO UPDATE SET price = excluded.price, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+          )
+          .bind(key, value, nowIso(), staff.id),
+      );
+    }
+  }
+  await db.batch(statements);
+  refreshCatalog();
+  return { message: `${group.title} saved.` };
+}
+
+/** Puts one product/service back to the website's original settings. */
+export async function resetCatalogItemAction(form: FormData) {
+  await requireStaff("owner");
+  const db = requireDb();
+  const slug = str(form, "slug", 80);
+  const table = form.get("kind") === "service" ? "service_settings" : "product_settings";
+  await db.prepare(`DELETE FROM ${table} WHERE slug = ?`).bind(slug).run();
+  refreshCatalog();
 }

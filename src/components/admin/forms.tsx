@@ -3,10 +3,8 @@
 import { useActionState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/admin/actions";
+export { inputClass, labelClass } from "./styles";
 
-export const inputClass =
-  "w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink/40 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25";
-export const labelClass = "mb-1 block text-[13px] font-bold text-ink";
 
 export function SubmitButton({
   children,

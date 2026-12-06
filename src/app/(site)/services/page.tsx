@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PILLARS, TREATMENTS } from "@/lib/site";
+import { getCatalog } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
@@ -18,8 +18,9 @@ export default async function ServicesPage({ searchParams }: PageProps) {
   const raw = (await searchParams).q;
   const q = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
   const needle = q.toLowerCase();
+  const { treatments, pillars } = await getCatalog();
   const results = q
-    ? TREATMENTS.filter((t) =>
+    ? treatments.filter((t) =>
         [t.name, t.shortNote, t.categoryTitle, t.description].some((f) => f.toLowerCase().includes(needle)),
       )
     : [];
@@ -55,7 +56,7 @@ export default async function ServicesPage({ searchParams }: PageProps) {
         </section>
       )}
 
-      {PILLARS.map((pillar, i) => (
+      {pillars.map((pillar, i) => (
         <section key={pillar.id} className={`px-5 py-14 lg:px-10 lg:py-20 ${i % 2 ? "bg-mist" : "bg-white"}`}>
           <div className="mx-auto max-w-[1300px]">
             <Reveal className="flex flex-col items-center text-center">

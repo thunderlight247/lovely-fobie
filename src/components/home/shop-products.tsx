@@ -1,9 +1,9 @@
-import { PRODUCTS } from "@/lib/products";
+import type { Product } from "@/lib/products";
 import { Carousel } from "@/components/ui/carousel";
 import { ProductCard } from "@/components/ui/product-card";
 import { Reveal } from "@/components/ui/reveal";
 
-export function ShopProducts() {
+export function ShopProducts({ products }: { products: readonly Product[] }) {
   return (
     <section id="products" className="scroll-mt-20 bg-white px-6 pb-20 pt-8 lg:px-10">
       <div className="mx-auto max-w-[1220px]">
@@ -12,7 +12,7 @@ export function ShopProducts() {
         </Reveal>
         <div className="mt-10 px-0 sm:px-8">
           <Carousel label="Products" slideClassName="w-[46%] sm:w-[31%] lg:w-[calc(25%-18px)]">
-            {PRODUCTS.map((p) => (
+            {products.map((p) => (
               <ProductCard key={p.slug} product={p} />
             ))}
           </Carousel>

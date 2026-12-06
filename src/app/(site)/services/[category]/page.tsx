@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PILLARS, getPillarById, type PillarId } from "@/lib/site";
+import { getCatalog } from "@/lib/server/catalog";
 import { Wave, WordTexture } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function CategoryPage({ params }: PageProps) {
-  const pillar = getPillarById((await params).category as PillarId);
+  const category = (await params).category;
+  const { pillars } = await getCatalog();
+  const pillar = pillars.find((p) => p.id === category);
   if (!pillar) notFound();
 
   return (
@@ -74,7 +77,7 @@ export default async function CategoryPage({ params }: PageProps) {
           <div className="mt-16 text-center">
             <p className="eyebrow">Explore other pillars</p>
             <div className="mt-4 flex flex-wrap justify-center gap-4">
-              {PILLARS.filter((p) => p.id !== pillar.id).map((p) => (
+              {pillars.filter((p) => p.id !== pillar.id).map((p) => (
                 <Link
                   key={p.id}
                   href={`/services/${p.id}`}
