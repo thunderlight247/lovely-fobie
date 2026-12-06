@@ -1,5 +1,9 @@
 # Moving the site to Cloudflare
 
+**Status (6 Dec 2026):** deployed to https://lovely-fobie.lovely-fobie-glam.workers.dev
+with the D1 database, the Paystack secret and the owner account. Still to do:
+the Paystack webhook URL (step 7) and the domain (step 8).
+
 The site and the Studio Desk (`/admin`) run on Cloudflare Workers through
 [OpenNext](https://opennext.js.org/cloudflare):
 
@@ -31,10 +35,9 @@ Put `PAYSTACK_SECRET_KEY=sk_test_…` in `.env.local` for `npm run dev`, and in
    ```bash
    npx wrangler d1 create lovely-fobie
    ```
-3. Create the photo bucket:
-   ```bash
-   npx wrangler r2 bucket create lovely-fobie-media
-   ```
+3. Photo bucket (only needed for the later gallery phase): enable R2 in the
+   Cloudflare dashboard, then `npx wrangler r2 bucket create lovely-fobie-media`
+   and uncomment `r2_buckets` in `wrangler.jsonc`.
 4. Create the tables and the owner account on Cloudflare:
    ```bash
    npm run db:migrate:remote

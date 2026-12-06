@@ -25,10 +25,11 @@
     {
       "binding": "DB",
       "database_name": "lovely-fobie",
-      // Placeholder until the real database exists; local dev ignores it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "4d0e4890-55a1-4057-abd6-efa1db3d226c",
       "migrations_dir": "migrations"
     }
-  ],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lovely-fobie-media" }]
+  ]
+  // Photo storage for the later gallery phase. Enable R2 in the Cloudflare
+  // dashboard, run `npx wrangler r2 bucket create lovely-fobie-media`, then uncomment.
+  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lovely-fobie-media" }]
 }
