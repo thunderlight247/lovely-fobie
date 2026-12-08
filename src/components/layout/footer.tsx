@@ -35,7 +35,9 @@ export function Footer() {
             <li><Link href="/pricing" className="hover:text-gold">Services &amp; Prices</Link></li>
             <li><Link href="/#guides" className="hover:text-gold">Hair Care Guides</Link></li>
             <li><Link href="/#policy" className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
-            <li><Link href="/contact" className="hover:text-gold">Book &amp; Contact</Link></li>
+            <li><Link href="/book" className="hover:text-gold">Book An Appointment</Link></li>
+            <li><Link href="/guides" className="hover:text-gold">Hair Care Guides</Link></li>
+            <li><Link href="/contact" className="hover:text-gold">Contact &amp; Location</Link></li>
             <li>
               <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="hover:text-gold">
                 Leave a Google Review

@@ -81,7 +81,7 @@ export function Header() {
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp the front desk" className={iconLink}>
             <WhatsAppIcon width={27} height={27} />
           </a>
-          <Link href="/contact" aria-label="Book an appointment" className={iconLink}>
+          <Link href="/book" aria-label="Book an appointment" className={iconLink}>
             <CalendarIcon width={28} height={28} />
             <span className="absolute -right-1.5 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-forest px-1 text-[10px] font-bold text-white">
               3
@@ -92,24 +92,26 @@ export function Header() {
       </div>
 
       <nav aria-label="Main" className="relative hidden bg-mist lg:block">
-        <ul className="mx-auto flex h-[50px] max-w-[1600px] items-center justify-center gap-6 px-10">
+        <ul className="mx-auto flex h-[50px] max-w-[1600px] items-center justify-center gap-4 px-6 xl:gap-6 xl:px-10">
           {NAV_LINKS.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
-                className="text-[15px] font-bold uppercase tracking-[0.04em] text-ink transition-colors hover:text-forest"
+                className="whitespace-nowrap text-[13px] font-bold uppercase tracking-[0.03em] text-ink transition-colors hover:text-forest xl:text-[15px] xl:tracking-[0.04em]"
               >
                 {l.label}
               </Link>
             </li>
           ))}
+          <li>
+            <Link
+              href="/contact"
+              className="flex items-center gap-1.5 whitespace-nowrap border-l border-line pl-4 text-[13px] text-ink hover:text-forest xl:pl-6 xl:text-[15px]"
+            >
+              <UserIcon width={16} height={16} className="text-forest" /> Contact Us
+            </Link>
+          </li>
         </ul>
-        <Link
-          href="/contact"
-          className="absolute right-[12%] top-1/2 flex -translate-y-1/2 items-center gap-2 text-[15px] text-ink hover:text-forest"
-        >
-          <UserIcon width={18} height={18} className="text-forest" /> Contact Us
-        </Link>
       </nav>
 
       {/* Mobile: hamburger · search · logo · phone · book */}
@@ -125,7 +127,7 @@ export function Header() {
           <a href={`tel:${BUSINESS.phoneTel}`} aria-label={`Call ${BUSINESS.phoneDisplay}`} className="p-2">
             <PhoneIcon width={22} height={22} />
           </a>
-          <Link href="/contact" aria-label="Book an appointment" className="p-2">
+          <Link href="/book" aria-label="Book an appointment" className="p-2">
             <CalendarIcon width={22} height={22} />
           </Link>
         </div>

@@ -17,7 +17,7 @@ interface PageProps {
 
 function CleanServiceCard({ treatment }: { treatment: Treatment }) {
   const detailHref = `/services/${treatment.category}/${treatment.slug}`;
-  const bookHref = `/contact?service=${encodeURIComponent(treatment.name)}`;
+  const bookHref = `/book/${treatment.category}/${treatment.slug}`;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden bg-mist">

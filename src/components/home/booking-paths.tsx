@@ -16,7 +16,7 @@ const PATHS = [
     title: "Secure With A Deposit",
     body: "Prefer a guaranteed slot? Pay a small deposit by card or Mobile Money through Paystack, then send your confirmed booking and payment reference to the front desk.",
     slot: "home-booking-deposit",
-    href: "/contact",
+    href: "/book",
     external: false,
   },
 ] as const;

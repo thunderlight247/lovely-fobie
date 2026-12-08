@@ -23,7 +23,7 @@ export function TreatmentCard({ treatment }: { treatment: Treatment }) {
         )}
       </Link>
       <Link
-        href={`/contact?service=${encodeURIComponent(treatment.name)}`}
+        href={`/book/${treatment.category}/${treatment.slug}`}
         className="block bg-gold py-2.5 text-center text-sm font-semibold text-gold-ink transition-colors hover:bg-forest hover:text-white lg:-mt-11 lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:focus:translate-y-0 lg:focus:opacity-100 lg:relative lg:transition-all"
       >
         Book This Treatment

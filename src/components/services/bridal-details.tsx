@@ -47,7 +47,7 @@ function BridalTierTable({ title, rows }: { title: string; rows: readonly Bridal
 export async function BridalDetails() {
   const { bridal } = await getCatalog();
   return (
-    <section className="bg-mist px-5 py-14 lg:px-10 lg:py-20">
+    <section id="bridal-prices" className="scroll-mt-24 bg-mist px-5 py-14 lg:px-10 lg:py-20">
       <div className="mx-auto max-w-[1300px] space-y-12">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Enhancing Your Beauty For Your Special Day</p>
@@ -85,7 +85,7 @@ export async function BridalDetails() {
                   <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
                     <span className="text-lg font-bold text-forest">{pkg.price}</span>
                     <Link
-                      href={`/contact?service=${encodeURIComponent(`${pkg.name} (${pkg.tier})`)}`}
+                      href={pkg.name.toLowerCase().includes("luxury") ? "/book/bridal/bridal-luxury" : "/book/bridal/bridal-makeup-deluxe"}
                       className="text-xs font-bold uppercase tracking-[0.12em] text-forest underline underline-offset-4 hover:text-ink"
                     >
                       Select →

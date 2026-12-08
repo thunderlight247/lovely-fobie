@@ -36,7 +36,7 @@ export function FloatingUI() {
       {!tabHidden && (
         <div style={{ "--d": "1.1s" } as React.CSSProperties} className="intro intro-edge fixed right-0 top-1/2 z-30 hidden -translate-y-1/2 sm:block">
           <Link
-            href="/contact"
+            href="/book"
             className="flex h-[284px] w-[50px] items-center justify-center rounded-l-[6px] bg-gold font-serif text-[19px] font-medium text-gold-ink shadow-[-3px_3px_10px_rgb(0_0_0/0.18)] transition-colors hover:bg-forest hover:text-white [writing-mode:vertical-rl]"
           >
             Book An Appointment

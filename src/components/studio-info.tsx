@@ -56,7 +56,7 @@ export async function StudioInfoCards({ showCta = true }: { showCta?: boolean })
           </p>
           {showCta && (
             <div className="mt-auto pt-6 text-center">
-              <Link href="/contact" className="btn-primary w-full max-w-[300px]">
+              <Link href="/book" className="btn-primary w-full max-w-[300px]">
                 Reserve A Time Slot
               </Link>
             </div>

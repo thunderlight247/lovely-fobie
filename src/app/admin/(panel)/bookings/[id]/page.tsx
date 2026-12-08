@@ -10,6 +10,9 @@ import { requireStaff } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
 import { getBooking, paymentsForBooking } from "@/lib/server/records";
 import { BookingEditForm } from "./booking-edit-form";
+import { GuideSender } from "@/components/admin/guide-sender";
+import { GuideLinkList } from "@/components/admin/guide-link-list";
+import { listGuideGrants } from "@/lib/server/guides";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -31,7 +34,7 @@ export default async function BookingPage({
   const db = getDb()!;
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-  const [booking, payments] = await Promise.all([getBooking(db, id), paymentsForBooking(db, id)]);
+  const [booking, payments, guideLinks] = await Promise.all([getBooking(db, id), paymentsForBooking(db, id), listGuideGrants(db, id)]);
   if (!booking) notFound();
   const { created } = await searchParams;
   const updater = booking.updated_by
@@ -99,6 +102,16 @@ export default async function BookingPage({
               )}
               {deposit && <Row label="Deposit">{deposit}</Row>}
             </dl>
+          </Panel>
+
+          <Panel title="Hair care guides">
+            <p className="mb-3 text-[14px] text-ink/75">
+              {booking.service_slug === "online-hair-consultation"
+                ? "After the consultation, send the client a private link to all three guides."
+                : "Send this client a private link to the three hair care guides."}
+            </p>
+            <GuideSender bookingId={booking.id} compact />
+            {guideLinks.length > 0 && <GuideLinkList links={guideLinks} className="mt-4" />}
           </Panel>
 
           <Panel title="Payments">

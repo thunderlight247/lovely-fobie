@@ -36,6 +36,7 @@ export const PRICE_GROUPS: readonly PriceGroup[] = [
       { name: "Scalp Treatment", price: "GHS 150" },
       { name: "Ayurvedic", price: "GHS 300" },
       { name: "Bentonite Clay Detox", price: "GHS 100", note: "Add-on" },
+      { name: "Online Hair Consultation", price: "GHS 200", note: "Includes 3 guides" },
     ],
   },
   {
@@ -82,7 +83,6 @@ export const PRICE_GROUPS: readonly PriceGroup[] = [
   {
     id: "locs",
     title: "Locs Services",
-    href: "/services/hair/locs-care",
     items: [
       { name: "Consultation Before Installation", price: "GHS 70" },
       { name: "Normal Washing for Locs", price: "GHS 100" },
@@ -97,6 +97,13 @@ export const PRICE_GROUPS: readonly PriceGroup[] = [
       { name: "Barely There", price: "GHS 150" },
       { name: "Soft Glam", price: "GHS 200" },
       { name: "Full Glam", price: "GHS 300" },
+    ],
+  },
+  {
+    id: "bridal",
+    title: "Luxury Bridal Artistry",
+    href: "/services/bridal",
+    items: [
       { name: "Traditional Bridal Makeup + Lashes (Regular)", price: "GHS 650" },
       { name: "White Wedding Bridal Makeup (Regular)", price: "GHS 700" },
       { name: "Bridal Makeup Deluxe (Regular / High End)", price: "GHS 1,250 / 4,000" },

@@ -9,7 +9,7 @@ export function AnnouncementBar() {
     >
       <span>Book your appointment today!</span>
       <Link
-        href="/contact"
+        href="/book"
         className="rounded-[2px] bg-white px-2.5 py-1 text-[15px] leading-none text-forest transition-colors hover:bg-gold hover:text-gold-ink"
       >
         Book Now

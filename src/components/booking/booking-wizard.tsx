@@ -1,0 +1,987 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import Image from "@/components/ui/image";
+import { CheckIcon, ChevronIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_TYPES, generateWhatsAppBookingUrl, type PillarId, type WhatsAppFormPayload } from "@/lib/site";
+
+/* ------------------------------------------------------------------ */
+/* Data passed from the server (prices and deposits include dashboard  */
+/* edits, so the deposit shown is the one Paystack will charge).        */
+/* ------------------------------------------------------------------ */
+
+export interface BookingCategory {
+  id: PillarId;
+  title: string;
+  subtitle: string;
+  image: string;
+}
+
+export interface BookingService {
+  slug: string;
+  name: string;
+  category: PillarId;
+  shortNote: string;
+  priceGuide: string;
+  duration: string;
+  depositAmount: number;
+  image: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Questions: each service only asks what matters for it.              */
+/* ------------------------------------------------------------------ */
+
+interface ChoiceQuestion {
+  kind: "choice";
+  id: string;
+  label: string; // short label for the summary / WhatsApp message
+  title: string;
+  help?: string;
+  options: readonly { value: string; hint?: string }[];
+}
+interface TextQuestion {
+  kind: "text";
+  id: string;
+  label: string;
+  title: string;
+  help?: string;
+  placeholder: string;
+}
+type Question = ChoiceQuestion | TextQuestion;
+
+const opts = (...values: string[]) => values.map((value) => ({ value }));
+
+const HAIR_TYPE_Q: ChoiceQuestion = {
+  kind: "choice",
+  id: "hairType",
+  label: "Hair type",
+  title: "What is your hair like right now?",
+  options: opts(...HAIR_TYPES),
+};
+const HAIR_LENGTH_Q: ChoiceQuestion = {
+  kind: "choice",
+  id: "hairLength",
+  label: "Hair length",
+  title: "How long is your hair?",
+  options: [
+    { value: HAIR_LENGTHS[0], hint: "Above the ears to chin" },
+    { value: HAIR_LENGTHS[1], hint: "Chin to shoulders" },
+    { value: HAIR_LENGTHS[2], hint: "Past the shoulders" },
+  ],
+};
+
+function questionsFor(service: BookingService): Question[] {
+  if (service.slug === "online-hair-consultation") {
+    return [
+      {
+        kind: "choice",
+        id: "meeting",
+        label: "Consultation by",
+        title: "How would you like to meet?",
+        help: "Our team will arrange the call with you.",
+        options: opts("WhatsApp video call", "Google Meet", "Phone call"),
+      },
+      HAIR_TYPE_Q,
+      {
+        kind: "text",
+        id: "notes",
+        label: "Notes",
+        title: "What would you like help with?",
+        placeholder: "e.g. breakage, slow growth, a routine for my 4C hair…",
+      },
+    ];
+  }
+  switch (service.category) {
+    case "hair":
+      return [
+        HAIR_TYPE_Q,
+        HAIR_LENGTH_Q,
+        {
+          kind: "text",
+          id: "notes",
+          label: "Notes",
+          title: "Anything we should know?",
+          help: "You can send inspiration photos on WhatsApp after booking.",
+          placeholder: "e.g. the style you'd like, scalp concerns, how tangled your hair is…",
+        },
+      ];
+    case "makeup":
+      return [
+        {
+          kind: "choice",
+          id: "occasion",
+          label: "Occasion",
+          title: "What is the occasion?",
+          options: opts("Birthday", "Photoshoot", "Party or event", "Graduation", "Everyday glam", "Something else"),
+        },
+        {
+          kind: "text",
+          id: "notes",
+          label: "Notes",
+          title: "Tell us about the look you want",
+          help: "Mention any allergies or skin sensitivities.",
+          placeholder: "e.g. soft brown tones, no heavy lashes, sensitive skin…",
+        },
+      ];
+    case "bridal":
+      return [
+        {
+          kind: "choice",
+          id: "tier",
+          label: "Products",
+          title: "Which products would you like?",
+          help: "Both prices are listed on the service page.",
+          options: [
+            { value: "Regular", hint: "Our professional studio kit" },
+            { value: "High End Products", hint: "Luxury brands for a premium finish" },
+          ],
+        },
+        {
+          kind: "choice",
+          id: "venue",
+          label: "Where",
+          title: "Where should we do your makeup?",
+          options: [
+            { value: "In the studio" },
+            { value: "Home or venue within Ho", hint: "GHS 150 extra" },
+            { value: "Outside Ho", hint: "Quoted according to distance" },
+          ],
+        },
+        service.slug === "bridal-party"
+          ? {
+              kind: "choice",
+              id: "party",
+              label: "People",
+              title: "How many people need makeup?",
+              options: opts("1", "2–3", "4–6", "7 or more"),
+            }
+          : {
+              kind: "choice",
+              id: "party",
+              label: "Others needing makeup",
+              title: "Does anyone else need makeup?",
+              help: "Mothers of the couple or bridesmaids.",
+              options: opts("Just me", "1–2 others", "3–5 others", "6 or more"),
+            },
+        {
+          kind: "text",
+          id: "notes",
+          label: "Notes",
+          title: "Tell us about your wedding",
+          placeholder: "e.g. ceremony times, colours, the look you have in mind…",
+        },
+      ];
+    case "skin":
+      return [
+        {
+          kind: "choice",
+          id: "concern",
+          label: "Main concern",
+          title: "What would you most like help with?",
+          options: opts("Acne & breakouts", "Dark spots & uneven tone", "Dry or dull skin", "Sensitive skin", "Ageing & fine lines", "Not sure yet"),
+        },
+        {
+          kind: "text",
+          id: "notes",
+          label: "Notes",
+          title: "Anything our pharmacist should know?",
+          placeholder: "e.g. products you use now, allergies, medication…",
+        },
+      ];
+  }
+}
+
+const CLIENT_STATUS = ["First-time client", "Returning client"] as const;
+const REFERRAL_SOURCES = ["Instagram", "TikTok", "Facebook", "Google Search", "Friend / Referral", "Walk-in / Passing by", "Other"] as const;
+const BRIDAL_TIMES = ["Early morning (before 6:00 AM)", "Morning", "Afternoon", "Not sure yet"] as const;
+
+/* ------------------------------------------------------------------ */
+
+interface Draft {
+  category: PillarId | null;
+  serviceSlug: string | null;
+  answers: Record<string, string>;
+  date: string;
+  time: string;
+  clientStatus: string;
+  referralSource: string;
+  referredBy: string;
+  fullName: string;
+  phone: string;
+  email: string;
+}
+
+const EMPTY: Draft = {
+  category: null,
+  serviceSlug: null,
+  answers: {},
+  date: "",
+  time: "",
+  clientStatus: "",
+  referralSource: "",
+  referredBy: "",
+  fullName: "",
+  phone: "",
+  email: "",
+};
+
+const DRAFT_KEY = "lovely_fobie_booking_v2";
+
+function readDraft(): Draft | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Draft>) } : null;
+  } catch {
+    return null;
+  }
+}
+function saveDraft(d: Draft) {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {
+    // private mode: the booking still works, it just isn't remembered
+  }
+}
+
+function localToday(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function prettyDate(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Studio services cannot be booked on Thursdays and Sundays. */
+function isClosedDay(iso: string): boolean {
+  const day = new Date(`${iso}T12:00:00`).getDay();
+  return day === 0 || day === 4;
+}
+
+type Step =
+  | { id: "category" }
+  | { id: "service" }
+  | { id: `q:${string}`; question: Question }
+  | { id: "date" }
+  | { id: "time" }
+  | { id: "visit" }
+  | { id: "referral" }
+  | { id: "contact" }
+  | { id: "review" };
+
+/* ------------------------------------------------------------------ */
+
+export function BookingWizard({
+  categories,
+  services,
+  initialCategory,
+  initialService,
+}: {
+  categories: BookingCategory[];
+  services: BookingService[];
+  initialCategory?: PillarId;
+  initialService?: string;
+}) {
+  const params = useSearchParams();
+  const returnStatus = params.get("status");
+  const returnReference = params.get("reference") ?? "";
+
+  const lockedService = initialService ? services.find((s) => s.slug === initialService) : undefined;
+  const lockedCategory = lockedService?.category ?? initialCategory;
+
+  const [draft, setDraft] = useState<Draft>({
+    ...EMPTY,
+    category: lockedCategory ?? null,
+    serviceSlug: lockedService?.slug ?? null,
+  });
+  const [stepIndex, setStepIndex] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [deposit, setDeposit] = useState<
+    { state: "checking" } | { state: "ok"; reference: string; amount: number; testMode: boolean } | { state: "failed"; message: string } | null
+  >(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
+
+  const service = services.find((s) => s.slug === draft.serviceSlug);
+  const category = categories.find((c) => c.id === draft.category);
+
+  const steps = useMemo<Step[]>(() => {
+    const list: Step[] = [];
+    if (!lockedCategory) list.push({ id: "category" });
+    if (!lockedService) list.push({ id: "service" });
+    if (service) {
+      for (const q of questionsFor(service)) list.push({ id: `q:${q.id}`, question: q });
+      list.push({ id: "date" }, { id: "time" }, { id: "visit" }, { id: "referral" }, { id: "contact" }, { id: "review" });
+    }
+    return list;
+  }, [lockedCategory, lockedService, service]);
+
+  const step = steps[Math.min(stepIndex, steps.length - 1)];
+  const isBridal = service?.category === "bridal";
+  const isOnline = service?.slug === "online-hair-consultation";
+
+  // Back from Paystack: restore the saved booking and verify the payment.
+  useEffect(() => {
+    if (returnStatus !== "deposit_return" || !returnReference) return;
+    const saved = readDraft();
+    if (saved) setDraft(saved);
+    setDeposit({ state: "checking" });
+    const controller = new AbortController();
+    fetch(`/api/verify-transaction?reference=${encodeURIComponent(returnReference)}`, { signal: controller.signal })
+      .then((r) => r.json() as Promise<{ verified?: boolean; reference: string; amount: number; test_mode: boolean; status?: string; error?: string }>)
+      .then((data) => {
+        if (data.verified) setDeposit({ state: "ok", reference: data.reference, amount: data.amount, testMode: data.test_mode });
+        else
+          setDeposit({
+            state: "failed",
+            message:
+              data.error ||
+              (data.status === "abandoned"
+                ? "The deposit was not completed. You can try again or send your booking on WhatsApp."
+                : "We could not confirm this deposit. If you were charged, send your reference to the front desk on WhatsApp."),
+          });
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setDeposit({ state: "failed", message: "We could not check your deposit right now. Please refresh the page to try again." });
+      });
+    return () => controller.abort();
+  }, [returnStatus, returnReference]);
+
+  // Move focus to each new question so keyboard and screen-reader users follow along.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [stepIndex]);
+
+  function update(patch: Partial<Draft>) {
+    setDraft((d) => {
+      const next = { ...d, ...patch };
+      saveDraft(next);
+      return next;
+    });
+  }
+
+  function next() {
+    setError(null);
+    // No clamp here: choosing a service adds its questions in this same update,
+    // so the step list grows after this call. Rendering clamps the index.
+    setStepIndex((i) => i + 1);
+  }
+  function back() {
+    setError(null);
+    setStepIndex((i) => Math.max(i - 1, 0));
+  }
+  function goTo(id: Step["id"]) {
+    const i = steps.findIndex((s) => s.id === id);
+    if (i >= 0) {
+      setError(null);
+      setStepIndex(i);
+    }
+  }
+
+  /* ---------- building the booking ---------- */
+
+  function bookingDetails() {
+    const qs = service ? questionsFor(service) : [];
+    const answers = qs
+      .filter((q) => q.id !== "notes" && q.id !== "hairType" && q.id !== "hairLength")
+      .map((q) => ({ label: q.label, value: draft.answers[q.id] ?? "" }))
+      .filter((a) => a.value);
+    const notes = draft.answers.notes ?? "";
+    // The dashboard stores one notes field: answers first, then the client's own words.
+    const combinedNotes = [...answers.map((a) => `${a.label}: ${a.value}`), notes].filter(Boolean).join(" · ");
+    const payload: WhatsAppFormPayload = {
+      fullName: draft.fullName.trim(),
+      phone: draft.phone.trim(),
+      email: draft.email.trim(),
+      preferredDate: draft.date,
+      preferredTime: draft.time,
+      serviceNeeded: service?.name ?? "",
+      hairType: draft.answers.hairType ?? "",
+      hairLength: draft.answers.hairLength ?? "",
+      preferredStyle: notes,
+      clientStatus: draft.clientStatus,
+      referralSource: draft.referralSource,
+      referredBy: draft.referredBy.trim(),
+      category: service?.category,
+      answers,
+    };
+    return { payload, combinedNotes };
+  }
+
+  function sendOnWhatsApp(depositReference?: string) {
+    const { payload, combinedNotes } = bookingDetails();
+    const message = { ...payload, preferredDate: prettyDate(payload.preferredDate) || payload.preferredDate, depositReference };
+    // Open WhatsApp first (synchronously, so popup blockers allow it).
+    window.open(generateWhatsAppBookingUrl(message), "_blank");
+    if (!depositReference) {
+      // Copy the request into the studio dashboard in the background.
+      fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, preferredStyle: combinedNotes }),
+        keepalive: true,
+      }).catch(() => {});
+      setSent(true);
+    }
+  }
+
+  async function payDeposit() {
+    if (!service) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
+      setError("Please add your email address (in Your details) so Paystack can send your receipt.");
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+    const { payload, combinedNotes } = bookingDetails();
+    saveDraft(draft);
+    try {
+      const res = await fetch("/api/initialize-transaction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: payload.email,
+          service: service.slug,
+          details: {
+            fullName: payload.fullName,
+            phone: payload.phone,
+            preferredDate: payload.preferredDate,
+            preferredTime: payload.preferredTime,
+            hairType: payload.hairType,
+            hairLength: payload.hairLength,
+            preferredStyle: combinedNotes,
+            clientStatus: payload.clientStatus,
+            referralSource: payload.referralSource,
+            referredBy: payload.referredBy,
+          },
+        }),
+      });
+      const data = (await res.json()) as { authorization_url?: string; error?: string };
+      if (!res.ok || !data.authorization_url) throw new Error(data.error || "Could not start the payment. Please try again.");
+      window.location.assign(data.authorization_url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start the payment. Please try again.");
+      setSubmitting(false);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+
+  if (deposit) {
+    return (
+      <Shell>
+        {deposit.state === "checking" && <p className="py-10 text-center text-[16px]">Checking your deposit with Paystack…</p>}
+        {deposit.state === "failed" && (
+          <div className="py-6 text-center">
+            <h2 className="text-[28px] leading-tight">Deposit not confirmed</h2>
+            <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-ink/80">{deposit.message}</p>
+            <button type="button" onClick={() => setDeposit(null)} className="btn-primary mt-6 px-8 py-3">
+              Back To My Booking
+            </button>
+          </div>
+        )}
+        {deposit.state === "ok" && (
+          <div className="py-4 text-center">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-forest text-white">
+              <CheckIcon width={28} height={28} strokeWidth={2.2} />
+            </span>
+            <h2 className="mt-4 text-[28px] leading-tight">
+              GHS {deposit.amount.toFixed(2)} deposit received{deposit.testMode ? " (test mode)" : ""}
+            </h2>
+            <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-ink/80">
+              Thank you{draft.fullName ? `, ${draft.fullName.split(" ")[0]}` : ""}. Your slot is held. Send your booking to our front desk
+              on WhatsApp so we can confirm your time.
+            </p>
+            <p className="mt-3 text-[13px] text-ink/65">
+              Reference: <span className="font-mono font-semibold text-forest">{deposit.reference}</span>
+            </p>
+            <button type="button" onClick={() => sendOnWhatsApp(deposit.reference)} className="btn-primary mt-6 px-8 py-3.5">
+              <WhatsAppIcon /> Send My Booking On WhatsApp
+            </button>
+          </div>
+        )}
+      </Shell>
+    );
+  }
+
+  if (sent && service) {
+    return (
+      <Shell>
+        <div className="py-4 text-center">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-forest text-white">
+            <CheckIcon width={28} height={28} strokeWidth={2.2} />
+          </span>
+          <h2 className="mt-4 text-[28px] leading-tight">Almost done!</h2>
+          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-ink/80">
+            WhatsApp has opened with your {service.name} booking. Press send, and our front desk will confirm your appointment.
+          </p>
+          <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <button type="button" onClick={() => sendOnWhatsApp()} className="btn-primary px-6 py-3">
+              <WhatsAppIcon /> Open WhatsApp Again
+            </button>
+            <Link href="/" className="btn-light border border-forest/30 px-6 py-3">
+              Back To Home
+            </Link>
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  const progress = steps.length > 1 ? Math.round((stepIndex / (steps.length - 1)) * 100) : 0;
+  const totalQuestions = service ? steps.length : undefined;
+
+  return (
+    <Shell>
+      {/* Summary of what is being booked */}
+      {service && (
+        <div className="mb-6 flex items-center gap-4 rounded-lg bg-mist p-3 sm:p-4">
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-md sm:size-[72px]">
+            <Image src={service.image} alt="" fill sizes="72px" className="object-cover" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/60">You are booking</p>
+            <p className="truncate font-sans text-[17px] font-bold text-forest-deep">{service.name}</p>
+            <p className="text-[13px] text-ink/75">{service.priceGuide}</p>
+          </div>
+          {lockedService ? (
+            <Link href={`/book/${service.category}`} className="shrink-0 text-[13px] font-bold text-forest underline-offset-4 hover:underline">
+              Change
+            </Link>
+          ) : (
+            <button type="button" onClick={() => goTo("service")} className="shrink-0 text-[13px] font-bold text-forest underline-offset-4 hover:underline">
+              Change
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Progress */}
+      {totalQuestions !== undefined && (
+        <div className="mb-6" aria-hidden>
+          <div className="flex justify-between text-[12px] font-semibold text-ink/60">
+            <span>
+              Step {stepIndex + 1} of {totalQuestions}
+            </span>
+            <span>{progress}%</span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-tint">
+            <div className="h-full rounded-full bg-forest transition-[width] duration-500 ease-out" style={{ width: `${Math.max(progress, 4)}%` }} />
+          </div>
+        </div>
+      )}
+
+      <section key={step.id} className="booking-step scroll-mt-28" aria-live="polite">
+        {step.id === "category" && (
+          <>
+            <StepTitle ref={headingRef} title="What would you like to book?" help="Choose a service area to see its treatments." />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {categories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    update({ category: c.id, serviceSlug: null, answers: {} });
+                    next();
+                  }}
+                  className="group flex items-center gap-4 rounded-lg border border-line bg-white p-3 text-left transition-all hover:-translate-y-0.5 hover:border-forest hover:shadow-md focus-visible:border-forest"
+                >
+                  <span className="relative size-16 shrink-0 overflow-hidden rounded-md">
+                    <Image src={c.image} alt="" fill sizes="64px" className="object-cover" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-sans text-[16px] font-bold text-ink group-hover:text-forest">{c.title}</span>
+                    <span className="block text-[13px] text-ink/70">{c.subtitle}</span>
+                  </span>
+                  <ChevronIcon className="shrink-0 text-forest" />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {step.id === "service" && (
+          <>
+            <StepTitle
+              ref={headingRef}
+              title={category ? `Which ${category.title.toLowerCase()} service?` : "Which service?"}
+              help="Pick one; you can add more when we chat on WhatsApp."
+            />
+            <div className="grid gap-3">
+              {services
+                .filter((s) => s.category === draft.category)
+                .map((s) => (
+                  <button
+                    key={s.slug}
+                    type="button"
+                    onClick={() => {
+                      update({ serviceSlug: s.slug, answers: s.slug === draft.serviceSlug ? draft.answers : {} });
+                      next();
+                    }}
+                    className={`group flex items-center gap-4 rounded-lg border p-3 text-left transition-all hover:-translate-y-0.5 hover:border-forest hover:shadow-md ${
+                      draft.serviceSlug === s.slug ? "border-forest bg-mist" : "border-line bg-white"
+                    }`}
+                  >
+                    <span className="relative size-14 shrink-0 overflow-hidden rounded-md">
+                      <Image src={s.image} alt="" fill sizes="56px" className="object-cover" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-sans text-[16px] font-bold text-ink group-hover:text-forest">{s.name}</span>
+                      <span className="block text-[13px] leading-snug text-ink/70">{s.shortNote}</span>
+                      <span className="mt-0.5 block text-[13px] font-semibold text-forest">{s.priceGuide}</span>
+                    </span>
+                    <ChevronIcon className="shrink-0 text-forest" />
+                  </button>
+                ))}
+            </div>
+            {!lockedCategory && (
+              <button type="button" onClick={back} className="mt-5 text-[14px] font-bold text-ink/70 hover:text-forest">
+                ← All service areas
+              </button>
+            )}
+          </>
+        )}
+
+        {"question" in step && (
+          <QuestionStep
+            question={step.question}
+            headingRef={headingRef}
+            onBack={stepIndex > 0 ? back : undefined}
+            value={draft.answers[step.question.id] ?? ""}
+            onChange={(value) => update({ answers: { ...draft.answers, [step.question.id]: value } })}
+            onNext={next}
+          />
+        )}
+
+        {step.id === "date" && (
+          <>
+            <StepTitle
+              ref={headingRef}
+              title={isBridal ? (service?.slug === "bridal-trial" ? "When would you like your trial?" : "What is your wedding date?") : isOnline ? "Which day suits you for the call?" : "Which day would you like to come in?"}
+              help={isBridal || isOnline ? undefined : "We are open Monday, Tuesday, Wednesday, Friday and Saturday."}
+            />
+            <input
+              type="date"
+              min={localToday()}
+              value={draft.date}
+              onChange={(e) => update({ date: e.target.value })}
+              aria-label="Date"
+              className="w-full rounded-md border border-line bg-white px-4 py-3.5 text-[17px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25 sm:max-w-xs"
+            />
+            {draft.date && <p className="mt-2 text-[15px] font-semibold text-forest">{prettyDate(draft.date)}</p>}
+            <NavRow
+              onBack={stepIndex > 0 ? back : undefined}
+              onNext={() => {
+                if (!draft.date) return setError("Please choose a date.");
+                if (draft.date < localToday()) return setError("Please choose a date from today onwards.");
+                if (!isBridal && !isOnline && isClosedDay(draft.date))
+                  return setError("We are closed on Thursdays and Sundays. Please choose another day.");
+                next();
+              }}
+            />
+          </>
+        )}
+
+        {step.id === "time" && (
+          <>
+            <StepTitle
+              ref={headingRef}
+              title={isBridal ? "When should we start your makeup?" : "What time works best?"}
+              help={isBridal ? "Early-morning appointments before 6:00 AM are GHS 150 extra." : "Appointments start at these times."}
+            />
+            <OptionGrid
+              options={(isBridal ? BRIDAL_TIMES : BOOKING_TIMES).map((value) => ({ value }))}
+              value={draft.time}
+              onPick={(time) => {
+                update({ time });
+                next();
+              }}
+            />
+            <NavRow onBack={stepIndex > 0 ? back : undefined} />
+          </>
+        )}
+
+        {step.id === "visit" && (
+          <>
+            <StepTitle ref={headingRef} title="Have you visited us before?" />
+            <OptionGrid
+              options={CLIENT_STATUS.map((value) => ({ value }))}
+              value={draft.clientStatus}
+              onPick={(clientStatus) => {
+                update({ clientStatus });
+                next();
+              }}
+            />
+            <NavRow onBack={stepIndex > 0 ? back : undefined} />
+          </>
+        )}
+
+        {step.id === "referral" && (
+          <>
+            <StepTitle ref={headingRef} title="How did you hear about us?" help="Optional, but it helps us a lot." />
+            <OptionGrid
+              options={REFERRAL_SOURCES.map((value) => ({ value }))}
+              value={draft.referralSource}
+              onPick={(referralSource) => {
+                update({ referralSource });
+                if (referralSource !== "Friend / Referral") next();
+              }}
+            />
+            {draft.referralSource === "Friend / Referral" && (
+              <label className="mt-4 block">
+                <span className="mb-1.5 block text-[14px] font-semibold">Who referred you? (optional)</span>
+                <input
+                  value={draft.referredBy}
+                  onChange={(e) => update({ referredBy: e.target.value })}
+                  maxLength={120}
+                  placeholder="Your friend's name"
+                  className="w-full rounded-md border border-line bg-white px-4 py-3 text-[16px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25"
+                />
+              </label>
+            )}
+            <NavRow onBack={stepIndex > 0 ? back : undefined} onNext={next} nextLabel={draft.referralSource ? "Continue" : "Skip"} />
+          </>
+        )}
+
+        {step.id === "contact" && (
+          <>
+            <StepTitle ref={headingRef} title="Your details" help="So our front desk can confirm your booking." />
+            <div className="grid gap-4">
+              <Field label="Full name" required>
+                <input value={draft.fullName} onChange={(e) => update({ fullName: e.target.value })} autoComplete="name" maxLength={120} placeholder="e.g. Ama Mensah" className={fieldClass} />
+              </Field>
+              <Field label="Phone / WhatsApp number" required>
+                <input value={draft.phone} onChange={(e) => update({ phone: e.target.value })} type="tel" autoComplete="tel" maxLength={40} placeholder="e.g. 024 123 4567" className={fieldClass} />
+              </Field>
+              <Field label="Email" hint="Optional. Needed only if you pay a deposit online, for your receipt.">
+                <input value={draft.email} onChange={(e) => update({ email: e.target.value })} type="email" autoComplete="email" maxLength={254} placeholder="e.g. ama@example.com" className={fieldClass} />
+              </Field>
+            </div>
+            <NavRow
+              onBack={stepIndex > 0 ? back : undefined}
+              onNext={() => {
+                if (draft.fullName.trim().length < 2) return setError("Please enter your name.");
+                if (draft.phone.replace(/\D/g, "").length < 9) return setError("Please enter a phone number we can reach you on.");
+                if (draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) return setError("That email address doesn't look right.");
+                next();
+              }}
+              nextLabel="Review My Booking"
+            />
+          </>
+        )}
+
+        {step.id === "review" && service && (
+          <>
+            <StepTitle ref={headingRef} title="Review your booking" help="Check the details, then send them to our front desk." />
+            <dl className="divide-y divide-line rounded-lg border border-line">
+              <ReviewRow label="Service" value={service.name} onEdit={lockedService ? undefined : () => goTo("service")} />
+              {questionsFor(service).map((q) =>
+                draft.answers[q.id] ? <ReviewRow key={q.id} label={q.label} value={draft.answers[q.id]} onEdit={() => goTo(`q:${q.id}`)} /> : null,
+              )}
+              <ReviewRow label="Date" value={prettyDate(draft.date)} onEdit={() => goTo("date")} />
+              <ReviewRow label="Time" value={draft.time} onEdit={() => goTo("time")} />
+              <ReviewRow label="Name" value={draft.fullName} onEdit={() => goTo("contact")} />
+              <ReviewRow label="Phone" value={draft.phone} onEdit={() => goTo("contact")} />
+              {draft.email && <ReviewRow label="Email" value={draft.email} onEdit={() => goTo("contact")} />}
+            </dl>
+
+            <div className="mt-6 grid gap-3">
+              <button type="button" onClick={() => sendOnWhatsApp()} className="btn-primary w-full py-4 text-[16px]">
+                <WhatsAppIcon /> Send Booking On WhatsApp
+              </button>
+              <button
+                type="button"
+                onClick={payDeposit}
+                disabled={submitting}
+                className="w-full rounded-[4px] border-2 border-forest bg-white py-3.5 text-[15px] font-bold text-forest transition-colors hover:bg-mist disabled:opacity-60"
+              >
+                {submitting ? "Opening secure checkout…" : `Secure My Slot With A GHS ${service.depositAmount} Deposit`}
+              </button>
+              <p className="text-center text-[13px] leading-relaxed text-ink/65">
+                Deposits are paid securely through Paystack (card or Mobile Money) and count toward your bill.
+                {isBridal && " Bridal bookings are confirmed with a 50% deposit; the front desk will confirm the balance."}
+              </p>
+            </div>
+            <NavRow onBack={stepIndex > 0 ? back : undefined} />
+          </>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-4 rounded-md border border-[#d93333]/30 bg-[#fceeee] px-4 py-3 text-[14px] text-[#a12626]">
+            {error}
+          </p>
+        )}
+      </section>
+    </Shell>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const fieldClass =
+  "w-full rounded-md border border-line bg-white px-4 py-3 text-[16px] text-ink placeholder:text-ink/40 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25";
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <div className="bg-white p-5 shadow-[0_6px_30px_rgb(61_90_77/0.14)] sm:p-9">{children}</div>
+    </div>
+  );
+}
+
+function StepTitle({ title, help, ref }: { title: string; help?: string; ref: React.Ref<HTMLHeadingElement> }) {
+  return (
+    <div className="mb-5">
+      <h2 ref={ref} tabIndex={-1} className="text-[26px] leading-tight text-forest-deep outline-none sm:text-[30px]">
+        {title}
+      </h2>
+      {help && <p className="mt-1.5 text-[15px] text-ink/70">{help}</p>}
+    </div>
+  );
+}
+
+function OptionGrid({
+  options,
+  value,
+  onPick,
+}: {
+  options: readonly { value: string; hint?: string }[];
+  value: string;
+  onPick: (value: string) => void;
+}) {
+  return (
+    <div className={`grid gap-2.5 ${options.length > 3 ? "sm:grid-cols-2" : ""}`}>
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onPick(o.value)}
+            className={`flex min-h-14 items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-all hover:border-forest ${
+              active ? "border-forest bg-forest text-white" : "border-line bg-white text-ink hover:bg-mist"
+            }`}
+          >
+            <span>
+              <span className="block text-[16px] font-semibold">{o.value}</span>
+              {o.hint && <span className={`block text-[13px] ${active ? "text-white/85" : "text-ink/65"}`}>{o.hint}</span>}
+            </span>
+            <span
+              aria-hidden
+              className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${active ? "border-white bg-white text-forest" : "border-ink/30"}`}
+            >
+              {active && <CheckIcon width={12} height={12} strokeWidth={3} />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function QuestionStep({
+  question,
+  value,
+  onChange,
+  onNext,
+  onBack,
+  headingRef,
+}: {
+  question: Question;
+  value: string;
+  onChange: (v: string) => void;
+  onNext: () => void;
+  onBack?: () => void;
+  headingRef: React.Ref<HTMLHeadingElement>;
+}) {
+  if (question.kind === "choice") {
+    return (
+      <>
+        <StepTitle ref={headingRef} title={question.title} help={question.help} />
+        <OptionGrid
+          options={question.options}
+          value={value}
+          onPick={(v) => {
+            onChange(v);
+            onNext();
+          }}
+        />
+        <NavRow onBack={onBack} />
+      </>
+    );
+  }
+  return (
+    <>
+      <StepTitle ref={headingRef} title={question.title} help={question.help ?? "Optional."} />
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        rows={4}
+        maxLength={500}
+        placeholder={question.placeholder}
+        aria-label={question.title}
+        className={fieldClass}
+      />
+      <NavRow onBack={onBack} onNext={onNext} nextLabel={value.trim() ? "Continue" : "Skip"} />
+    </>
+  );
+}
+
+function NavRow({ onBack, onNext, nextLabel = "Continue" }: { onBack?: () => void; onNext?: () => void; nextLabel?: string }) {
+  return (
+    <div className="mt-6 flex items-center justify-between gap-3">
+      {onBack ? (
+        <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-1 px-1 text-[15px] font-bold text-ink/70 hover:text-forest">
+          <ChevronIcon dir="left" width={18} height={18} /> Back
+        </button>
+      ) : (
+        <span />
+      )}
+      {onNext && (
+        <button type="button" onClick={onNext} className="btn-primary min-w-[150px] px-6 py-3">
+          {nextLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, hint, required, children }: { label: string; hint?: string; required?: boolean; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[14px] font-semibold">
+        {label} {required && <span className="text-[#d93333]">*</span>}
+      </span>
+      {children}
+      {hint && <span className="mt-1 block text-[12px] text-ink/60">{hint}</span>}
+    </label>
+  );
+}
+
+function ReviewRow({ label, value, onEdit }: { label: string; value: string; onEdit?: () => void }) {
+  return (
+    <div className="flex items-start gap-3 px-4 py-3">
+      <dt className="w-28 shrink-0 text-[13px] font-bold text-ink/60">{label}</dt>
+      <dd className="min-w-0 flex-1 break-words text-[15px]">{value || "—"}</dd>
+      {onEdit && (
+        <button type="button" onClick={onEdit} className="shrink-0 text-[13px] font-bold text-forest hover:underline">
+          Edit
+        </button>
+      )}
+    </div>
+  );
+}

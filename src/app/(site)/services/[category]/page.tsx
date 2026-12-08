@@ -7,6 +7,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { Wave, WordTexture } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
+import { BridalDetails } from "@/components/services/bridal-details";
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -48,7 +49,7 @@ export default async function CategoryPage({ params }: PageProps) {
             <h1 className="section-title mt-5">{pillar.title}</h1>
             <p className="mt-2 text-lg font-bold text-white/90">{pillar.subtitle}</p>
             <p className="mx-auto mt-4 max-w-lg leading-relaxed text-white/85">{pillar.blurb}</p>
-            <Link href="/contact" className="btn-primary mt-8 w-full max-w-[300px]">
+            <Link href={`/book/${pillar.id}`} className="btn-primary mt-8 w-full max-w-[300px]">
               Book A {pillar.id === "skin" ? "Consultation" : "Session"}
             </Link>
           </Reveal>
@@ -73,8 +74,14 @@ export default async function CategoryPage({ params }: PageProps) {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
 
-          <div className="mt-16 text-center">
+      {pillar.id === "bridal" && <BridalDetails />}
+
+      <section className="bg-white px-5 pb-20 pt-6 lg:px-10">
+        <div className="mx-auto max-w-[1300px]">
+          <div className="mt-10 text-center">
             <p className="eyebrow">Explore other pillars</p>
             <div className="mt-4 flex flex-wrap justify-center gap-4">
               {pillars.filter((p) => p.id !== pillar.id).map((p) => (

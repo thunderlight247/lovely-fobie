@@ -79,7 +79,7 @@ export default async function PricingPage() {
                 <span className="block text-sm text-white/85">Name: {BUSINESS.momo.name}</span>
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row md:justify-start">
-                <Link href="/contact" className="btn-primary px-8 py-3.5">
+                <Link href="/book" className="btn-primary px-8 py-3.5">
                   Book An Appointment
                 </Link>
                 <Link href="/#policy" className="btn-light px-8 py-3.5">

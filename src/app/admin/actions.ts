@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { TREATMENTS } from "@/lib/site";
 import { PRODUCTS } from "@/lib/products";
 import { findPriceSection } from "@/lib/price-sections";
 import { findImageSlot } from "@/lib/image-slots";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { createGuideGrant, revokeGuideGrant } from "@/lib/server/guides";
+import { whatsappLink } from "@/lib/admin-format";
 import { isBookingStatus } from "@/lib/admin-labels";
 import { getDb, nowIso } from "@/lib/server/db";
 import { MIN_PASSWORD_LENGTH, requireStaff, setPassword, signIn, signOut, type Role } from "@/lib/server/auth";
@@ -390,4 +393,50 @@ export async function saveImageAltAction(_prev: FormState, form: FormData): Prom
   await db.prepare("UPDATE image_settings SET alt = ?, updated_at = ? WHERE slot = ?").bind(str(form, "alt", 200) || null, nowIso(), slot.id).run();
   refreshCatalog();
   return { message: "Description saved." };
+}
+
+// ---------- Hair care guides (sent after an online consultation) ----------
+
+export interface GuideLinkState {
+  error?: string;
+  link?: string;
+  whatsapp?: string;
+}
+
+async function siteOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") || h.get("host") || "";
+  const proto = h.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
+  return /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host) ? `${proto}://${host}` : "";
+}
+
+/** Creates a private guide link for a client (from a booking, or typed in). */
+export async function sendGuidesAction(_prev: GuideLinkState, form: FormData): Promise<GuideLinkState> {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const bookingId = Number(form.get("bookingId")) || null;
+  let clientName = str(form, "clientName", 120);
+  let phone = str(form, "phone", 40);
+  if (bookingId) {
+    const b = await db.prepare("SELECT client_name, phone FROM bookings WHERE id = ?").bind(bookingId).first<{ client_name: string; phone: string }>();
+    if (!b) return { error: "Unknown booking." };
+    clientName = b.client_name;
+    phone = b.phone;
+  }
+  if (clientName.length < 2) return { error: "Please enter the client's name." };
+
+  const token = await createGuideGrant(db, { clientName, phone, bookingId, staffId: staff.id });
+  const link = `${await siteOrigin()}/guides/access/${token}`;
+  const first = clientName.split(" ")[0];
+  const message = `Hello ${first}, thank you for your consultation with Lovely Fobie Glam & Health Consult! Here are your 3 hair care guides (Healthy Hair Routine, 30-Day Healthy Hair Challenge and the Haircare Journal). This link is just for you: ${link}`;
+  revalidatePath("/admin", "layout");
+  return { link, whatsapp: phone ? whatsappLink(phone, message) : undefined };
+}
+
+export async function revokeGuideAction(form: FormData) {
+  await requireStaff();
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  if (Number.isInteger(id) && id > 0) await revokeGuideGrant(db, id);
+  revalidatePath("/admin", "layout");
 }

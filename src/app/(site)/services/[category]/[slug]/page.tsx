@@ -9,7 +9,6 @@ import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
 import { FeatureVideo } from "@/components/ui/video";
-import { BridalDetails } from "@/components/services/bridal-details";
 
 interface PageProps {
   params: Promise<{ category: string; slug: string }>;
@@ -88,7 +87,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
             </dl>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href={`/contact?service=${encodeURIComponent(treatment.name)}`} className="btn-primary flex-1">
+              <Link href={`/book/${treatment.category}/${treatment.slug}`} className="btn-primary flex-1">
                 Book This Treatment
               </Link>
               <a href={whatsappInquiryUrl} target="_blank" rel="noopener noreferrer" className="btn-light flex-1 border-ink">
@@ -130,7 +129,16 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
         </div>
       </section>
 
-      {treatment.slug === "bridal-package" && <BridalDetails />}
+      {treatment.category === "bridal" && (
+        <section className="bg-mist px-5 py-10 text-center lg:px-10">
+          <p className="mx-auto max-w-xl text-[16px] leading-relaxed">
+            See every bridal price (Regular and High End), packages, add-ons and our bridal terms in one place.
+          </p>
+          <Link href="/services/bridal#bridal-prices" className="btn-light mt-5 border border-forest/30 px-8 py-3">
+            Bridal Prices &amp; Terms
+          </Link>
+        </section>
+      )}
 
       {related.length > 0 && (
         <section className="bg-white">

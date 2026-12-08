@@ -20,7 +20,7 @@ export async function Hero() {
           From PharmD skin consultations to natural hair care and soft glam, Lovely Fobie is where your beauty is
           cared for. Book your visit at Dave Junction, Ho.
         </p>
-        <Link href="/contact" style={{ "--d": "0.65s" } as React.CSSProperties} className="intro btn-primary mt-10 w-full max-w-[300px] py-4 text-[17px] tracking-[0.03em]">
+        <Link href="/book" style={{ "--d": "0.65s" } as React.CSSProperties} className="intro btn-primary mt-10 w-full max-w-[300px] py-4 text-[17px] tracking-[0.03em]">
           Book An Appointment
         </Link>
       </div>

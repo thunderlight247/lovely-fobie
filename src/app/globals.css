@@ -218,3 +218,23 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Booking steps: each new question eases in */
+@keyframes booking-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.booking-step {
+  animation: booking-step-in 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-step {
+    animation: none;
+  }
+}

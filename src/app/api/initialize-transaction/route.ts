@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     amount = treatment.depositAmount * 100;
     label = [{ display_name: "Service", variable_name: "service", value: treatment.name }];
     kindMeta = { kind: "deposit", service_slug: treatment.slug };
-    returnPath = "/contact?status=deposit_return";
+    returnPath = "/book?status=deposit_return";
     prefix = "DEP";
     record = { kind: "deposit", slug: treatment.slug, name: treatment.name, quantity: 1 };
   }

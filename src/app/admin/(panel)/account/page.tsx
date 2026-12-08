@@ -20,6 +20,12 @@ export default async function AccountPage() {
                 Sign Out
               </button>
             </form>
+            <Link
+              href="/admin/guides"
+              className="inline-flex min-h-11 items-center rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest hover:text-forest"
+            >
+              Hair Care Guides
+            </Link>
             {staff.role === "owner" && (
               <Link
                 href="/admin/team"

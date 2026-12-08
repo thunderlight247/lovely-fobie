@@ -53,7 +53,7 @@ export const HOURS: readonly HoursRow[] = [
   { day: "Sunday", hours: "Closed", closed: true },
 ];
 
-export type PillarId = "hair" | "makeup" | "skin";
+export type PillarId = "hair" | "makeup" | "bridal" | "skin";
 
 export interface Treatment {
   slug: string;
@@ -316,10 +316,10 @@ export const TREATMENTS: readonly Treatment[] = [
     ],
     suitableFor: "Natural hair of all lengths.",
     image: "/images/lf/eb-twists.jpg",
-    priceGuide: "From GHS 10 (see the full price list)",
+    priceGuide: "From GHS 50 (see the full price list)",
     depositAmount: 20,
   },
-  {
+  /**{
     slug: "locs-care",
     name: "Locs Care",
     category: "hair",
@@ -342,7 +342,7 @@ export const TREATMENTS: readonly Treatment[] = [
     image: "/images/lf/client-twists.jpg",
     priceGuide: "Consultation GHS 70 · Washing GHS 100 · Detox from GHS 350",
     depositAmount: 30,
-  },
+  },**/
   {
     slug: "monthly-bundles",
     name: "Monthly Hair Bundles",
@@ -365,6 +365,32 @@ export const TREATMENTS: readonly Treatment[] = [
     suitableFor: "Natural or relaxed hair needing moisture or repair.",
     image: "/images/lf/eb-trio.jpg",
     priceGuide: "Relaxed hair GHS 450 – 500 · Natural hair GHS 500 – 600",
+    depositAmount: 100,
+  },
+
+  {
+    slug: "online-hair-consultation",
+    name: "Online Hair Consultation",
+    category: "hair",
+    categoryTitle: "Hair Care & Styling",
+    duration: "",
+    shortNote: "One-to-one hair advice online, plus our 3 hair care guides.",
+    description:
+      "A personal consultation about your hair and scalp, held the way you prefer: WhatsApp video call, Google Meet or a phone call. After the session we send you all three Lovely Fobie hair care guides to follow at home.",
+    benefits: [
+      "Advice on your hair type, routine and products",
+      "Held by WhatsApp video, Google Meet or phone",
+      "All 3 hair care guides sent to you after the session",
+    ],
+    steps: [
+      "Book and choose how you would like to meet",
+      "Our team confirms the time with you",
+      "Your consultation",
+      "Your 3 hair care guides are sent to you",
+    ],
+    suitableFor: "Anyone who wants a healthy hair plan, wherever they live.",
+    image: "/images/lf/ebook-routine.jpg",
+    priceGuide: "GHS 200 · includes all 3 hair care guides",
     depositAmount: 100,
   },
 
@@ -446,31 +472,158 @@ export const TREATMENTS: readonly Treatment[] = [
     priceGuide: "GHS 300",
     depositAmount: 100,
   },
+  // Luxury Bridal Artistry (prices from LFGHC BRIDAL PACKAGE; see src/lib/bridal.ts)
   {
-    slug: "bridal-package",
-    name: "Luxury Bridal Artistry",
-    category: "makeup",
-    categoryTitle: "Professional Makeup Artistry",
-    duration: "Consult & Event Day",
-    shortNote: "Comprehensive wedding day concierge styling & preview trial",
+    slug: "traditional-wedding-makeup",
+    name: "Traditional Wedding Makeup",
+    category: "bridal",
+    categoryTitle: "Luxury Bridal Artistry",
+    duration: "About 200 mins",
+    shortNote: "Bride's makeup and lashes for your traditional ceremony.",
     description:
-      "The premier bridal beauty experience. Includes an in-depth preliminary consultation, skin analysis by our Doctor of Pharmacy, pre-wedding trial session, and bespoke on-site wedding day artistry with bridal kit.",
+      "A flawless, long-wearing look for your traditional wedding, applied by our artist with your choice of our Regular studio kit or High End luxury products. Lashes are included, and a touch-up service can be added for the celebration.",
     benefits: [
-      "Includes full bridal preview trial session",
-      "PharmD bridal skincare timeline guidance 4 weeks prior",
-      "Concierge day-of timeline and bridesmaid coordination",
-      "Touch-up kit included for evening reception",
+      "Bride's makeup with lashes",
+      "Choice of Regular or High End products",
+      "Refreshing skincare and eyebrow grooming (if needed) on the day",
+      "Optional touch-up service for the celebration",
     ],
     steps: [
-      "Initial consultation & bridal skin assessment",
-      "Full bridal preview trial in studio",
-      "Skin prep regimen coordination",
-      "Wedding day VIP concierge styling",
+      "Consultation on your look, outfit and skin",
+      "Personal bridal skin-prep routine before the day",
+      "Makeup application on your wedding day",
+      "Optional touch-ups during the event",
     ],
-    suitableFor: "Brides seeking perfection, peace of mind, and timeless elegance on their wedding day.",
+    suitableFor: "Brides celebrating a traditional (engagement) ceremony.",
     image: "/images/lf/t-bridal-glam.jpg",
-    priceGuide: "From GHS 650 (Regular) · Deluxe & Luxury packages up to GHS 5,000",
+    priceGuide: "Regular GHS 650 · High End GHS 2,300",
     depositAmount: 325,
+  },
+  {
+    slug: "white-wedding-makeup",
+    name: "White Wedding Makeup",
+    category: "bridal",
+    categoryTitle: "Luxury Bridal Artistry",
+    duration: "About 200 mins",
+    shortNote: "Elegant, photo-ready makeup for your white wedding.",
+    description:
+      "Soft, radiant and camera-ready makeup for your white wedding, built to last from the ceremony to the reception. Choose our Regular studio kit or High End luxury products; premium lashes and a touch-up service are available.",
+    benefits: [
+      "Bride's white wedding makeup",
+      "Choice of Regular or High End products",
+      "Premium lashes option",
+      "Optional touch-up service for the reception",
+    ],
+    steps: [
+      "Consultation on your look and dress",
+      "Personal bridal skin-prep routine before the day",
+      "Makeup application on your wedding day",
+      "Optional touch-ups during the reception",
+    ],
+    suitableFor: "Brides preparing for a white (church or court) wedding.",
+    image: "/images/lf/eb-celebrate.jpg",
+    priceGuide: "Regular GHS 700 · High End GHS 2,500",
+    depositAmount: 350,
+  },
+  {
+    slug: "bridal-makeup-deluxe",
+    name: "Bridal Makeup Deluxe",
+    category: "bridal",
+    categoryTitle: "Luxury Bridal Artistry",
+    duration: "Wedding day",
+    shortNote: "Traditional and white wedding makeup on the same day.",
+    description:
+      "Our package for brides with both ceremonies on one day: your traditional look and your white wedding look, with the change-over handled by our artist so you stay fresh for every photo.",
+    benefits: [
+      "Traditional and white wedding makeup (same day)",
+      "A personalised bridal skin-prep routine before the day",
+      "Refreshing skincare and eyebrow grooming (if needed) on the day",
+      "Choice of Regular or High End products",
+    ],
+    steps: [
+      "Consultation and bridal skin assessment",
+      "Skin-prep routine in the weeks before",
+      "Traditional look on the morning of the wedding",
+      "White wedding look for the second ceremony",
+    ],
+    suitableFor: "Brides holding the traditional and white wedding on the same day.",
+    image: "/images/lf/t-bridal-glam.jpg",
+    priceGuide: "Regular GHS 1,250 · High End GHS 4,000",
+    depositAmount: 625,
+  },
+  {
+    slug: "bridal-luxury",
+    name: "Bridal Luxury",
+    category: "bridal",
+    categoryTitle: "Luxury Bridal Artistry",
+    duration: "Trial + wedding day",
+    shortNote: "Both wedding looks plus a trial session beforehand.",
+    description:
+      "Our most complete bridal experience: a makeup trial to perfect your look in advance, then your traditional and white wedding makeup on the day, with skin preparation guided by our team.",
+    benefits: [
+      "One bridal makeup trial session",
+      "Traditional and white wedding makeup",
+      "A personalised bridal skin-prep routine before the day",
+      "Refreshing skincare and eyebrow grooming (if needed) on the day",
+    ],
+    steps: [
+      "Consultation and bridal skin assessment",
+      "Makeup trial 2–4 weeks before the wedding",
+      "Skin-prep routine leading up to the day",
+      "Traditional and white wedding looks on the day",
+    ],
+    suitableFor: "Brides who want their look tested and perfected before the wedding.",
+    image: "/images/lf/eb-afro-portrait.jpg",
+    priceGuide: "Regular GHS 1,500 · High End GHS 5,000",
+    depositAmount: 750,
+  },
+  {
+    slug: "bridal-trial",
+    name: "Bridal Makeup Trial",
+    category: "bridal",
+    categoryTitle: "Luxury Bridal Artistry",
+    duration: "",
+    shortNote: "Try and refine your wedding look before the big day.",
+    description:
+      "A trial session to plan and test your bridal look, ideally 2–4 weeks before the wedding. Bring your inspiration photos and tell us about any skin sensitivities. Trials can also be done at home.",
+    benefits: [
+      "Your bridal look planned and tested",
+      "Time to adjust colours, coverage and lashes",
+      "Studio or at-home trial available",
+    ],
+    steps: [
+      "Share your inspiration and outfit colours",
+      "Full trial application",
+      "Agree the final look for your wedding day",
+    ],
+    suitableFor: "Brides booking their wedding makeup who want to see the look first.",
+    image: "/images/lf/t-barely-glam.jpg",
+    priceGuide: "Regular GHS 250 · High End GHS 1,000 · At home from GHS 350",
+    depositAmount: 125,
+  },
+  {
+    slug: "bridal-party",
+    name: "Bridal Party Makeup",
+    category: "bridal",
+    categoryTitle: "Luxury Bridal Artistry",
+    duration: "",
+    shortNote: "Makeup for mothers of the couple and bridesmaids.",
+    description:
+      "Coordinated makeup for the people around the bride: mothers of the bride and groom, and bridesmaids. Tell us how many people need makeup so we can plan the schedule for your wedding morning.",
+    benefits: [
+      "Mother of the Bride/Groom: Regular GHS 300 · High End GHS 750",
+      "Bridesmaids: Regular GHS 250 · High End GHS 600 per person",
+      "Scheduled around the bride's appointment",
+    ],
+    steps: [
+      "Confirm the number of people and their looks",
+      "Agree the wedding-morning schedule",
+      "Makeup for each member of the party",
+    ],
+    suitableFor: "Bridal parties who want a polished, coordinated look.",
+    image: "/images/lf/eb-group-green.jpg",
+    priceGuide: "From GHS 250 per person",
+    depositAmount: 125,
   },
 
   // Skincare Treatments
@@ -569,15 +722,28 @@ export const PILLARS: readonly Pillar[] = [
   {
     id: "makeup",
     title: "Professional Makeup Artistry",
-    subtitle: "Soft Glam, Bridal & Editorial Looks",
+    subtitle: "Barely There, Soft Glam & Full Glam",
     blurb:
       "Skin-like flawless finish tailored to your facial structure and tone for everyday luxury or special occasions.",
     images: ["/images/lf/eb-afro-portrait.jpg", "/images/lf/eb-group-green.jpg"],
     gradient: "from-[#9e5263] via-[#7a3749] to-[#4a1c29]",
     accentColor: "#f6ece6",
     badge: "Flawless Artistry",
-    priceNote: "Barely there, soft glam, full glam and bridal · see each look for its price",
+    priceNote: "Barely there, soft glam and full glam · see each look for its price",
     treatments: TREATMENTS.filter((t) => t.category === "makeup"),
+  },
+  {
+    id: "bridal",
+    title: "Luxury Bridal Artistry",
+    subtitle: "Traditional & White Wedding Makeup",
+    blurb:
+      "Bridal makeup, packages, trials and bridal party looks, with Regular or High End products and skin preparation before your big day.",
+    images: ["/images/lf/t-bridal-glam.jpg", "/images/lf/t-bridal-glam.jpg"],
+    gradient: "from-[#8a6a3a] via-[#6b4f2a] to-[#3d2c16]",
+    accentColor: "#f1e2c4",
+    badge: "Bridal Concierge",
+    priceNote: "Regular or High End products · a 50% deposit secures your wedding date",
+    treatments: TREATMENTS.filter((t) => t.category === "bridal"),
   },
   {
     id: "skin",
@@ -620,7 +786,18 @@ export interface WhatsAppFormPayload {
   referralSource?: string;
   referredBy?: string;
   depositReference?: string;
+  /** Which kind of booking this is; shapes the heading and hair-only lines */
+  category?: PillarId;
+  /** Answers from the step-by-step booking questions */
+  answers?: readonly { label: string; value: string }[];
 }
+
+const MESSAGE_HEADINGS: Record<PillarId, string> = {
+  hair: "✨ HAIR APPOINTMENT BOOKING FORM ✨",
+  makeup: "✨ MAKEUP APPOINTMENT BOOKING FORM ✨",
+  bridal: "✨ BRIDAL MAKEUP BOOKING FORM ✨",
+  skin: "✨ SKINCARE CONSULTATION BOOKING FORM ✨",
+};
 
 export function formatWhatsAppBookingMessage(payload: WhatsAppFormPayload): string {
   const depositLine = payload.depositReference
@@ -636,9 +813,24 @@ export function formatWhatsAppBookingMessage(payload: WhatsAppFormPayload): stri
     ? `\n📣 Heard About Us / Referral: ${referralDetail}`
     : "";
 
+  const category = payload.category ?? "hair";
+  const hairLines =
+    category === "hair" && (payload.hairType || payload.hairLength)
+      ? `\n🧵 Hair Type: ${payload.hairType || "—"}\n📏 Hair Length: ${payload.hairLength || "—"}`
+      : "";
+  const answerLines = (payload.answers ?? [])
+    .filter((a) => a.value)
+    .map((a) => `\n▫️ ${a.label}: ${a.value}`)
+    .join("");
+  const notesLine = payload.preferredStyle ? `\n📝 Notes: ${payload.preferredStyle}` : "";
+  const hairPolicy =
+    category === "hair"
+      ? "\n• Hair should be unbraided before coming unless very tangled and must be included in the service "
+      : "";
+
   return `Thank you for contacting Lovely Fobie Glam and Health Consult! Please let us know how we can help you.
 Our working days are Monday, Tuesday, Wednesday,Friday and Saturday. Time: 9am to 8pm. Booking times are 9am, 12pm and 3pm
-✨ HAIR APPOINTMENT BOOKING FORM ✨
+${MESSAGE_HEADINGS[category]}
 Lovely Fobie Glam and Health Consult
 
 Please fill in the details below to secure your appointment 😊
@@ -647,16 +839,12 @@ Please fill in the details below to secure your appointment 😊
 📞 Phone Number: ${payload.phone || "—"}${payload.email ? `\n✉️ Email: ${payload.email}` : ""}${clientStatusLine}${referralLine}
 📅 Preferred Date: ${payload.preferredDate || "—"}
 ⏰ Preferred Time: ${payload.preferredTime || "—"}
-💇🏽‍♀️ Service Needed: ${payload.serviceNeeded || "—"}
-🧵 Hair Type: ${payload.hairType || "—"}
-📏 Hair Length: ${payload.hairLength || "—"}
-🎨 Preferred Style: ${payload.preferredStyle || "—"}${depositLine}
+💇🏽‍♀️ Service Needed: ${payload.serviceNeeded || "—"}${hairLines}${answerLines}${notesLine}${depositLine}
 📸 Please send inspiration pictures if available.
 
 ⚠️ Salon Policy:
 • Please come on time
-• You can make a deposit before the service 
-• Hair should be unbraided before coming unless very tangled and must be included in the service 
+• You can make a deposit before the service ${hairPolicy}
 • Late arrivals beyond 30minutes may be rescheduled.
 
 Thank you for booking with us 💕`;
