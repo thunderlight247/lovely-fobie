@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { formatGhs, productOrderUrl, type Product } from "@/lib/products";
 import { BuyNow } from "@/components/shop/buy-now";
 import { WhatsAppIcon } from "./icons";

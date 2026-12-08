@@ -1,13 +1,15 @@
 import type React from "react";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { Contours, Wave } from "@/components/ui/decor";
+import { siteImage } from "@/lib/server/catalog";
 
 /**
  * Reference hero: cut-out group photo over topographic line art on the left,
  * centred headline + gold CTA on the right, forest wave cutting across the bottom.
  */
-export function Hero() {
+export async function Hero() {
+  const photo = await siteImage("home-hero");
   return (
     <section className="relative overflow-hidden bg-white lg:h-[650px]">
       <div className="relative z-20 px-6 pb-6 pt-10 text-center lg:absolute lg:right-[4%] lg:top-[70px] lg:w-[34%] lg:max-w-[460px] lg:p-0">
@@ -26,10 +28,10 @@ export function Hero() {
       <div className="relative h-[430px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[66%]">
         <Contours className="intro intro-fade drift absolute -left-10 top-0 h-full w-[112%] object-cover object-left-top [mask-image:linear-gradient(to_right,black_70%,transparent)]" />
         <Image
-          src="/images/lf/hero-group.png"
-          alt="Four smiling women with healthy natural hair"
-          width={1315}
-          height={1000}
+          src={photo.src}
+          alt={photo.alt}
+          width={photo.width ?? 1315}
+          height={photo.height ?? 1000}
           priority
           sizes="(min-width:1024px) 62vw, 100vw"
           style={{ "--d": "0.1s" } as React.CSSProperties}

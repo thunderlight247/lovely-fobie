@@ -29,6 +29,17 @@ const CATEGORY_GROUPS = [
   { id: "skin", label: "Skincare & Consultations" },
 ] as const;
 
+const CLIENT_STATUS_OPTIONS = ["First-time client", "Returning client"] as const;
+const REFERRAL_SOURCES = [
+  "Instagram",
+  "TikTok",
+  "Facebook",
+  "Google Search",
+  "Friend / Referral",
+  "Walk-in / Passing by",
+  "Other",
+] as const;
+
 /** `treatments` comes from the server so deposits match the dashboard settings. */
 export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treatment[] }) {
   const searchParams = useSearchParams();
@@ -47,6 +58,9 @@ export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treat
     hairType: "Natural",
     hairLength: "Medium",
     preferredStyle: "",
+    clientStatus: "First-time client",
+    referralSource: "Instagram",
+    referredBy: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -131,7 +145,11 @@ export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treat
     });
   };
 
-  const matchedTreatment = treatments.find((t) => t.name === formData.serviceNeeded);
+  const matchedTreatment =
+    treatments.find((t) => t.name === formData.serviceNeeded) ??
+    (formData.serviceNeeded.toLowerCase().includes("bridal")
+      ? treatments.find((t) => t.slug === "bridal-package")
+      : undefined);
   const depositAmount = matchedTreatment?.depositAmount || 50;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -155,6 +173,9 @@ export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treat
         hairType: formData.hairType,
         hairLength: formData.hairLength,
         preferredStyle: formData.preferredStyle,
+        clientStatus: formData.clientStatus,
+        referralSource: formData.referralSource,
+        referredBy: formData.referredBy,
       };
       const url = generateWhatsAppBookingUrl(payload);
       // Open WhatsApp first (synchronously, so popup blockers allow it),
@@ -192,6 +213,9 @@ export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treat
               hairType: formData.hairType,
               hairLength: formData.hairLength,
               preferredStyle: formData.preferredStyle,
+              clientStatus: formData.clientStatus,
+              referralSource: formData.referralSource,
+              referredBy: formData.referredBy,
             },
           }),
         });
@@ -226,6 +250,9 @@ export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treat
       hairType: formData.hairType,
       hairLength: formData.hairLength,
       preferredStyle: formData.preferredStyle,
+      clientStatus: formData.clientStatus,
+      referralSource: formData.referralSource,
+      referredBy: formData.referredBy,
       depositReference: depositSuccess.reference,
     };
     const url = generateWhatsAppBookingUrl(payload);
@@ -334,6 +361,9 @@ export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treat
               Service / treatment <span className="text-[#d93333]">*</span>
             </label>
             <select id="serviceNeeded" name="serviceNeeded" value={formData.serviceNeeded} onChange={handleInputChange} className={fieldClass}>
+              {formData.serviceNeeded && !treatments.some((t) => t.name === formData.serviceNeeded) && (
+                <option value={formData.serviceNeeded}>{formData.serviceNeeded}</option>
+              )}
               {CATEGORY_GROUPS.map((g) => (
                 <optgroup key={g.id} label={g.label}>
                   {treatments.filter((t) => t.category === g.id).map((t) => (
@@ -396,6 +426,54 @@ export function WhatsAppBookingForm({ treatments }: { treatments: readonly Treat
             <label htmlFor="preferredStyle" className={labelClass}>Specific style or notes</label>
             <input id="preferredStyle" type="text" name="preferredStyle" placeholder="e.g. Chunky twists, steam scalp focus, or bridal theme" value={formData.preferredStyle} onChange={handleInputChange} className={fieldClass} />
             <span className={hintClass}>You can send reference photos on WhatsApp after booking.</span>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <fieldset>
+              <legend className={labelClass}>Visit type</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {CLIENT_STATUS_OPTIONS.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    aria-pressed={formData.clientStatus === status}
+                    onClick={() => setFormData((prev) => ({ ...prev, clientStatus: status }))}
+                    className={pillClass(formData.clientStatus === status)}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <label htmlFor="referralSource" className={labelClass}>How did you hear about us?</label>
+              <select
+                id="referralSource"
+                name="referralSource"
+                value={formData.referralSource}
+                onChange={handleInputChange}
+                className={fieldClass}
+              >
+                {REFERRAL_SOURCES.map((src) => (
+                  <option key={src} value={src}>{src}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="referredBy" className={labelClass}>
+              Referred by <span className="ml-1 font-normal normal-case tracking-normal text-ink/60">(optional — friend&apos;s name or handle)</span>
+            </label>
+            <input
+              id="referredBy"
+              type="text"
+              name="referredBy"
+              placeholder="e.g. Referred by Ama / saw your reel on Instagram"
+              value={formData.referredBy}
+              onChange={handleInputChange}
+              className={fieldClass}
+            />
           </div>
 
           {bookingMode === "paystack" && (

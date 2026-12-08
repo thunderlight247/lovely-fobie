@@ -97,8 +97,13 @@ export const PRICE_GROUPS: readonly PriceGroup[] = [
       { name: "Barely There", price: "GHS 150" },
       { name: "Soft Glam", price: "GHS 200" },
       { name: "Full Glam", price: "GHS 300" },
-      { name: "Bridal Makeup", price: "On consultation" },
+      { name: "Traditional Bridal Makeup + Lashes (Regular)", price: "GHS 650" },
+      { name: "White Wedding Bridal Makeup (Regular)", price: "GHS 700" },
+      { name: "Bridal Makeup Deluxe (Regular / High End)", price: "GHS 1,250 / 4,000" },
+      { name: "Bridal Luxury + Trial (Regular / High End)", price: "GHS 1,500 / 5,000" },
     ],
+    footnote:
+      "See the Luxury Bridal Artistry page for full Regular vs. High-End tiers, bridesmaid/mother rates, travel add-ons, and bridal terms.",
   },
 ];
 

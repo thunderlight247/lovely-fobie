@@ -1,24 +1,26 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
 import { CalendarIcon, PhoneIcon, SearchIcon, UserIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { MobileNav } from "./mobile-nav";
 import { NAV_LINKS } from "./nav-links";
+import { siteImage } from "@/lib/server/catalog";
 
 const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`;
 
 /** Emblem + spaced serif wordmark, laid out like the reference logo lock-up. */
-export function Logo({ light = false, size = "lg" }: { light?: boolean; size?: "sm" | "lg" }) {
+export async function Logo({ light = false, size = "lg" }: { light?: boolean; size?: "sm" | "lg" }) {
   const lg = size === "lg";
+  const mark = await siteImage("logo");
   return (
     <Link href="/" className="inline-flex items-center gap-3" aria-label={`${BUSINESS.shortName}, home`}>
       <Image
-        src="/images/lf/logo-mark.png"
+        src={mark.src}
         alt=""
         width={lg ? 52 : 32}
         height={lg ? 52 : 32}
         priority
-        className="rounded-full"
+        className="aspect-square rounded-full object-cover"
       />
       <span className="flex flex-col leading-none">
         <span

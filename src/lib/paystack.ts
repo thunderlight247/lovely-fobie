@@ -2,8 +2,8 @@
  * Server-side Paystack helpers. Import only from route handlers: the secret
  * key is read from the environment and must never reach the browser.
  *
- * Set PAYSTACK_SECRET_KEY in .env.local (and in Vercel → Settings →
- * Environment Variables, or `wrangler secret put PAYSTACK_SECRET_KEY` on Cloudflare). A test key (sk_test_…) keeps every payment in
+ * Set PAYSTACK_SECRET_KEY in .env.local for local dev, and on Cloudflare with
+ * `npx wrangler secret put PAYSTACK_SECRET_KEY`. A test key (sk_test_…) keeps every payment in
  * Paystack's sandbox.
  */
 

@@ -38,6 +38,14 @@ export async function POST(request: Request) {
   }
 
   const treatment = TREATMENTS.find((t) => t.name === serviceName || t.slug === serviceName);
+  const noteParts = [
+    cleanText(body.preferredStyle, 600),
+    cleanText(body.clientStatus, 60) ? `Visit: ${cleanText(body.clientStatus, 60)}` : "",
+    cleanText(body.referralSource, 60) || cleanText(body.referredBy, 120)
+      ? `Heard via: ${[cleanText(body.referralSource, 60), cleanText(body.referredBy, 120)].filter(Boolean).join(" — ")}`
+      : "",
+  ].filter(Boolean);
+
   const id = await createBooking(db, {
     clientName,
     phone,
@@ -48,7 +56,7 @@ export async function POST(request: Request) {
     preferredTime: cleanText(body.preferredTime, 20),
     hairType: treatment?.category === "hair" ? cleanText(body.hairType, 40) : "",
     hairLength: treatment?.category === "hair" ? cleanText(body.hairLength, 40) : "",
-    clientNotes: cleanText(body.preferredStyle, 1000),
+    clientNotes: noteParts.join(" · ").slice(0, 1000),
     source: "whatsapp",
     ipHash: hash,
   });

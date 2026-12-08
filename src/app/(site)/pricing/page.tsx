@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { BUSINESS } from "@/lib/site";
 import { PRICE_LIST_INTRO } from "@/lib/price-list";
-import { getCatalog } from "@/lib/server/catalog";
+import { getCatalog, siteImage } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { Wave } from "@/components/ui/decor";
@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 export default async function PricingPage() {
   const { priceGroups } = await getCatalog();
+  const bandPhoto = await siteImage("pricing-band");
   return (
     <>
       <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Services & Prices" }]} title="Services & Prices">
@@ -87,7 +88,7 @@ export default async function PricingPage() {
               </div>
             </Reveal>
             <Reveal variant="zoom" order={1} className="relative mx-auto aspect-[4/5] w-full max-w-[360px] overflow-hidden border-[6px] border-white shadow-xl">
-              <Image src="/images/lf/eb-wash-basin.jpg" alt="A client relaxing during a wash at the basin" fill sizes="360px" className="settle object-cover" />
+              <Image src={bandPhoto.src} alt={bandPhoto.alt} fill sizes="360px" className="settle object-cover" />
             </Reveal>
           </div>
         </div>

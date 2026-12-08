@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -19,7 +19,12 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     { href: "/admin/bookings", label: "Bookings", icon: "calendar", count: newCount?.n ?? 0 },
     { href: "/admin/payments", label: "Payments", icon: "cash" },
     { href: "/admin/catalog", label: staff.role === "owner" ? "Prices" : "Stock", icon: "tag" },
-    ...(staff.role === "owner" ? [{ href: "/admin/team", label: "Team", icon: "team", desktopOnly: true } as NavItem] : []),
+    ...(staff.role === "owner"
+      ? ([
+          { href: "/admin/images", label: "Photos", icon: "photo" },
+          { href: "/admin/team", label: "Team", icon: "team", desktopOnly: true },
+        ] as NavItem[])
+      : []),
     { href: "/admin/account", label: "Account", icon: "user" },
   ];
 

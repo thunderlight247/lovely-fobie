@@ -8,8 +8,8 @@ export default async function LoginPage() {
   if (!getDb()) {
     return (
       <AuthCard
-        title="Not connected yet"
-        intro="The studio dashboard runs on Cloudflare. It will be available here once the site has moved there. The public website keeps working as normal."
+        title="Studio Desk unavailable"
+        intro="The Studio Desk cannot reach its database right now. The public website keeps working as normal; please try again shortly."
       >
         <a href="/" className="text-[14px] font-bold text-forest underline-offset-4 hover:underline">
           ← Back to the website

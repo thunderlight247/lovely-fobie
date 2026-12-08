@@ -1,10 +1,12 @@
-import Image from "next/image";
-import { EBOOKS, ebookRequestUrl } from "@/lib/ebooks";
+import Image from "@/components/ui/image";
+import { ebookRequestUrl } from "@/lib/ebooks";
+import { getCatalog } from "@/lib/server/catalog";
 import { Reveal } from "@/components/ui/reveal";
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
 
 /** Reference "e-book" block: three covers, what's inside, request on WhatsApp. */
-export function EbooksSection({ className = "bg-white" }: { className?: string }) {
+export async function EbooksSection({ className = "bg-white" }: { className?: string }) {
+  const { ebooks } = await getCatalog();
   return (
     <section id="guides" className={`scroll-mt-24 px-6 py-16 lg:px-10 lg:py-20 ${className}`}>
       <Reveal stagger className="mx-auto max-w-[760px] text-center">
@@ -16,7 +18,7 @@ export function EbooksSection({ className = "bg-white" }: { className?: string }
         </p>
       </Reveal>
       <ul className="mx-auto mt-12 grid max-w-[1200px] gap-10 md:grid-cols-3 md:gap-8">
-        {EBOOKS.map((book, i) => (
+        {ebooks.map((book, i) => (
           <li key={book.slug}>
             <Reveal order={i} className="flex h-full flex-col items-center text-center">
               <a

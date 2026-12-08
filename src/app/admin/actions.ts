@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { TREATMENTS } from "@/lib/site";
 import { PRODUCTS } from "@/lib/products";
-import { PRICE_GROUPS, priceItemKey } from "@/lib/price-list";
+import { findPriceSection } from "@/lib/price-sections";
+import { findImageSlot } from "@/lib/image-slots";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { isBookingStatus } from "@/lib/admin-labels";
 import { getDb, nowIso } from "@/lib/server/db";
 import { MIN_PASSWORD_LENGTH, requireStaff, setPassword, signIn, signOut, type Role } from "@/lib/server/auth";
@@ -320,14 +322,14 @@ export async function saveServiceAction(_prev: FormState, form: FormData): Promi
 export async function savePriceGroupAction(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff("owner");
   const db = requireDb();
-  const group = PRICE_GROUPS.find((g) => g.id === str(form, "group", 60));
+  const group = findPriceSection(str(form, "group", 60));
   if (!group) return { error: "Unknown price list section." };
 
   const statements: D1PreparedStatement[] = [];
-  for (const item of group.items) {
-    const key = priceItemKey(group.id, item.name);
+  for (const item of group.lines) {
+    const key = item.key;
     const value = str(form, `price:${key}`, 40);
-    if (!value) return { error: `Please enter a price for “${item.name}”.` };
+    if (!value) return { error: `Please enter a price for “${item.label}”.` };
     if (value === item.price) {
       statements.push(db.prepare("DELETE FROM price_list_settings WHERE item_key = ?").bind(key));
     } else {
@@ -354,4 +356,38 @@ export async function resetCatalogItemAction(form: FormData) {
   const table = form.get("kind") === "service" ? "service_settings" : "product_settings";
   await db.prepare(`DELETE FROM ${table} WHERE slug = ?`).bind(slug).run();
   refreshCatalog();
+}
+
+// ---------- Photos (phase 3) ----------
+
+/** Puts a photo slot back to the original photo and removes the upload. */
+export async function resetImageAction(form: FormData) {
+  await requireStaff("owner");
+  const db = requireDb();
+  const slot = findImageSlot(str(form, "slot", 80));
+  if (!slot) return;
+  const row = await db.prepare("SELECT r2_key FROM image_settings WHERE slot = ?").bind(slot.id).first<{ r2_key: string }>();
+  await db.prepare("DELETE FROM image_settings WHERE slot = ?").bind(slot.id).run();
+  if (row) {
+    const stillUsed = await db.prepare("SELECT 1 FROM image_settings WHERE r2_key = ?").bind(row.r2_key).first();
+    if (!stillUsed) {
+      try {
+        await getCloudflareContext().env.MEDIA?.delete(row.r2_key);
+      } catch {
+        // The database no longer points at it; a leftover file is harmless.
+      }
+    }
+  }
+  refreshCatalog();
+}
+
+/** Changes the description (alt text) of an uploaded photo. */
+export async function saveImageAltAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireStaff("owner");
+  const db = requireDb();
+  const slot = findImageSlot(str(form, "slot", 80));
+  if (!slot) return { error: "Unknown photo slot." };
+  await db.prepare("UPDATE image_settings SET alt = ?, updated_at = ? WHERE slot = ?").bind(str(form, "alt", 200) || null, nowIso(), slot.id).run();
+  refreshCatalog();
+  return { message: "Description saved." };
 }

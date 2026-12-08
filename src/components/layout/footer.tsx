@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BUSINESS, PILLARS, WHATSAPP_URL } from "@/lib/site";
+import { BUSINESS, GOOGLE_REVIEW_URL, PILLARS, WHATSAPP_URL } from "@/lib/site";
 import { PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Wave } from "@/components/ui/decor";
 import { Logo } from "./header";
@@ -36,6 +36,11 @@ export function Footer() {
             <li><Link href="/#guides" className="hover:text-gold">Hair Care Guides</Link></li>
             <li><Link href="/#policy" className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
             <li><Link href="/contact" className="hover:text-gold">Book &amp; Contact</Link></li>
+            <li>
+              <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="hover:text-gold">
+                Leave a Google Review
+              </a>
+            </li>
           </ul>
         </div>
 

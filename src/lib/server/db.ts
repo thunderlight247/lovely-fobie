@@ -1,8 +1,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 /**
- * The D1 database, or null when the site is not running on Cloudflare
- * (e.g. still on Vercel). Callers must treat null as "dashboard not connected"
+ * The D1 database, or null when no Cloudflare context exists (e.g. during a
+ * plain `next build`). Callers must treat null as "dashboard not connected"
  * and keep the public site working.
  *
  * Uses the sync lookup on purpose: on Cloudflare the worker sets the context,

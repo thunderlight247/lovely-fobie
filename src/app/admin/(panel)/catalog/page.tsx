@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import {
   resetCatalogItemAction,
@@ -10,7 +10,7 @@ import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { inputClass, labelClass } from "@/components/admin/styles";
 import { PageTitle, Panel, Tabs } from "@/components/admin/ui";
 import { PRODUCTS } from "@/lib/products";
-import { PRICE_GROUPS, priceItemKey } from "@/lib/price-list";
+import { PRICE_SECTIONS } from "@/lib/price-sections";
 import { TREATMENTS } from "@/lib/site";
 import { requireStaff } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
@@ -45,11 +45,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const [productRows, serviceRows, priceRows] = await db.batch([
     db.prepare("SELECT slug FROM product_settings"),
     db.prepare("SELECT slug FROM service_settings"),
-    db.prepare("SELECT item_key FROM price_list_settings"),
+    db.prepare("SELECT item_key, price FROM price_list_settings"),
   ]);
   const changedProducts = new Set((productRows.results as { slug: string }[]).map((r) => r.slug));
   const changedServices = new Set((serviceRows.results as { slug: string }[]).map((r) => r.slug));
-  const changedPrices = new Set((priceRows.results as { item_key: string }[]).map((r) => r.item_key));
+  const priceOverrides = new Map((priceRows.results as { item_key: string; price: string }[]).map((r) => [r.item_key, r.price]));
 
   return (
     <>
@@ -57,7 +57,16 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         title={owner ? "Prices & stock" : "Stock"}
         subtitle={
           owner
-            ? "Changes show on the website straight away. Online checkout always charges these prices."
+            ? (
+                <>
+                  Changes show on the website straight away. Online checkout always charges these prices. To change a
+                  product or service photo, use{" "}
+                  <Link href="/admin/images?group=products" className="font-bold text-forest hover:underline">
+                    Photos
+                  </Link>
+                  .
+                </>
+              )
             : "Mark products in or out of stock. Only the owner can change prices."
         }
       />
@@ -202,33 +211,36 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
       {tab === "pricelist" && (
         <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-          {catalog.priceGroups.map((g) => {
-            const original = PRICE_GROUPS.find((d) => d.id === g.id)!;
-            return (
-              <Panel key={g.id} title={g.title}>
-                <ActionForm action={savePriceGroupAction} className="space-y-2">
-                  <input type="hidden" name="group" value={g.id} />
-                  {g.items.map((item) => {
-                    const key = item.key ?? priceItemKey(g.id, item.name);
-                    const was = original.items.find((o) => o.name === item.name)?.price;
-                    return (
-                      <div key={key} className="grid grid-cols-[1fr_130px] items-center gap-3">
-                        <label htmlFor={`pl-${key}`} className="text-[14px] leading-snug">
-                          {item.name}
-                          {changedPrices.has(key) && <span className="block text-[11px] text-ink/55">was {was}</span>}
-                        </label>
-                        <input id={`pl-${key}`} name={`price:${key}`} maxLength={40} defaultValue={item.price} className={`${inputClass} py-2`} />
-                      </div>
-                    );
-                  })}
-                  <div className="pt-2">
-                    <SubmitButton>Save {g.title}</SubmitButton>
-                  </div>
-                </ActionForm>
-                <p className="mt-3 text-[12px] text-ink/55">Type the original price back in to undo a change.</p>
-              </Panel>
-            );
-          })}
+          {PRICE_SECTIONS.map((section) => (
+            <Panel key={section.id} title={section.title}>
+              <p className="-mt-1 mb-3 text-[12px] text-ink/55">Shown on: {section.shownOn}</p>
+              <ActionForm action={savePriceGroupAction} className="space-y-2">
+                <input type="hidden" name="group" value={section.id} />
+                {section.lines.map((line) => {
+                  const current = priceOverrides.get(line.key);
+                  return (
+                    <div key={line.key} className="grid grid-cols-[1fr_140px] items-center gap-3">
+                      <label htmlFor={`pl-${line.key}`} className="text-[14px] leading-snug">
+                        {line.label}
+                        {current !== undefined && <span className="block text-[11px] text-ink/55">was {line.price}</span>}
+                      </label>
+                      <input
+                        id={`pl-${line.key}`}
+                        name={`price:${line.key}`}
+                        maxLength={40}
+                        defaultValue={current ?? line.price}
+                        className={`${inputClass} py-2`}
+                      />
+                    </div>
+                  );
+                })}
+                <div className="pt-2">
+                  <SubmitButton>Save {section.title}</SubmitButton>
+                </div>
+              </ActionForm>
+              <p className="mt-3 text-[12px] text-ink/55">Type the original price back in to undo a change.</p>
+            </Panel>
+          ))}
         </div>
       )}
     </>

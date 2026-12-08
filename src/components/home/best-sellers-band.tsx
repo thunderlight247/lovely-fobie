@@ -1,15 +1,17 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
 import { Wave, WordTexture } from "@/components/ui/decor";
 import { ProductCard } from "@/components/ui/product-card";
 import { Reveal } from "@/components/ui/reveal";
+import { siteImage } from "@/lib/server/catalog";
 
 /**
  * Reference "sticky scrolling banner": headline + cut-out portrait stay pinned
  * while a column of product cards scrolls past on the right.
  */
-export function BestSellersBand({ products }: { products: readonly Product[] }) {
+export async function BestSellersBand({ products }: { products: readonly Product[] }) {
+  const portrait = await siteImage("home-bestsellers");
   return (
     <section className="relative bg-forest text-white">
       <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1fr_370px] lg:pr-[50px]">
@@ -28,10 +30,10 @@ export function BestSellersBand({ products }: { products: readonly Product[] }) 
           </Reveal>
           <Reveal variant="right" className="pointer-events-none absolute inset-0 hidden lg:block">
           <Image
-            src="/images/lf/band-portrait.png"
-            alt=""
-            width={1243}
-            height={1100}
+            src={portrait.src}
+            alt={portrait.alt}
+            width={portrait.width ?? 1243}
+            height={portrait.height ?? 1100}
             sizes="(min-width:1024px) 640px, 0px"
             className="pointer-events-none absolute bottom-0 right-[-12%] hidden h-[62%] w-auto max-w-none lg:block"
           />

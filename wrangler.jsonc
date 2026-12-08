@@ -28,8 +28,7 @@
       "database_id": "4d0e4890-55a1-4057-abd6-efa1db3d226c",
       "migrations_dir": "migrations"
     }
-  ]
-  // Photo storage for the later gallery phase. Enable R2 in the Cloudflare
-  // dashboard, run `npx wrangler r2 bucket create lovely-fobie-media`, then uncomment.
-  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lovely-fobie-media" }]
+  ],
+  // Photos uploaded from the Studio Desk (served at /media/…).
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lovely-fobie" }]
 }

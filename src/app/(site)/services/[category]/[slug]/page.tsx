@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TREATMENTS, WHATSAPP_NUMBER, getPillarById, getTreatmentBySlug } from "@/lib/site";
@@ -8,6 +8,8 @@ import { Wave } from "@/components/ui/decor";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
+import { FeatureVideo } from "@/components/ui/video";
+import { BridalDetails } from "@/components/services/bridal-details";
 
 interface PageProps {
   params: Promise<{ category: string; slug: string }>;
@@ -54,10 +56,17 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
 
       <section className="px-5 py-12 lg:px-10 lg:py-16">
         <div className="mx-auto grid max-w-[1300px] gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="relative aspect-[4/5] bg-mist p-3 shadow-[0_6px_24px_rgb(61_90_77/0.12)] lg:sticky lg:top-8 lg:self-start">
-            <div className="relative h-full w-full overflow-hidden">
-              <Image src={treatment.image} alt={treatment.name} fill priority sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
+          <div className="lg:sticky lg:top-8 lg:self-start">
+            <div className="relative aspect-[4/5] bg-mist p-3 shadow-[0_6px_24px_rgb(61_90_77/0.12)]">
+              <div className="relative h-full w-full overflow-hidden">
+                <Image src={treatment.image} alt={treatment.name} fill priority sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
+              </div>
             </div>
+            {treatment.video && (
+              <div className="mt-6 bg-mist p-3 shadow-[0_6px_24px_rgb(61_90_77/0.12)]">
+                <FeatureVideo src={treatment.video} poster={treatment.image} label={`${treatment.name} studio video`} />
+              </div>
+            )}
           </div>
 
           <div>
@@ -120,6 +129,8 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
           </div>
         </div>
       </section>
+
+      {treatment.slug === "bridal-package" && <BridalDetails />}
 
       {related.length > 0 && (
         <section className="bg-white">

@@ -1,4 +1,5 @@
 export const WHATSAPP_NUMBER = "233240565892";
+export const GOOGLE_REVIEW_URL = "https://g.page/r/CfuLHzYBMOdcEBM/review";
 export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "Hello Lovely Fobie Glam, I would like to book an appointment."
 )}`;
@@ -66,6 +67,7 @@ export interface Treatment {
   steps: readonly string[];
   suitableFor: string;
   image: string;
+  video?: string;
   priceGuide: string;
   depositAmount: number; // in GHS
 }
@@ -84,56 +86,82 @@ export interface Pillar {
 }
 
 export const TREATMENTS: readonly Treatment[] = [
-  // Hair Treatments (prices from the studio price list)
+  // Hair Treatments (prices & descriptions from studio service guide)
   {
-    slug: "wash-and-go",
-    name: "Hair Washing & Deep Conditioning",
+    slug: "normal-washing",
+    name: "Normal Washing",
     category: "hair",
     categoryTitle: "Hair Care & Styling",
     duration: "",
-    shortNote: "Cleanse, condition and detangle with care",
+    shortNote: "Affordable, thorough cleaning of hair and scalp",
     description:
-      "A thorough wash that cleanses the scalp and lifts product build-up, followed by conditioning and gentle, sectioned detangling. Choose deep conditioning for dry or coarse hair: a moisture treatment that softens strands and improves elasticity.",
+      "Created to meet affordability for clients who need a quick, refreshing cleanse of both hair and scalp. Removes surface oil and daily residue while keeping your strands clean and manageable.",
     benefits: [
-      "Clean, refreshed scalp without stripping your hair",
-      "Softer hair that is easier to manage",
-      "Deep conditioning improves elasticity and reduces breakage",
+      "Quick, thorough hair and scalp cleanse",
+      "Affordable everyday maintenance option",
+      "Refreshes scalp without harsh stripping",
+      "Leaves hair clean and ready for styling",
+    ],
+    steps: [
+      "Brief hair and scalp check",
+      "Scalp-focused shampoo cleanse",
+      "Conditioning rinse and towel dry",
+      "Light leave-in moisture seal",
+    ],
+    suitableFor: "Clients needing a quick, affordable clean between deep treatments.",
+    image: "/images/lf/eb-wash-basin.jpg",
+    priceGuide: "From GHS 60",
+    depositAmount: 30,
+  },
+  {
+    slug: "wash-and-go",
+    name: "Deep Conditioning",
+    category: "hair",
+    categoryTitle: "Hair Care & Styling",
+    duration: "",
+    shortNote: "Affordable moisture nourishment for strong, healthy hair",
+    description:
+      "Created to meet affordability while deeply nourishing your hair with the moisture it needs to stay strong, elastic, and healthy. Includes gentle scalp cleansing and sectioned detangling.",
+    benefits: [
+      "Nourishes dry or coarse strands with lasting moisture",
+      "Improves elasticity and helps prevent breakage",
+      "Affordable restorative moisture care",
       "Gentle detangling from ends to roots",
     ],
     steps: [
       "Hair and scalp assessment",
-      "Shampoo focused on the scalp",
-      "Conditioner, or deep conditioner for extra moisture",
+      "Gentle cleansing shampoo",
+      "Deep conditioning moisture infusion",
       "Rinse, leave-in and moisture seal",
     ],
-    suitableFor: "Natural, relaxed and transitioning hair.",
-    image: "/images/lf/eb-wash-basin.jpg",
-    priceGuide: "Normal washing from GHS 60 · Deep conditioning from GHS 80",
+    suitableFor: "Natural, relaxed and transitioning hair needing moisture and softness.",
+    image: "/images/lf/eb-salon-wash.jpg",
+    priceGuide: "From GHS 80",
     depositAmount: 30,
   },
   {
     slug: "deep-moisture",
-    name: "Mizani Intense Moisture & Detox",
+    name: "Mizani Intense Moisture Treatment",
     category: "hair",
     categoryTitle: "Hair Care & Styling",
     duration: "",
-    shortNote: "Professional moisture and detox for dry, tired hair",
+    shortNote: "Clarifies buildup, opens cuticles & deeply hydrates hair (ideal monthly reset)",
     description:
-      "A professional Mizani treatment that detoxes the hair and scalp of build-up, then restores deep moisture to dry strands. Ideal when your hair feels rough, dull or hard to manage.",
+      "Provides two main benefits: first, it clarifies and removes buildup accumulated from previous products and residuals so pores and cuticles are clear; second, your hair receives deep water and moisture from the Mizani treatment set. Ideal on a monthly basis to reset your hair.",
     benefits: [
-      "Removes build-up that blocks moisture",
-      "Restores softness and shine",
-      "Helps reduce dryness and breakage",
-      "Leaves the scalp feeling clean and fresh",
+      "Clarifies stubborn product buildup blocking moisture",
+      "Opens pores and cuticles so hair can absorb water",
+      "Restores softness, bounce and long-lasting hydration",
+      "Ideal monthly hair and scalp reset",
     ],
     steps: [
-      "Hair and scalp assessment",
-      "Detox cleanse",
-      "Intense moisture treatment",
-      "Rinse, leave-in and seal",
+      "Hair and scalp buildup assessment",
+      "Mizani gentle clarifying cleanse",
+      "Intense Moisture Fusion mask & hydration",
+      "25 Miracle Milk leave-in and seal",
     ],
-    suitableFor: "Dry, dull or product-heavy natural and relaxed hair.",
-    image: "/images/lf/eb-salon-wash.jpg",
+    suitableFor: "Dry, dull or product-heavy natural and relaxed hair needing a monthly reset.",
+    image: "/images/lf/t-mizani-moisture.jpg",
     priceGuide: "GHS 350",
     depositAmount: 100,
   },
@@ -143,49 +171,102 @@ export const TREATMENTS: readonly Treatment[] = [
     category: "hair",
     categoryTitle: "Hair Care & Styling",
     duration: "",
-    shortNote: "Clarifying clay that lifts build-up from scalp and strands",
+    shortNote: "Add-on detox that clears scalp microbes, removes water metals & resets curls",
     description:
-      "A bentonite clay mask added to your wash or treatment. The clay draws out oil and product build-up so your scalp can breathe and your hair takes in moisture better afterwards.",
+      "A therapeutic detox add-on with dual benefits for scalp and hair. For the scalp, it thoroughly cleans buildup that promotes microbial growth and issues like dandruff and seborrheic dermatitis, supporting healthy hair growth. For the hair, it removes metals from water, resets curls, and lets hair receive water. Add-on service only (not standalone).",
     benefits: [
-      "Lifts oil and product build-up",
-      "Refreshes an itchy or congested scalp",
-      "Helps treatments and moisture absorb better",
+      "Clears scalp buildup linked to dandruff & seborrheic dermatitis",
+      "Removes mineral and metal residue from water",
+      "Resets curls and helps hair absorb moisture",
+      "Promotes a cleaner, healthier growing environment",
     ],
     steps: [
-      "Clay mask applied to scalp and hair",
-      "Left to work while it detoxes",
-      "Thorough rinse before conditioning",
+      "Clay mask applied to scalp and strands (booked with a wash or treatment)",
+      "Processing time to draw out impurities and metals",
+      "Thorough warm rinse before conditioning",
     ],
-    suitableFor: "Anyone with build-up, an oily or itchy scalp. Added to a wash or treatment.",
-    image: "/images/lf/eb-lather.jpg",
-    priceGuide: "GHS 100 (add-on)",
+    suitableFor: "Add-on to any wash or treatment for buildup, dull curls, or scalp congestion.",
+    image: "/images/lf/eb-curl-define.jpg",
+    priceGuide: "From GHS 100 (Add-on only)",
     depositAmount: 30,
   },
   {
-    slug: "ayurvedic-protein",
-    name: "Protein & Ayurvedic Treatments",
+    slug: "aphogee-protein",
+    name: "Aphogee Protein Treatment",
     category: "hair",
     categoryTitle: "Hair Care & Styling",
     duration: "",
-    shortNote: "Strengthen weak, breaking hair",
+    shortNote: "Potent heat-activated hydrolysed protein to repair breakage & excessive shedding",
     description:
-      "Strengthening treatments for hair that is breaking, shedding or over-processed. Organic protein gives a gentle boost, Aphogee protein is a stronger reconstructor for damaged hair, and the Ayurvedic treatment uses herbs to strengthen hair and soothe the scalp.",
+      "Potent treatment for repairing and rebuilding weak and fragile hair strands. We use hydrolysed protein activated with heat so it penetrates the hair shaft and repairs damage—especially from repeated heat and chemicals. Ideal for breakage and excessive shedding. Because clients react differently, we perform an allergy test before proceeding.",
     benefits: [
-      "Strengthens weak strands",
-      "Reduces breakage and shedding",
-      "Restores structure to damaged hair",
-      "Follows with moisture to keep hair soft",
+      "Rebuilds compromised hair structure and stops breakage",
+      "Significantly reduces excessive shedding and snapping",
+      "Repairs damage from repeated heat or chemical use",
+      "Includes a pre-service allergy patch check and balancing moisture",
     ],
     steps: [
-      "Strand and scalp assessment",
-      "Cleanse",
-      "Protein or Ayurvedic treatment",
+      "Pre-service allergy test & strand assessment",
+      "Keratin & Green Tea clarifying wash",
+      "Heat-activated Aphogee Two-Step Protein application",
+      "Balancing Moisturizer & ProVitamin Leave-In seal",
+    ],
+    suitableFor: "Weak, fragile, breaking, shedding, heat-damaged, or relaxed hair.",
+    image: "/images/lf/t-aphogee-protein.jpg",
+    priceGuide: "GHS 300",
+    depositAmount: 80,
+  },
+  {
+    slug: "organic-protein",
+    name: "Organic Protein Treatment",
+    category: "hair",
+    categoryTitle: "Hair Care & Styling",
+    duration: "",
+    shortNote: "Gentle flaxseed & fenugreek protein strengthening for sensitive strands",
+    description:
+      "Formulated with natural organic proteins including flaxseed and fenugreek. Designed for clients who respond wonderfully to gentler plant-based strengthening or prefer an organic alternative to Aphogee while still reinforcing weak strands.",
+    benefits: [
+      "Gentle plant-based strengthening from flaxseed and fenugreek",
+      "Reduces breakage while preserving natural softness",
+      "Great option for clients sensitive to synthetic protein",
+      "Follows with soothing moisture conditioning",
+    ],
+    steps: [
+      "Strand elasticity check",
+      "Gentle cleansing wash",
+      "Organic flaxseed & fenugreek protein infusion",
+      "Moisturising rinse and leave-in seal",
+    ],
+    suitableFor: "Natural and relaxed hair needing gentle strength without heavy protein stiffness.",
+    image: "/images/lf/eb-coils-back.jpg",
+    priceGuide: "GHS 150",
+    depositAmount: 50,
+  },
+  {
+    slug: "ayurvedic-protein",
+    name: "Ayurvedic Treatment",
+    category: "hair",
+    categoryTitle: "Hair Care & Styling",
+    duration: "",
+    shortNote: "Herbal infusion with amla, moringa, neem, cloves & hibiscus for growth & scalp",
+    description:
+      "A rich herbal treatment crafted with amla, moringa, neem, cloves, hibiscus, and complementary botanicals. These herbs carry natural antimicrobial properties that address scalp issues, stimulate hair growth, improve scalp blood circulation, and deeply nourish hair strands.",
+    benefits: [
+      "Antimicrobial herbs help soothe and balance scalp issues",
+      "Stimulates hair growth and improves blood circulation",
+      "Nourishes and thickens hair strands naturally",
+      "Restores shine and resilience without harsh chemicals",
+    ],
+    steps: [
+      "Scalp and strand assessment",
+      "Warm cleanse",
+      "Fresh Ayurvedic herbal blend application",
       "Moisturising conditioner and seal",
     ],
-    suitableFor: "Breaking, shedding, colour-treated or relaxed hair.",
-    image: "/images/lf/eb-curl-define.jpg",
-    priceGuide: "Organic protein GHS 150 · Aphogee protein GHS 300 · Ayurvedic GHS 300",
-    depositAmount: 50,
+    suitableFor: "Thinning edges, slow growth, scalp discomfort, and natural or relaxed hair.",
+    image: "/images/lf/eb-trio.jpg",
+    priceGuide: "GHS 300",
+    depositAmount: 80,
   },
   {
     slug: "scalp-treatment",
@@ -193,21 +274,22 @@ export const TREATMENTS: readonly Treatment[] = [
     category: "hair",
     categoryTitle: "Hair Care & Styling",
     duration: "",
-    shortNote: "Care for a dry, itchy or flaky scalp",
+    shortNote: "Pre-shampoo soothing care & medicated cleanse for dandruff & seborrheic dermatitis",
     description:
-      "Healthy hair starts with a healthy scalp. This treatment targets dryness, itching, flaking and build-up so your scalp is clean, calm and ready to grow healthy hair.",
+      "Targeted at clients experiencing dandruff and seborrheic dermatitis. We apply a special pre-shampoo treatment to lift buildup and soothe the scalp, then continue with medicated shampoo and deep conditioning. While some scalp conditions relate to internal inflammation, infrequent cleansing is a common trigger—and anyone wanting a refreshed, calm scalp can add this to their routine.",
     benefits: [
-      "Soothes dryness and itching",
-      "Clears flakes and build-up",
-      "Encourages a healthy growing environment",
+      "Loosens stubborn flakes and relieves itching",
+      "Medicated shampoo + soothing pre-shampoo care",
+      "Followed by deep conditioning so strands stay soft",
+      "Refreshes and resets even healthy scalps",
     ],
     steps: [
-      "Scalp check",
-      "Targeted cleanse",
-      "Scalp treatment and massage",
-      "Finish and aftercare advice",
+      "Detailed scalp inspection",
+      "Pre-shampoo buildup-lifting & soothing treatment",
+      "Medicated shampoo cleanse",
+      "Deep conditioning & aftercare guidance",
     ],
-    suitableFor: "Dry, itchy, flaky or sensitive scalps.",
+    suitableFor: "Dandruff, seborrheic dermatitis, itchy/flaky scalps, or routine scalp refresh.",
     image: "/images/lf/eb-scalp-dropper.jpg",
     priceGuide: "GHS 150",
     depositAmount: 50,
@@ -257,7 +339,7 @@ export const TREATMENTS: readonly Treatment[] = [
       "Dry and finish",
     ],
     suitableFor: "Anyone with locs, or planning to start them.",
-    image: "/images/lf/eb-coils-back.jpg",
+    image: "/images/lf/client-twists.jpg",
     priceGuide: "Consultation GHS 70 · Washing GHS 100 · Detox from GHS 350",
     depositAmount: 30,
   },
@@ -307,7 +389,7 @@ export const TREATMENTS: readonly Treatment[] = [
       "Brows, soft eyes and lips",
     ],
     suitableFor: "Everyday wear, work, photos and first-time makeup clients.",
-    image: "/images/lf/t-fresh-skin.jpg",
+    image: "/images/lf/t-barely-glam.jpg",
     priceGuide: "GHS 150",
     depositAmount: 50,
   },
@@ -334,6 +416,7 @@ export const TREATMENTS: readonly Treatment[] = [
     ],
     suitableFor: "Graduations, birthdays, photo sessions, corporate dinners, or dates.",
     image: "/images/lf/t-soft-glam.jpg",
+    video: "/videos/soft-glam.mp4",
     priceGuide: "GHS 200",
     depositAmount: 100,
   },
@@ -359,7 +442,7 @@ export const TREATMENTS: readonly Treatment[] = [
       "Luxury lash application & transfer-proof lip seal",
     ],
     suitableFor: "Parties, galas, red-carpet events, pageants, and high-fashion shoots.",
-    image: "/images/lf/t-full-glam.jpg",
+    image: "/images/lf/eb-trio.jpg",
     priceGuide: "GHS 300",
     depositAmount: 100,
   },
@@ -385,9 +468,9 @@ export const TREATMENTS: readonly Treatment[] = [
       "Wedding day VIP concierge styling",
     ],
     suitableFor: "Brides seeking perfection, peace of mind, and timeless elegance on their wedding day.",
-    image: "/images/lf/t-silk-press-glam.jpg",
-    priceGuide: "Price determined on consultation",
-    depositAmount: 200,
+    image: "/images/lf/t-bridal-glam.jpg",
+    priceGuide: "From GHS 650 (Regular) · Deluxe & Luxury packages up to GHS 5,000",
+    depositAmount: 325,
   },
 
   // Skincare Treatments
@@ -413,7 +496,7 @@ export const TREATMENTS: readonly Treatment[] = [
       "Written prescription-level care regimen",
     ],
     suitableFor: "Anyone struggling with persistent hyperpigmentation, acne, eczema, barrier damage, or product confusion.",
-    image: "/images/lf/t-skin-consult.jpg",
+    image: "/images/lf/eb-scalp-dropper.jpg",
     priceGuide: "GHS 150 (Credited toward curated product purchases)",
     depositAmount: 50,
   },
@@ -438,7 +521,7 @@ export const TREATMENTS: readonly Treatment[] = [
       "Routine integration instructions",
     ],
     suitableFor: "Clients wanting verified, effective skincare and hair maintenance products in Ho.",
-    image: "/images/lf/t-serum.jpg",
+    image: "/images/lf/eb-green-afro.jpg",
     priceGuide: "Retail prices per product",
     depositAmount: 50,
   },
@@ -463,7 +546,7 @@ export const TREATMENTS: readonly Treatment[] = [
       "Long-term maintenance guide",
     ],
     suitableFor: "Clients serious about sustaining their glowing, even-toned results.",
-    image: "/images/lf/t-fresh-skin.jpg",
+    image: "/images/lf/eb-celebrate.jpg",
     priceGuide: "Included with consultations or treatment packages",
     depositAmount: 50,
   },
@@ -489,7 +572,7 @@ export const PILLARS: readonly Pillar[] = [
     subtitle: "Soft Glam, Bridal & Editorial Looks",
     blurb:
       "Skin-like flawless finish tailored to your facial structure and tone for everyday luxury or special occasions.",
-    images: ["/images/lf/t-soft-glam.jpg", "/images/lf/t-full-glam.jpg"],
+    images: ["/images/lf/eb-afro-portrait.jpg", "/images/lf/eb-group-green.jpg"],
     gradient: "from-[#9e5263] via-[#7a3749] to-[#4a1c29]",
     accentColor: "#f6ece6",
     badge: "Flawless Artistry",
@@ -502,7 +585,7 @@ export const PILLARS: readonly Pillar[] = [
     subtitle: "PharmD Doctor of Pharmacy Led",
     blurb:
       "Clinical skincare assessments and evidence-based routines formulated for hyperpigmentation, acne, and barrier repair.",
-    images: ["/images/lf/t-fresh-skin.jpg", "/images/lf/t-serum.jpg"],
+    images: ["/images/lf/eb-green-afro.jpg", "/images/lf/eb-scalp-dropper.jpg"],
     gradient: "from-[#2f5d4a] via-[#1f4a3a] to-[#123126]",
     accentColor: "#a9bfa9",
     badge: "PharmD Supervised",
@@ -533,12 +616,24 @@ export interface WhatsAppFormPayload {
   hairType: string;
   hairLength: string;
   preferredStyle: string;
+  clientStatus?: string;
+  referralSource?: string;
+  referredBy?: string;
   depositReference?: string;
 }
 
 export function formatWhatsAppBookingMessage(payload: WhatsAppFormPayload): string {
   const depositLine = payload.depositReference
     ? `\n💳 Paystack Deposit Ref: ${payload.depositReference}`
+    : "";
+  const clientStatusLine = payload.clientStatus
+    ? `\n🆕 Client Status: ${payload.clientStatus}`
+    : "";
+  const referralDetail = payload.referredBy
+    ? `${payload.referralSource || "Referral"} (${payload.referredBy})`
+    : payload.referralSource || "";
+  const referralLine = referralDetail
+    ? `\n📣 Heard About Us / Referral: ${referralDetail}`
     : "";
 
   return `Thank you for contacting Lovely Fobie Glam and Health Consult! Please let us know how we can help you.
@@ -549,7 +644,7 @@ Lovely Fobie Glam and Health Consult
 Please fill in the details below to secure your appointment 😊
 
 👤 Full Name: ${payload.fullName || "—"}
-📞 Phone Number: ${payload.phone || "—"}${payload.email ? `\n✉️ Email: ${payload.email}` : ""}
+📞 Phone Number: ${payload.phone || "—"}${payload.email ? `\n✉️ Email: ${payload.email}` : ""}${clientStatusLine}${referralLine}
 📅 Preferred Date: ${payload.preferredDate || "—"}
 ⏰ Preferred Time: ${payload.preferredTime || "—"}
 💇🏽‍♀️ Service Needed: ${payload.serviceNeeded || "—"}

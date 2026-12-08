@@ -24,6 +24,9 @@ const DETAIL_FIELDS = [
   ["hairType", "Hair type"],
   ["hairLength", "Hair length"],
   ["preferredStyle", "Style notes"],
+  ["clientStatus", "Visit type"],
+  ["referralSource", "Heard about us"],
+  ["referredBy", "Referred by"],
   ["orderNotes", "Order notes"],
 ] as const;
 
@@ -193,6 +196,14 @@ async function saveForDashboard(
     const phone = cleanText(p.details.phone, 40);
     let bookingId: number | null = null;
     if (p.kind === "deposit") {
+      const noteParts = [
+        cleanText(p.details.preferredStyle, 600),
+        cleanText(p.details.clientStatus, 60) ? `Visit: ${cleanText(p.details.clientStatus, 60)}` : "",
+        cleanText(p.details.referralSource, 60) || cleanText(p.details.referredBy, 120)
+          ? `Heard via: ${[cleanText(p.details.referralSource, 60), cleanText(p.details.referredBy, 120)].filter(Boolean).join(" — ")}`
+          : "",
+      ].filter(Boolean);
+
       bookingId = await createBooking(db, {
         clientName: customerName || p.email,
         phone,
@@ -203,7 +214,7 @@ async function saveForDashboard(
         preferredTime: cleanText(p.details.preferredTime, 20),
         hairType: cleanText(p.details.hairType, 40),
         hairLength: cleanText(p.details.hairLength, 40),
-        clientNotes: cleanText(p.details.preferredStyle, 1000),
+        clientNotes: noteParts.join(" · ").slice(0, 1000),
         source: "deposit",
         ipHash: await ipHash(request),
       });

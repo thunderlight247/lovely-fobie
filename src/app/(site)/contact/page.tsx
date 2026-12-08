@@ -4,7 +4,7 @@ import { WhatsAppBookingForm } from "@/components/contact/whatsapp-booking-form"
 import { StudioInfoCards } from "@/components/studio-info";
 import { PageHeader } from "@/components/ui/page-header";
 import { Wave } from "@/components/ui/decor";
-import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
+import { BUSINESS, GOOGLE_REVIEW_URL, WHATSAPP_URL } from "@/lib/site";
 import { PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { getCatalog } from "@/lib/server/catalog";
 
@@ -49,6 +49,11 @@ export default async function ContactPage() {
           <li>
             <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
               <WhatsAppIcon /> Front desk chat
+            </a>
+          </li>
+          <li>
+            <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
+              <span aria-hidden className="text-gold">★</span> Review us on Google
             </a>
           </li>
         </ul>

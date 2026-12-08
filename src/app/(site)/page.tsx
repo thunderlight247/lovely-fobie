@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { BUSINESS } from "@/lib/site";
 import { Hero } from "@/components/home/hero";
@@ -9,14 +9,16 @@ import { EbooksSection } from "@/components/home/ebooks-section";
 import { ServicesShowcase } from "@/components/home/services-showcase";
 import { BookingPaths } from "@/components/home/booking-paths";
 import { StudioGallery } from "@/components/home/studio-gallery";
+import { ReviewsBand } from "@/components/home/reviews-band";
 import { StudioInfoCards } from "@/components/studio-info";
 import { Contours, Wave } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
-import { getCatalog } from "@/lib/server/catalog";
+import { getCatalog, siteImage } from "@/lib/server/catalog";
 
 /** Section order follows the reference homepage (rea-notes.md §2). */
 export default async function HomePage() {
   const { products, treatments } = await getCatalog();
+  const story = await siteImage("home-story");
   return (
     <>
       <Hero />
@@ -27,6 +29,7 @@ export default async function HomePage() {
       <ServicesShowcase treatments={treatments} />
       <BookingPaths />
       <StudioGallery />
+      <ReviewsBand />
 
       {/* Plum band with white cards: hours + policy (reference "training" block) */}
       <section id="policy" className="scroll-mt-20 bg-white">
@@ -64,10 +67,10 @@ export default async function HomePage() {
           <Reveal variant="right" order={1} className="relative mx-auto h-[420px] w-full max-w-[560px] sm:h-[520px]">
             <Contours tone="green" className="drift absolute inset-0 h-full w-full object-cover [mask-image:radial-gradient(closest-side,black_60%,transparent)]" />
             <Image
-              src="/images/lf/feature-portrait.png"
-              alt="A client's finished silk press, side profile"
-              width={664}
-              height={631}
+              src={story.src}
+              alt={story.alt}
+              width={story.width ?? 664}
+              height={story.height ?? 631}
               sizes="(min-width:1024px) 340px, 70vw"
               className="absolute bottom-0 left-1/2 h-[94%] w-auto max-w-none -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
             />

@@ -1,27 +1,29 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { WHATSAPP_URL } from "@/lib/site";
 import { Reveal } from "@/components/ui/reveal";
+import { siteImage } from "@/lib/server/catalog";
 
 const PATHS = [
   {
     title: "Book On WhatsApp",
     body: "Fill in a short form and we open a pre-written WhatsApp message to our front desk with your service, date, time and hair details. Send inspiration photos in the same chat.",
-    image: "/images/lf/eb-group-green.jpg",
+    slot: "home-booking-whatsapp",
     href: WHATSAPP_URL,
     external: true,
   },
   {
     title: "Secure With A Deposit",
     body: "Prefer a guaranteed slot? Pay a small deposit by card or Mobile Money through Paystack, then send your confirmed booking and payment reference to the front desk.",
-    image: "/images/lf/eb-celebrate.jpg",
+    slot: "home-booking-deposit",
     href: "/contact",
     external: false,
   },
 ] as const;
 
 /** Two tall slate cards on mist (reference "challenges / workshops" block). */
-export function BookingPaths() {
+export async function BookingPaths() {
+  const photos = await Promise.all(PATHS.map((p) => siteImage(p.slot)));
   return (
     <section className="bg-mist px-6 pb-16 pt-6 lg:px-10">
       <div className="mx-auto grid max-w-[1200px] gap-4 md:grid-cols-2">
@@ -29,7 +31,7 @@ export function BookingPaths() {
           <Reveal key={p.title} order={i} className="h-full">
             <article className="flex h-full flex-col bg-ink p-2.5 text-center text-white">
               <div className="relative aspect-[16/11] overflow-hidden">
-                <Image src={p.image} alt="" fill sizes="(min-width:768px) 560px, 100vw" className="settle object-cover" />
+                <Image src={photos[i].src} alt={photos[i].alt} fill sizes="(min-width:768px) 560px, 100vw" className="settle object-cover" />
               </div>
               <div className="flex flex-1 flex-col items-center px-4 pb-8 pt-12 sm:px-8">
                 <h3 className="text-[30px] leading-tight tracking-[0.01em] sm:text-[34px]">{p.title}</h3>

@@ -1,22 +1,30 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { AmbientClip } from "@/components/ui/video";
 import { Reveal } from "@/components/ui/reveal";
+import { siteImage } from "@/lib/server/catalog";
 
-type Tile = { kind: "image"; src: string; alt: string } | { kind: "video"; src: string; poster: string; alt: string };
+type Tile = { kind: "image"; slot: string } | { kind: "video"; src: string; poster: string; alt: string };
 
 const TILES: Tile[] = [
-  { kind: "image", src: "/images/lf/client-twists.jpg", alt: "Twist-out finished in the studio" },
-  { kind: "image", src: "/images/lf/client-waves.jpg", alt: "Client with soft, defined waves and glam makeup" },
-  { kind: "image", src: "/images/lf/studio-1.jpg", alt: "Silk press with sculpted curls" },
+  { kind: "image", slot: "gallery-1" },
+  { kind: "image", slot: "gallery-2" },
+  { kind: "image", slot: "gallery-3" },
   { kind: "video", src: "/videos/studio-shoot-1.mp4", poster: "/videos/studio-shoot-1.jpg", alt: "Afro styling photo shoot" },
   { kind: "video", src: "/videos/natural-hair-care.mp4", poster: "/videos/natural-hair-care.jpg", alt: "Natural hair care in progress" },
-  { kind: "image", src: "/images/lf/studio-2.jpg", alt: "Side profile of a finished silk press" },
+  { kind: "image", slot: "gallery-4" },
   { kind: "video", src: "/videos/studio-shoot-2.mp4", poster: "/videos/studio-shoot-2.jpg", alt: "Glam portrait session" },
-  { kind: "image", src: "/images/lf/t-silk-press-glam.jpg", alt: "Finished glam with a sculpted silk press" },
+  { kind: "image", slot: "gallery-5" },
 ];
 
 /** Reference "Inside The Salon" masonry gallery. */
-export function StudioGallery() {
+export async function StudioGallery() {
+  const tiles = await Promise.all(
+    TILES.map(async (t) => {
+      if (t.kind === "video") return { ...t, key: t.src };
+      const photo = await siteImage(t.slot);
+      return { kind: "image" as const, key: t.slot, src: photo.src, alt: photo.alt };
+    }),
+  );
   return (
     <section className="bg-mist px-6 pb-16 pt-10 lg:px-10">
       <Reveal stagger className="mx-auto max-w-[800px] text-center">
@@ -27,8 +35,8 @@ export function StudioGallery() {
         </p>
       </Reveal>
       <div className="mx-auto mt-10 max-w-[1200px] columns-2 gap-3 md:columns-3 [&>*]:mb-3">
-        {TILES.map((t, i) => (
-          <Reveal key={t.src} order={i % 3} variant="zoom" className="break-inside-avoid overflow-hidden">
+        {tiles.map((t, i) => (
+          <Reveal key={t.key} order={i % 3} variant="zoom" className="break-inside-avoid overflow-hidden">
             {t.kind === "image" ? (
               <div className={`relative ${i % 2 ? "aspect-[4/5]" : "aspect-[3/4]"}`}>
                 <Image src={t.src} alt={t.alt} fill sizes="(min-width:768px) 400px, 50vw" className="settle object-cover" />
