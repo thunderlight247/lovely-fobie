@@ -1,7 +1,22 @@
 # Running the site on Cloudflare
 
 **Live:** https://lovely-fobie.lovely-fobie-glam.workers.dev (Cloudflare only;
-Vercel is no longer used). Deploy changes with `npm run deploy`.
+Vercel is no longer used).
+
+## Deploying
+
+Pushing to `main` on GitHub deploys automatically through Workers Builds
+(Cloudflare dashboard → Workers & Pages → lovely-fobie → Settings → Builds):
+
+| Setting | Value |
+| --- | --- |
+| Git repository | `thunderlight247/lovely-fobie`, branch `main` |
+| Build command | `npm run build:cf` |
+| Deploy command | `npm run deploy:cf` |
+| Root directory | `/` (empty) |
+
+`deploy:cf` applies new database migrations, then uploads the worker. From
+this machine, `npm run deploy` does the same build + deploy by hand.
 
 The site and the Studio Desk (`/admin`) run on Cloudflare Workers through
 [OpenNext](https://opennext.js.org/cloudflare):
