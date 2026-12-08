@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { StudioInfoCards } from "@/components/studio-info";
 import { PageHeader } from "@/components/ui/page-header";
 import { Wave } from "@/components/ui/decor";
-import { BUSINESS, GOOGLE_REVIEW_URL, WHATSAPP_URL } from "@/lib/site";
+import { DEFAULT_BOOKING_TEXT, telHref, whatsappHref } from "@/lib/site-settings";
 import { PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { getCatalog } from "@/lib/server/catalog";
 
@@ -29,7 +29,8 @@ export default async function ContactPage({
     const t = treatments.find((x) => x.name === service || x.slug === service);
     redirect(t ? `/book/${t.category}/${t.slug}` : "/book");
   }
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`;
+  const { contact } = (await getCatalog()).settings;
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`;
 
   return (
     <>
@@ -56,17 +57,17 @@ export default async function ContactPage({
             </a>
           </li>
           <li>
-            <a href={`tel:${BUSINESS.phoneTel}`} className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
-              <PhoneIcon /> {BUSINESS.phoneDisplay}
+            <a href={telHref(contact.phoneDisplay)} className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
+              <PhoneIcon /> {contact.phoneDisplay}
             </a>
           </li>
           <li>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
+            <a href={whatsappHref(contact, DEFAULT_BOOKING_TEXT)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
               <WhatsAppIcon /> Front desk chat
             </a>
           </li>
           <li>
-            <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
+            <a href={contact.googleReviewUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[4px] bg-mist px-4 py-2.5 hover:text-forest">
               <span aria-hidden className="text-gold">★</span> Review us on Google
             </a>
           </li>

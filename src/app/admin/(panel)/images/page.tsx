@@ -3,9 +3,9 @@ import { resetImageAction } from "@/app/admin/actions";
 import { ImageUploader } from "@/components/admin/image-uploader";
 import { SubmitButton } from "@/components/admin/forms";
 import { PageTitle, Tabs } from "@/components/admin/ui";
-import { allImageSlots, type ImageSlot } from "@/lib/image-slots";
+import type { ImageSlot } from "@/lib/image-slots";
 import { requireStaff } from "@/lib/server/auth";
-import { getCatalog } from "@/lib/server/catalog";
+import { allPhotoSlots, getCatalog } from "@/lib/server/catalog";
 
 const GROUP_ORDER = [
   "Home page",
@@ -25,7 +25,7 @@ function groupSlug(group: string) {
 export default async function ImagesPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
   await requireStaff("owner");
   const { images } = await getCatalog();
-  const slots = allImageSlots();
+  const slots = await allPhotoSlots();
   const groups = GROUP_ORDER.map((g) => ({ name: g, slots: slots.filter((s) => s.group === g) })).filter((g) => g.slots.length);
   const requested = (await searchParams).group;
   const active = groups.find((g) => groupSlug(g.name) === requested) ?? groups[0];

@@ -1,15 +1,15 @@
 import Image from "@/components/ui/image";
 import Link from "next/link";
-import { WHATSAPP_URL } from "@/lib/site";
+import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
 import { Reveal } from "@/components/ui/reveal";
-import { siteImage } from "@/lib/server/catalog";
+import { getCatalog, siteImage } from "@/lib/server/catalog";
 
 const PATHS = [
   {
     title: "Book On WhatsApp",
     body: "Fill in a short form and we open a pre-written WhatsApp message to our front desk with your service, date, time and hair details. Send inspiration photos in the same chat.",
     slot: "home-booking-whatsapp",
-    href: WHATSAPP_URL,
+    href: "whatsapp",
     external: true,
   },
   {
@@ -24,6 +24,8 @@ const PATHS = [
 /** Two tall slate cards on mist (reference "challenges / workshops" block). */
 export async function BookingPaths() {
   const photos = await Promise.all(PATHS.map((p) => siteImage(p.slot)));
+  const { contact } = (await getCatalog()).settings;
+  const hrefFor = (href: string) => (href === "whatsapp" ? whatsappHref(contact, DEFAULT_BOOKING_TEXT) : href);
   return (
     <section className="bg-mist px-6 pb-16 pt-6 lg:px-10">
       <div className="mx-auto grid max-w-[1200px] gap-4 md:grid-cols-2">
@@ -38,7 +40,7 @@ export async function BookingPaths() {
                 <p className="mt-4 text-[17px] leading-[22px] text-white/95">{p.body}</p>
                 <div className="mt-auto w-full pt-7">
                   {p.external ? (
-                    <a href={p.href} target="_blank" rel="noopener noreferrer" className="btn-light w-full max-w-[300px] py-2.5">
+                    <a href={hrefFor(p.href)} target="_blank" rel="noopener noreferrer" className="btn-light w-full max-w-[300px] py-2.5">
                       Learn More
                     </a>
                   ) : (

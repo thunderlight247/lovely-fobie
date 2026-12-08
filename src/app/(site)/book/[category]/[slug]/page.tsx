@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BookingWizard } from "@/components/booking/booking-wizard";
 import { PageHeader } from "@/components/ui/page-header";
 import { TREATMENTS } from "@/lib/site";
+import { getCatalog } from "@/lib/server/catalog";
 import { bookingData } from "@/lib/server/booking-data";
 
 interface PageProps {
@@ -16,7 +17,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const t = TREATMENTS.find((x) => x.slug === slug);
+  const t = (await getCatalog()).treatments.find((x) => x.slug === slug);
   return { title: t ? `Book ${t.name} | Lovely Fobie Glam & Health Consult` : "Book An Appointment" };
 }
 

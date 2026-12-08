@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "@/components/ui/image";
 import Link from "next/link";
-import { BUSINESS } from "@/lib/site";
 import { PRICE_LIST_INTRO } from "@/lib/price-list";
 import { getCatalog, siteImage } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PricingPage() {
-  const { priceGroups } = await getCatalog();
+  const { priceGroups, settings } = await getCatalog();
   const bandPhoto = await siteImage("pricing-band");
   return (
     <>
@@ -75,8 +74,8 @@ export default async function PricingPage() {
               </p>
               <p className="mt-4 inline-block border border-white/30 bg-white/10 px-5 py-3 text-left">
                 <span className="block text-[12px] font-bold uppercase tracking-[0.08em] text-white/75">Mobile Money</span>
-                <span className="block text-[22px] font-semibold tracking-wide">{BUSINESS.momo.number}</span>
-                <span className="block text-sm text-white/85">Name: {BUSINESS.momo.name}</span>
+                <span className="block text-[22px] font-semibold tracking-wide">{settings.contact.momoNumber}</span>
+                <span className="block text-sm text-white/85">Name: {settings.contact.momoName}</span>
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row md:justify-start">
                 <Link href="/book" className="btn-primary px-8 py-3.5">

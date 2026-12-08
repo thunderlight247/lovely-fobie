@@ -1,10 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { findImageSlot, mediaUrl } from "@/lib/image-slots";
+import { mediaUrl } from "@/lib/image-slots";
+import { findPhotoSlot } from "@/lib/server/catalog";
 import { currentStaff } from "@/lib/server/auth";
 import { getDb, nowIso } from "@/lib/server/db";
 import { cleanText } from "@/lib/server/records";
+import { logActivity } from "@/lib/server/studio-records";
 
 /**
  * POST /admin/media (owner only): multipart { slot, alt, file }.
@@ -53,7 +55,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Upload could not be read." }, { status: 400 });
   }
-  const slot = findImageSlot(cleanText(form.get("slot"), 80));
+  const slot = await findPhotoSlot(cleanText(form.get("slot"), 80));
   if (!slot) return NextResponse.json({ error: "Unknown photo slot." }, { status: 400 });
   const file = form.get("file");
   if (!(file instanceof Blob) || file.size === 0) return NextResponse.json({ error: "Please choose a photo." }, { status: 400 });
@@ -88,6 +90,7 @@ export async function POST(request: Request) {
     if (!stillUsed) await bucket.delete(previous.r2_key).catch(() => {});
   }
 
+  await logActivity(db, staff.id, "photo", `New photo: ${slot.label}`, "/admin/images");
   revalidatePath("/", "layout");
   return NextResponse.json({ ok: true, src: mediaUrl(key) });
 }

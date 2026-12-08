@@ -3,44 +3,37 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { FloatingUI } from "@/components/layout/floating-ui";
-import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
+import { BUSINESS } from "@/lib/site";
+import { DEFAULT_BOOKING_TEXT, intlDigits, socialLinks, whatsappHref } from "@/lib/site-settings";
+import { SiteSettingsProvider } from "@/components/site-settings-provider";
+import { getCatalog } from "@/lib/server/catalog";
 
 /** Public website chrome. The admin dashboard (/admin) has its own layout. */
 
-const schema = {
-  "@context": "https://schema.org",
-  "@type": "BeautySalon",
-  name: BUSINESS.fullName,
-  telephone: BUSINESS.phoneTel,
-  sameAs: Object.values(BUSINESS.social).map((s) => s.url),
-  url: WHATSAPP_URL,
-  paymentAccepted: "Cash",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "Dave Junction",
-    addressLocality: "Ho",
-    addressRegion: "Volta Region",
-    addressCountry: "GH",
-  },
-  openingHoursSpecification: [
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Friday", "Saturday"],
-      opens: "09:00",
-      closes: "20:00",
-    },
-  ],
-};
-
-export default function SiteLayout({ children }: { children: ReactNode }) {
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const { settings } = await getCatalog();
+  const { contact, hours } = settings;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "BeautySalon",
+    name: BUSINESS.fullName,
+    telephone: `+${intlDigits(contact.phoneDisplay)}`,
+    sameAs: socialLinks(contact).map((s) => s.url),
+    url: whatsappHref(contact, DEFAULT_BOOKING_TEXT),
+    paymentAccepted: "Cash",
+    address: { "@type": "PostalAddress", streetAddress: contact.address, addressCountry: "GH" },
+    openingHoursSpecification: hours
+      .filter((h) => !h.closed)
+      .map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: h.day, description: h.hours })),
+  };
   return (
-    <>
+    <SiteSettingsProvider settings={settings}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-      <AnnouncementBar />
+      <AnnouncementBar announcement={settings.announcement} />
       <Header />
       <main id="main">{children}</main>
       <Footer />
       <FloatingUI />
-    </>
+    </SiteSettingsProvider>
   );
 }

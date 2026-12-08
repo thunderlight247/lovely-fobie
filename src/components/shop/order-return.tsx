@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { WHATSAPP_NUMBER } from "@/lib/site";
+import { whatsappHref } from "@/lib/site-settings";
+import { useSiteSettings } from "@/components/site-settings-provider";
 import { formatGhs } from "@/lib/products";
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
 
@@ -10,6 +11,7 @@ type Verified = { reference: string; amount: number; product: string; quantity: 
 
 /** Shown on /products after Paystack redirects back; trusts only the server's verification. */
 export function OrderReturn() {
+  const { contact } = useSiteSettings();
   const params = useSearchParams();
   const status = params.get("status");
   const reference = params.get("reference");
@@ -93,7 +95,7 @@ export function OrderReturn() {
           Reference: <strong className="font-mono text-forest">{o.reference}</strong>. A receipt is on its way to your email.
         </p>
         <a
-          href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`}
+          href={whatsappHref(contact, text)}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-primary mt-4 px-5 py-2.5 text-sm"

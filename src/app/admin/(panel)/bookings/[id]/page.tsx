@@ -13,6 +13,12 @@ import { BookingEditForm } from "./booking-edit-form";
 import { GuideSender } from "@/components/admin/guide-sender";
 import { GuideLinkList } from "@/components/admin/guide-link-list";
 import { listGuideGrants } from "@/lib/server/guides";
+import { StudioPaymentForm } from "@/components/admin/studio-payment-form";
+import { deleteStudioPaymentAction } from "@/app/admin/actions";
+import { SubmitButton } from "@/components/admin/forms";
+import { STUDIO_METHOD_LABELS, bookingsForClient, clientKey, studioPaymentsForBooking } from "@/lib/server/studio-records";
+import { requireStaff as currentStaffOrLogin } from "@/lib/server/auth";
+import { todayInGhana } from "@/lib/server/db";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -34,8 +40,20 @@ export default async function BookingPage({
   const db = getDb()!;
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-  const [booking, payments, guideLinks] = await Promise.all([getBooking(db, id), paymentsForBooking(db, id), listGuideGrants(db, id)]);
+  const [booking, payments, guideLinks, studioPayments] = await Promise.all([
+    getBooking(db, id),
+    paymentsForBooking(db, id),
+    listGuideGrants(db, id),
+    studioPaymentsForBooking(db, id),
+  ]);
   if (!booking) notFound();
+  const staff = await currentStaffOrLogin();
+  const key = booking.phone ? clientKey(booking.phone) : "";
+  const history = key.length === 9 ? (await bookingsForClient(db, key)).filter((b) => b.id !== booking.id) : [];
+  const pastVisits = history.filter((b) => b.status === "completed").length;
+  const noShows = history.filter((b) => b.status === "no_show").length;
+  const paidOnline = payments.filter((p) => p.status === "paid").reduce((sum, p) => sum + (p.paid_pesewas ?? 0), 0);
+  const paidStudio = studioPayments.reduce((sum, p) => sum + p.amount_pesewas, 0);
   const { created } = await searchParams;
   const updater = booking.updated_by
     ? await db.prepare("SELECT name FROM staff WHERE id = ?").bind(booking.updated_by).first<{ name: string }>()
@@ -114,7 +132,52 @@ export default async function BookingPage({
             {guideLinks.length > 0 && <GuideLinkList links={guideLinks} className="mt-4" />}
           </Panel>
 
-          <Panel title="Payments">
+          <Panel title="Client history">
+            {history.length === 0 ? (
+              <p className="text-[14px] text-ink/75">First booking from this phone number.</p>
+            ) : (
+              <p className="text-[14px] text-ink/80">
+                {pastVisits} past visit{pastVisits === 1 ? "" : "s"} · {history.length} other booking{history.length === 1 ? "" : "s"}
+                {noShows > 0 && <span className="font-bold text-red-700"> · {noShows} no-show{noShows === 1 ? "" : "s"}</span>}
+              </p>
+            )}
+            {key.length === 9 && (
+              <Link href={`/admin/clients/${key}`} className="mt-2 inline-block text-[14px] font-bold text-forest hover:underline">
+                Open client record →
+              </Link>
+            )}
+          </Panel>
+
+          <Panel title="Payment received at the studio">
+            <StudioPaymentForm bookingId={booking.id} today={todayInGhana()} />
+          </Panel>
+
+          <Panel title={`Payments · ${formatPesewas(paidOnline + paidStudio)} received`}>
+            {studioPayments.length > 0 && (
+              <ul className="mb-2 divide-y divide-line text-[14px]">
+                {studioPayments.map((sp) => (
+                  <li key={sp.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <span>
+                      <span className="font-semibold">{formatPesewas(sp.amount_pesewas)}</span>{" "}
+                      <span className="text-ink/70">· {STUDIO_METHOD_LABELS[sp.method]} at the studio</span>
+                      <span className="block text-[12px] text-ink/60">
+                        {formatDateTime(sp.received_at)}
+                        {sp.recorded_by_name && ` · recorded by ${sp.recorded_by_name}`}
+                        {sp.note && ` · ${sp.note}`}
+                      </span>
+                    </span>
+                    {staff.role === "owner" && (
+                      <form action={deleteStudioPaymentAction}>
+                        <input type="hidden" name="id" value={sp.id} />
+                        <SubmitButton variant="quiet" pendingText="…" className="min-h-9 px-3 text-[12px]">
+                          Delete
+                        </SubmitButton>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
             {payments.length ? (
               <ul className="divide-y divide-line text-[14px]">
                 {payments.map((p) => (
@@ -130,9 +193,9 @@ export default async function BookingPage({
                   </li>
                 ))}
               </ul>
-            ) : (
-              <Empty>No online payment for this booking.</Empty>
-            )}
+            ) : studioPayments.length === 0 ? (
+              <Empty>No payments recorded for this booking yet.</Empty>
+            ) : null}
           </Panel>
         </div>
       </div>

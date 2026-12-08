@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-type IconName = "home" | "calendar" | "cash" | "tag" | "photo" | "book" | "team" | "user";
+type IconName = "home" | "calendar" | "cash" | "tag" | "photo" | "book" | "team" | "user" | "people" | "page" | "clock";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -31,6 +31,25 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
       <path d="M4 21V5M8 7h7" />
+    </>
+  ),
+  people: (
+    <>
+      <circle cx="8" cy="9" r="3" />
+      <circle cx="16.5" cy="9.5" r="2.5" />
+      <path d="M2.5 19c.5-3 2.7-4.6 5.5-4.6s5 1.6 5.5 4.6M14 14.6c3 0 5 1.4 5.6 4.4" />
+    </>
+  ),
+  page: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
     </>
   ),
   cash: (

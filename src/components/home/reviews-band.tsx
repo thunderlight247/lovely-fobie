@@ -1,7 +1,9 @@
-import { BUSINESS, GOOGLE_REVIEW_URL } from "@/lib/site";
+import { BUSINESS } from "@/lib/site";
+import { getCatalog } from "@/lib/server/catalog";
 import { Reveal } from "@/components/ui/reveal";
 
-export function ReviewsBand() {
+export async function ReviewsBand() {
+  const { contact } = (await getCatalog()).settings;
   return (
     <section className="bg-mist px-6 pb-16 pt-4 lg:px-10">
       <Reveal className="mx-auto max-w-[1100px] border border-line bg-white p-8 text-center shadow-[0_6px_26px_rgb(61_90_77/0.09)] sm:p-12">
@@ -18,7 +20,7 @@ export function ReviewsBand() {
         </p>
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
-            href={GOOGLE_REVIEW_URL}
+            href={contact.googleReviewUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="btn-primary w-full max-w-[280px]"

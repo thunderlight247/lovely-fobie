@@ -8,7 +8,11 @@ export function NewBookingForm({
   services,
   times,
   today,
+  defaultName = "",
+  defaultPhone = "",
 }: {
+  defaultName?: string;
+  defaultPhone?: string;
   services: { group: string; items: { slug: string; name: string }[] }[];
   times: readonly string[];
   today: string;
@@ -21,13 +25,13 @@ export function NewBookingForm({
           <label htmlFor="clientName" className={labelClass}>
             Client name
           </label>
-          <input id="clientName" name="clientName" required maxLength={120} autoComplete="off" className={inputClass} />
+          <input id="clientName" name="clientName" required maxLength={120} autoComplete="off" defaultValue={defaultName} className={inputClass} />
         </div>
         <div>
           <label htmlFor="phone" className={labelClass}>
             Phone / WhatsApp
           </label>
-          <input id="phone" name="phone" type="tel" required maxLength={40} placeholder="024 000 0000" className={inputClass} />
+          <input id="phone" name="phone" type="tel" required maxLength={40} placeholder="024 000 0000" defaultValue={defaultPhone} className={inputClass} />
         </div>
       </div>
       <div>

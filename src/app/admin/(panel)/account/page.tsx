@@ -13,31 +13,36 @@ export default async function AccountPage() {
         <Panel title="Change password">
           <PasswordForm />
         </Panel>
-        <Panel title="This device">
-          <div className="flex flex-wrap gap-3">
-            <form action={signOutAction}>
-              <button className="min-h-11 rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest hover:text-forest">
-                Sign Out
-              </button>
-            </form>
-            <Link
-              href="/admin/guides"
-              className="inline-flex min-h-11 items-center rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest hover:text-forest"
-            >
-              Hair Care Guides
-            </Link>
-            {staff.role === "owner" && (
-              <Link
-                href="/admin/team"
-                className="inline-flex min-h-11 items-center rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest hover:text-forest"
-              >
-                Manage Team
-              </Link>
-            )}
-            <Link href="/" className="inline-flex min-h-11 items-center rounded-md px-2 text-[14px] font-bold text-forest hover:underline">
-              View the website
-            </Link>
-          </div>
+        <Panel title="More">
+          <ul className="divide-y divide-line">
+            {[
+              ["/admin/clients", "Clients", "Everyone who has booked, with their history"],
+              ["/admin/guides", "Hair care guides", "Send the 3 guides after a consultation"],
+              ...(staff.role === "owner"
+                ? [
+                    ["/admin/content", "Site content", "Hours, policies, contact details, announcement"],
+                    ["/admin/activity", "Activity", "Who changed what, and when"],
+                    ["/admin/team", "Team", "Who can sign in"],
+                  ]
+                : []),
+              ["/", "View the website", "Opens the public site"],
+            ].map(([href, label, hint]) => (
+              <li key={href}>
+                <Link href={href} className="flex items-center justify-between gap-3 py-3 hover:text-forest">
+                  <span>
+                    <span className="block font-bold">{label}</span>
+                    <span className="block text-[13px] text-ink/65">{hint}</span>
+                  </span>
+                  <span aria-hidden className="text-forest">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <form action={signOutAction} className="mt-4 border-t border-line pt-4">
+            <button className="min-h-11 rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest hover:text-forest">
+              Sign Out
+            </button>
+          </form>
         </Panel>
       </div>
     </>

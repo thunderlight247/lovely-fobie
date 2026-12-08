@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { WHATSAPP_NUMBER } from "@/lib/site";
+import { whatsappHref } from "@/lib/site-settings";
+import { useSiteSettings } from "@/components/site-settings-provider";
 
 /** Newsletter-style row that hands off to WhatsApp (no backend needed). */
 export function TipsSignup() {
+  const { contact } = useSiteSettings();
   const [name, setName] = useState("");
 
   return (
@@ -13,7 +15,7 @@ export function TipsSignup() {
       onSubmit={(e) => {
         e.preventDefault();
         const text = `Hello Lovely Fobie Glam! My name is ${name.trim() || "—"}. Please add me to your beauty tips and updates.`;
-        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+        window.open(whatsappHref(contact, text), "_blank", "noopener");
       }}
     >
       <label htmlFor="tips-name" className="sr-only">

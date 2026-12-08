@@ -18,11 +18,14 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     { href: "/admin", label: "Today", icon: "home" },
     { href: "/admin/bookings", label: "Bookings", icon: "calendar", count: newCount?.n ?? 0 },
     { href: "/admin/payments", label: "Payments", icon: "cash" },
+    { href: "/admin/clients", label: "Clients", icon: "people", desktopOnly: true },
     { href: "/admin/catalog", label: staff.role === "owner" ? "Prices" : "Stock", icon: "tag" },
     { href: "/admin/guides", label: "Guides", icon: "book", desktopOnly: staff.role === "owner" },
     ...(staff.role === "owner"
       ? ([
           { href: "/admin/images", label: "Photos", icon: "photo" },
+          { href: "/admin/content", label: "Site content", icon: "page", desktopOnly: true },
+          { href: "/admin/activity", label: "Activity", icon: "clock", desktopOnly: true },
           { href: "/admin/team", label: "Team", icon: "team", desktopOnly: true },
         ] as NavItem[])
       : []),

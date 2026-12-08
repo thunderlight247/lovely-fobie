@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "@/components/ui/image";
 import { PageHeader } from "@/components/ui/page-header";
-import { WHATSAPP_URL } from "@/lib/site";
+import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
 import { getCatalog } from "@/lib/server/catalog";
 import { getDb } from "@/lib/server/db";
 import { findGuideGrant, recordGuideOpen } from "@/lib/server/guides";
@@ -28,7 +28,7 @@ export default async function GuideAccessPage({ params }: { params: Promise<{ to
           This guide link has expired or was replaced. Message us on WhatsApp and we will send you a new one.
         </PageHeader>
         <div className="px-5 pb-16 text-center">
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-primary px-8 py-3.5">
+          <a href={whatsappHref((await getCatalog()).settings.contact, DEFAULT_BOOKING_TEXT)} target="_blank" rel="noopener noreferrer" className="btn-primary px-8 py-3.5">
             Message Us On WhatsApp
           </a>
         </div>

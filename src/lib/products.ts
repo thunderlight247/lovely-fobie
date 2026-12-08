@@ -21,6 +21,10 @@ export interface Product {
   price?: number;
   /** False hides "Buy Now" and shows "Out of stock". Default true. */
   inStock?: boolean;
+  /** Hidden from the website (dashboard only) */
+  hidden?: boolean;
+  /** Added from the Studio Desk rather than shipped in this file */
+  custom?: boolean;
 }
 
 export const PRODUCTS: readonly Product[] = [
@@ -93,8 +97,8 @@ export const PRODUCTS: readonly Product[] = [
   },
 ];
 
-export function productOrderUrl(product: Product): string {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+export function productOrderUrl(product: Product, whatsappDigits: string = WHATSAPP_NUMBER): string {
+  return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
     `Hello Lovely Fobie Glam! I would like to order: ${product.name}. Is it available?`,
   )}`;
 }

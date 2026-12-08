@@ -4,7 +4,8 @@ import type React from "react";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { WHATSAPP_URL } from "@/lib/site";
+import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
+import { useSiteSettings } from "@/components/site-settings-provider";
 import { CloseIcon, WhatsAppIcon } from "@/components/ui/icons";
 
 const KEY = "lf_dismissed_overlays";
@@ -28,6 +29,7 @@ function useDismissed(id: string) {
  * edge, a forest promo pill bottom-left and a dark chat pill bottom-right.
  */
 export function FloatingUI() {
+  const { contact } = useSiteSettings();
   const [tabHidden, hideTab] = useDismissed("side-tab");
   const [pillHidden, hidePill] = useDismissed("promo-pill");
 
@@ -64,7 +66,7 @@ export function FloatingUI() {
       )}
 
       <a
-        href={WHATSAPP_URL}
+        href={whatsappHref(contact, DEFAULT_BOOKING_TEXT)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"

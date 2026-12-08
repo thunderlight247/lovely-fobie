@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { TREATMENTS } from "@/lib/site";
+import { getCatalog } from "@/lib/server/catalog";
 import { getDb } from "@/lib/server/db";
 import { cleanDate, cleanText, createBooking, ipHash, tooManyBookings } from "@/lib/server/records";
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ saved: false, error: "Too many requests. Please message us on WhatsApp." }, { status: 429 });
   }
 
-  const treatment = TREATMENTS.find((t) => t.name === serviceName || t.slug === serviceName);
+  const treatment = (await getCatalog()).allTreatments.find((t) => t.name === serviceName || t.slug === serviceName);
   const noteParts = [
     cleanText(body.preferredStyle, 600),
     cleanText(body.clientStatus, 60) ? `Visit: ${cleanText(body.clientStatus, 60)}` : "",

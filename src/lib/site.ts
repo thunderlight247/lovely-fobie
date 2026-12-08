@@ -70,6 +70,10 @@ export interface Treatment {
   video?: string;
   priceGuide: string;
   depositAmount: number; // in GHS
+  /** Hidden from the website (dashboard only) */
+  hidden?: boolean;
+  /** Added from the Studio Desk rather than shipped in this file */
+  custom?: boolean;
 }
 
 export interface Pillar {
@@ -850,7 +854,7 @@ Please fill in the details below to secure your appointment 😊
 Thank you for booking with us 💕`;
 }
 
-export function generateWhatsAppBookingUrl(payload: WhatsAppFormPayload): string {
+export function generateWhatsAppBookingUrl(payload: WhatsAppFormPayload, whatsappDigits: string = WHATSAPP_NUMBER): string {
   const text = formatWhatsAppBookingMessage(payload);
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(text)}`;
 }

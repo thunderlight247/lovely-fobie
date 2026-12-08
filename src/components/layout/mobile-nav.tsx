@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
+import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
+import { useSiteSettings } from "@/components/site-settings-provider";
 import { CloseIcon, MenuIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { NAV_LINKS } from "./nav-links";
 
 export function MobileNav() {
+  const { contact } = useSiteSettings();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -64,8 +66,8 @@ export function MobileNav() {
           ))}
         </ul>
         <div className="space-y-3 bg-mist p-5 text-sm">
-          <p>{BUSINESS.address}</p>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+          <p>{contact.address}</p>
+          <a href={whatsappHref(contact, DEFAULT_BOOKING_TEXT)} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
             <WhatsAppIcon /> Chat With Front Desk
           </a>
         </div>

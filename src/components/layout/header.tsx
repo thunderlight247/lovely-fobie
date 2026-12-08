@@ -1,12 +1,12 @@
 import Image from "@/components/ui/image";
 import Link from "next/link";
-import { BUSINESS, WHATSAPP_URL } from "@/lib/site";
+import { BUSINESS } from "@/lib/site";
+import { DEFAULT_BOOKING_TEXT, telHref, whatsappHref } from "@/lib/site-settings";
 import { CalendarIcon, PhoneIcon, SearchIcon, UserIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { MobileNav } from "./mobile-nav";
 import { NAV_LINKS } from "./nav-links";
-import { siteImage } from "@/lib/server/catalog";
+import { getCatalog, siteImage } from "@/lib/server/catalog";
 
-const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`;
 
 /** Emblem + spaced serif wordmark, laid out like the reference logo lock-up. */
 export async function Logo({ light = false, size = "lg" }: { light?: boolean; size?: "sm" | "lg" }) {
@@ -58,7 +58,9 @@ function SearchForm({ className = "" }: { className?: string }) {
   );
 }
 
-export function Header() {
+export async function Header() {
+  const { contact } = (await getCatalog()).settings;
+  const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`;
   const iconLink = "relative p-1 text-ink transition-colors hover:text-forest";
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-line)] lg:static lg:shadow-none">
@@ -68,17 +70,17 @@ export function Header() {
           <p className="max-w-[330px] text-[18px] leading-[24px]">
             <em className="font-bold text-forest">Visit Us: </em>
             <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-forest">
-              {BUSINESS.address}
+              {contact.address}
             </a>
           </p>
         </div>
         <Logo />
         <div className="flex items-center justify-end gap-5">
           <SearchForm className="w-[170px]" />
-          <a href={`tel:${BUSINESS.phoneTel}`} aria-label={`Call ${BUSINESS.phoneDisplay}`} className={iconLink}>
+          <a href={telHref(contact.phoneDisplay)} aria-label={`Call ${contact.phoneDisplay}`} className={iconLink}>
             <PhoneIcon width={28} height={28} />
           </a>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp the front desk" className={iconLink}>
+          <a href={whatsappHref(contact, DEFAULT_BOOKING_TEXT)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp the front desk" className={iconLink}>
             <WhatsAppIcon width={27} height={27} />
           </a>
           <Link href="/book" aria-label="Book an appointment" className={iconLink}>
@@ -124,7 +126,7 @@ export function Header() {
         </div>
         <Logo size="sm" />
         <div className="flex items-center">
-          <a href={`tel:${BUSINESS.phoneTel}`} aria-label={`Call ${BUSINESS.phoneDisplay}`} className="p-2">
+          <a href={telHref(contact.phoneDisplay)} aria-label={`Call ${contact.phoneDisplay}`} className="p-2">
             <PhoneIcon width={22} height={22} />
           </a>
           <Link href="/book" aria-label="Book an appointment" className="p-2">

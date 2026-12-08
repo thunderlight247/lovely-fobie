@@ -7,6 +7,7 @@ import { addDays, formatDateTime, formatDay } from "@/lib/admin-format";
 import { requireStaff } from "@/lib/server/auth";
 import { getDb, todayInGhana } from "@/lib/server/db";
 import { listBookings, listPayments, paidTotalSince, type BookingRow, type PaymentRow } from "@/lib/server/records";
+import { studioTotalSince } from "@/lib/server/studio-records";
 
 function Stat({ label, value, href, note }: { label: string; value: string | number; href?: string; note?: string }) {
   const money = typeof value === "string";
@@ -53,7 +54,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     db
       .prepare("SELECT * FROM payments WHERE kind = 'product' AND status = 'paid' AND fulfilled = 0 ORDER BY paid_at")
       .all<PaymentRow>(),
-    staff.role === "owner" ? paidTotalSince(db, monthStart) : null,
+    staff.role === "owner"
+      ? Promise.all([paidTotalSince(db, monthStart), studioTotalSince(db, monthStart)]).then(([a, b]) => ({ total: a.total + b.total, count: a.count + b.count }))
+      : null,
     staff.role === "owner" ? listPayments(db, { limit: 5 }) : null,
   ]);
   const newCount = await db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'new'").first<{ n: number }>();

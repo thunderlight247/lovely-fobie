@@ -3,14 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { TREATMENTS } from "@/lib/site";
+import { PILLARS } from "@/lib/site";
 import { PRODUCTS } from "@/lib/products";
 import { findPriceSection } from "@/lib/price-sections";
-import { findImageSlot } from "@/lib/image-slots";
+import { findPhotoSlot, getCatalog } from "@/lib/server/catalog";
+import { STUDIO_METHODS, STUDIO_METHOD_LABELS, addStudioPayment, logActivity, type StudioMethod } from "@/lib/server/studio-records";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { createGuideGrant, revokeGuideGrant } from "@/lib/server/guides";
 import { whatsappLink } from "@/lib/admin-format";
-import { isBookingStatus } from "@/lib/admin-labels";
+import { BOOKING_STATUS_LABELS, isBookingStatus } from "@/lib/admin-labels";
 import { getDb, nowIso } from "@/lib/server/db";
 import { MIN_PASSWORD_LENGTH, requireStaff, setPassword, signIn, signOut, type Role } from "@/lib/server/auth";
 import { hashPassword, temporaryPassword, verifyPassword } from "@/lib/server/crypto";
@@ -97,6 +98,8 @@ export async function updateBookingAction(_prev: FormState, form: FormData): Pro
   if (form.has("preferredTime")) fields.preferredTime = str(form, "preferredTime", 20);
 
   await updateBooking(db, id, staff.id, fields);
+  const changed = [fields.status && `status → ${fields.status}`, fields.preferredDate !== undefined && "date/time", fields.staffNotes !== undefined && "notes"].filter(Boolean).join(", ");
+  await logActivity(db, staff.id, "booking", `Booking #${id} updated (${changed})`, `/admin/bookings/${id}`);
   revalidatePath("/admin", "layout");
   return { message: "Saved." };
 }
@@ -109,6 +112,8 @@ export async function setBookingStatusAction(form: FormData) {
   const status = form.get("status");
   if (!Number.isInteger(id) || !isBookingStatus(status)) return;
   await updateBooking(db, id, staff.id, { status });
+  const who = await db.prepare("SELECT client_name, service_name FROM bookings WHERE id = ?").bind(id).first<{ client_name: string; service_name: string }>();
+  await logActivity(db, staff.id, "booking", `${who?.client_name ?? `Booking #${id}`} (${who?.service_name ?? ""}) marked ${BOOKING_STATUS_LABELS[status].toLowerCase()}`, `/admin/bookings/${id}`);
   revalidatePath("/admin", "layout");
 }
 
@@ -118,7 +123,7 @@ export async function createBookingAction(_prev: FormState, form: FormData): Pro
   const clientName = str(form, "clientName", 120);
   const phone = str(form, "phone", 40);
   const serviceSlug = str(form, "service", 80);
-  const treatment = TREATMENTS.find((t) => t.slug === serviceSlug);
+  const treatment = (await getCatalog()).allTreatments.find((t) => t.slug === serviceSlug);
   const otherService = str(form, "otherService", 120);
   const serviceName = treatment?.name ?? otherService;
   if (clientName.length < 2) return { error: "Please enter the client's name." };
@@ -141,6 +146,7 @@ export async function createBookingAction(_prev: FormState, form: FormData): Pro
     status: isBookingStatus(status) ? status : "confirmed",
     createdBy: staff.id,
   });
+  await logActivity(db, staff.id, "booking", `Added booking for ${clientName} (${serviceName})`, `/admin/bookings/${id}`);
   revalidatePath("/admin", "layout");
   redirect(`/admin/bookings/${id}?created=1`);
 }
@@ -156,6 +162,8 @@ export async function setFulfilledAction(form: FormData) {
     .prepare("UPDATE payments SET fulfilled = ?, updated_at = ? WHERE reference = ? AND kind = 'product' AND status = 'paid'")
     .bind(fulfilled, nowIso(), reference)
     .run();
+  const staffRow = await requireStaff();
+  await logActivity(db, staffRow.id, "payment", `Order ${reference} marked ${fulfilled ? "handed over" : "not handed over"}`, "/admin/payments?kind=product");
   revalidatePath("/admin", "layout");
 }
 
@@ -183,6 +191,8 @@ export async function addStaffAction(_prev: FormState, form: FormData): Promise<
     .prepare("INSERT INTO staff (email, name, role, password_hash, must_change_password, created_at) VALUES (?, ?, ?, ?, 1, ?)")
     .bind(email, name, role, await hashPassword(password), nowIso())
     .run();
+  const owner = await requireStaff("owner");
+  await logActivity(db, owner.id, "team", `Added ${name} (${role === "owner" ? "Owner" : "Front desk"})`, "/admin/team");
   revalidatePath("/admin/team");
   return {
     message: `${name} can now sign in with ${email} and this temporary password. They will be asked to choose their own.`,
@@ -209,6 +219,7 @@ export async function updateStaffAction(_prev: FormState, form: FormData): Promi
   if (intent === "reset") {
     const password = temporaryPassword();
     await setPassword(db, id, password, { keepCurrentSession: false, mustChange: true });
+    await logActivity(db, me.id, "team", `New temporary password for ${target.name}`, "/admin/team");
     revalidatePath("/admin/team");
     return { message: `New temporary password for ${target.name}. Their other sign-ins were ended.`, secret: password };
   }
@@ -227,6 +238,7 @@ export async function updateStaffAction(_prev: FormState, form: FormData): Promi
       db.prepare("UPDATE staff SET active = ? WHERE id = ?").bind(active, id),
       db.prepare("DELETE FROM sessions WHERE staff_id = ?").bind(id),
     ]);
+    await logActivity(db, me.id, "team", `${target.name}'s access turned ${active ? "on" : "off"}`, "/admin/team");
     revalidatePath("/admin/team");
     return { message: `${target.name} ${active ? "can sign in again" : "can no longer sign in"}.` };
   }
@@ -235,6 +247,7 @@ export async function updateStaffAction(_prev: FormState, form: FormData): Promi
     const role = parseRole(form.get("role"));
     if (!role) return { error: "Unknown role." };
     await db.prepare("UPDATE staff SET role = ? WHERE id = ?").bind(role, id).run();
+    await logActivity(db, me.id, "team", `${target.name} is now ${role === "owner" ? "an owner" : "front desk"}`, "/admin/team");
     revalidatePath("/admin", "layout");
     return { message: `${target.name}'s role was updated.` };
   }
@@ -255,71 +268,239 @@ function refreshCatalog() {
   revalidatePath("/", "layout");
 }
 
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
+}
+
+function uniqueSlug(base: string, taken: string[]): string {
+  const root = base || "item";
+  let slug = root;
+  for (let i = 2; taken.includes(slug); i++) slug = `${root}-${i}`;
+  return slug;
+}
+
+/** Lines of a textarea → a clean list (empty lines dropped). */
+function lines(form: FormData, key: string, maxItems = 12, maxLen = 200): string[] {
+  return String(form.get(key) ?? "")
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim().slice(0, maxLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+/** Makes sure a product has a settings row (with its current values) before a partial update. */
+async function ensureProductRow(db: D1Database, slug: string, staffId: number) {
+  const code = PRODUCTS.find((p) => p.slug === slug);
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO product_settings (slug, price_pesewas, in_stock, updated_at, updated_by)
+       VALUES (?, ?, 1, ?, ?)`,
+    )
+    .bind(slug, code?.price === undefined ? null : Math.round(code.price * 100), nowIso(), staffId)
+    .run();
+}
+
+async function ensureServiceRow(db: D1Database, slug: string, staffId: number) {
+  await db
+    .prepare("INSERT OR IGNORE INTO service_settings (slug, updated_at, updated_by) VALUES (?, ?, ?)")
+    .bind(slug, nowIso(), staffId)
+    .run();
+}
+
+/**
+ * Saves a product. Front desk can only change stock. The owner can also set the
+ * price and, from the details page (full=1), name, description, best-seller
+ * and whether it shows on the website.
+ */
 export async function saveProductAction(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff();
   const db = requireDb();
   const slug = str(form, "slug", 80);
-  const product = PRODUCTS.find((p) => p.slug === slug);
+  const { allProducts } = await getCatalog();
+  const product = allProducts.find((p) => p.slug === slug);
   if (!product) return { error: "Unknown product." };
   const inStock = form.get("inStock") === "on" ? 1 : 0;
 
-  const existing = await db
-    .prepare("SELECT price_pesewas, description FROM product_settings WHERE slug = ?")
-    .bind(slug)
-    .first<{ price_pesewas: number | null; description: string | null }>();
+  await ensureProductRow(db, slug, staff.id);
+  const sets = ["in_stock = ?"];
+  const args: unknown[] = [inStock];
+  let priceText = "";
 
-  // Front desk may only change stock; keep whatever price/description is set.
-  let pricePesewas = existing ? existing.price_pesewas : product.price === undefined ? null : Math.round(product.price * 100);
-  let description = existing?.description ?? null;
   if (staff.role === "owner") {
     const parsed = parseGhsToPesewas(str(form, "price", 20));
     if (Number.isNaN(parsed)) return { error: "Enter the price as a number, e.g. 120 or 85.50 (leave empty for WhatsApp only)." };
     if (parsed !== null && parsed < 100) return { error: "The lowest online price is GHS 1.00." };
-    pricePesewas = parsed;
-    const text = str(form, "description", 400);
-    if (text.length < 10) return { error: "Please keep a short description (at least a few words)." };
-    description = text === product.description ? null : text;
+    sets.push("price_pesewas = ?");
+    args.push(parsed);
+    priceText = parsed === null ? "WhatsApp only" : `GHS ${(parsed / 100).toFixed(2)} online`;
+
+    if (form.has("description")) {
+      const text = str(form, "description", 600);
+      if (text.length < 10) return { error: "Please keep a short description (at least a few words)." };
+      sets.push("description = ?");
+      args.push(text);
+    }
+    if (form.get("full") === "1") {
+      const name = str(form, "name", 80);
+      if (name.length < 2) return { error: "Please enter the product name." };
+      sets.push("name = ?", "featured = ?", "hidden = ?");
+      args.push(name, form.get("featured") === "on" ? 1 : 0, form.get("visible") === "on" ? 0 : 1);
+    }
   }
 
-  await db
-    .prepare(
-      `INSERT INTO product_settings (slug, price_pesewas, in_stock, description, updated_at, updated_by)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(slug) DO UPDATE SET price_pesewas = excluded.price_pesewas, in_stock = excluded.in_stock,
-         description = excluded.description, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
-    )
-    .bind(slug, pricePesewas, inStock, description, nowIso(), staff.id)
-    .run();
+  sets.push("updated_at = ?", "updated_by = ?");
+  args.push(nowIso(), staff.id, slug);
+  await db.prepare(`UPDATE product_settings SET ${sets.join(", ")} WHERE slug = ?`).bind(...args).run();
+  await logActivity(
+    db,
+    staff.id,
+    "product",
+    `${product.name}: ${[priceText, inStock ? "in stock" : "out of stock"].filter(Boolean).join(", ")}${form.get("full") === "1" ? " (details updated)" : ""}`,
+    `/admin/catalog/products/${slug}`,
+  );
   refreshCatalog();
-  const priceText = pricePesewas === null ? "WhatsApp only" : `GHS ${(pricePesewas / 100).toFixed(2)} online`;
-  return { message: `Saved: ${priceText}, ${inStock ? "in stock" : "out of stock"}.` };
+  return { message: `Saved${priceText ? `: ${priceText}` : ""}, ${inStock ? "in stock" : "out of stock"}.` };
 }
 
+export async function createProductAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const name = str(form, "name", 80);
+  const description = str(form, "description", 600);
+  if (name.length < 2) return { error: "Please enter the product name." };
+  if (description.length < 10) return { error: "Please add a short description (a sentence or two)." };
+  const price = parseGhsToPesewas(str(form, "price", 20));
+  if (Number.isNaN(price)) return { error: "Enter the price as a number, e.g. 120 (leave empty for WhatsApp only)." };
+  if (price !== null && price < 100) return { error: "The lowest online price is GHS 1.00." };
+
+  const { allProducts } = await getCatalog();
+  const slug = uniqueSlug(slugify(name), [...allProducts.map((p) => p.slug), "new"]);
+  await db
+    .prepare(
+      `INSERT INTO product_settings (slug, name, description, price_pesewas, in_stock, featured, hidden, is_custom, created_at, updated_at, updated_by)
+       VALUES (?, ?, ?, ?, 1, 0, 0, 1, ?, ?, ?)`,
+    )
+    .bind(slug, name, description, price, nowIso(), nowIso(), staff.id)
+    .run();
+  await logActivity(db, staff.id, "product", `Added product “${name}”`, `/admin/catalog/products/${slug}`);
+  refreshCatalog();
+  redirect(`/admin/catalog/products/${slug}?created=1`);
+}
+
+/** Dashboard-added products can be deleted; built-in ones can only be hidden. */
+export async function deleteProductAction(form: FormData) {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const slug = str(form, "slug", 80);
+  const row = await db.prepare("SELECT name FROM product_settings WHERE slug = ? AND is_custom = 1").bind(slug).first<{ name: string }>();
+  if (!row) return;
+  await db.batch([
+    db.prepare("DELETE FROM product_settings WHERE slug = ?").bind(slug),
+    db.prepare("DELETE FROM image_settings WHERE slot = ?").bind(`product-${slug}`),
+  ]);
+  await logActivity(db, staff.id, "product", `Deleted product “${row.name}”`);
+  refreshCatalog();
+  redirect("/admin/catalog");
+}
+
+/**
+ * Saves a service. Quick edit (list): price text and deposit. Details page
+ * (full=1): every text field and whether it shows on the website.
+ */
 export async function saveServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff("owner");
   const db = requireDb();
   const slug = str(form, "slug", 80);
-  const treatment = TREATMENTS.find((t) => t.slug === slug);
+  const { allTreatments } = await getCatalog();
+  const treatment = allTreatments.find((t) => t.slug === slug);
   if (!treatment) return { error: "Unknown service." };
   const priceGuide = str(form, "priceGuide", 120);
   if (priceGuide.length < 2) return { error: "Please enter the price text clients will see." };
   const deposit = Number(str(form, "deposit", 6));
   if (!Number.isInteger(deposit) || deposit < 1 || deposit > 5000) return { error: "The deposit must be a whole number of cedis between 1 and 5000." };
 
-  if (priceGuide === treatment.priceGuide && deposit === treatment.depositAmount) {
-    await db.prepare("DELETE FROM service_settings WHERE slug = ?").bind(slug).run();
-  } else {
-    await db
-      .prepare(
-        `INSERT INTO service_settings (slug, price_guide, deposit_ghs, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(slug) DO UPDATE SET price_guide = excluded.price_guide, deposit_ghs = excluded.deposit_ghs,
-           updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
-      )
-      .bind(slug, priceGuide, deposit, nowIso(), staff.id)
-      .run();
+  await ensureServiceRow(db, slug, staff.id);
+  const sets = ["price_guide = ?", "deposit_ghs = ?"];
+  const args: unknown[] = [priceGuide, deposit];
+  if (form.get("full") === "1") {
+    const name = str(form, "name", 80);
+    const shortNote = str(form, "shortNote", 160);
+    const description = str(form, "description", 1500);
+    if (name.length < 2) return { error: "Please enter the service name." };
+    if (shortNote.length < 5) return { error: "Please add a one-line summary." };
+    if (description.length < 20) return { error: "Please add a description of a sentence or two." };
+    sets.push("name = ?", "short_note = ?", "description = ?", "duration = ?", "benefits = ?", "steps = ?", "suitable_for = ?", "hidden = ?");
+    args.push(
+      name,
+      shortNote,
+      description,
+      str(form, "duration", 60),
+      JSON.stringify(lines(form, "benefits")),
+      JSON.stringify(lines(form, "steps")),
+      str(form, "suitableFor", 300),
+      form.get("visible") === "on" ? 0 : 1,
+    );
   }
+  sets.push("updated_at = ?", "updated_by = ?");
+  args.push(nowIso(), staff.id, slug);
+  await db.prepare(`UPDATE service_settings SET ${sets.join(", ")} WHERE slug = ?`).bind(...args).run();
+  await logActivity(
+    db,
+    staff.id,
+    "service",
+    `${treatment.name}: price “${priceGuide}”, deposit GHS ${deposit}${form.get("full") === "1" ? " (details updated)" : ""}`,
+    `/admin/catalog/services/${slug}`,
+  );
   refreshCatalog();
-  return { message: `Saved. Online deposit is now GHS ${deposit}.` };
+  return { message: `Saved. Online deposit is GHS ${deposit}.` };
+}
+
+export async function createServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const category = str(form, "category", 20);
+  if (!PILLARS.some((p) => p.id === category)) return { error: "Please choose a category." };
+  const name = str(form, "name", 80);
+  const shortNote = str(form, "shortNote", 160);
+  const priceGuide = str(form, "priceGuide", 120);
+  const deposit = Number(str(form, "deposit", 6));
+  if (name.length < 2) return { error: "Please enter the service name." };
+  if (shortNote.length < 5) return { error: "Please add a one-line summary." };
+  if (priceGuide.length < 2) return { error: "Please enter the price clients will see, e.g. GHS 150." };
+  if (!Number.isInteger(deposit) || deposit < 1 || deposit > 5000) return { error: "The deposit must be a whole number of cedis between 1 and 5000." };
+
+  const { allTreatments } = await getCatalog();
+  const slug = uniqueSlug(slugify(name), [...allTreatments.map((t) => t.slug), "new"]);
+  await db
+    .prepare(
+      `INSERT INTO service_settings (slug, category, name, short_note, description, price_guide, deposit_ghs, benefits, steps, hidden, is_custom, created_at, updated_at, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, '[]', '[]', 1, 1, ?, ?, ?)`,
+    )
+    .bind(slug, category, name, shortNote, shortNote, priceGuide, deposit, nowIso(), nowIso(), staff.id)
+    .run();
+  await logActivity(db, staff.id, "service", `Added service “${name}” (hidden until published)`, `/admin/catalog/services/${slug}`);
+  refreshCatalog();
+  redirect(`/admin/catalog/services/${slug}?created=1`);
+}
+
+export async function deleteServiceAction(form: FormData) {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const slug = str(form, "slug", 80);
+  const row = await db.prepare("SELECT name FROM service_settings WHERE slug = ? AND is_custom = 1").bind(slug).first<{ name: string }>();
+  if (!row) return;
+  await db.batch([
+    db.prepare("DELETE FROM service_settings WHERE slug = ?").bind(slug),
+    db.prepare("DELETE FROM image_settings WHERE slot = ?").bind(`service-${slug}`),
+  ]);
+  await logActivity(db, staff.id, "service", `Deleted service “${row.name}”`);
+  refreshCatalog();
+  redirect("/admin/catalog?tab=services");
 }
 
 export async function savePriceGroupAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -347,17 +528,20 @@ export async function savePriceGroupAction(_prev: FormState, form: FormData): Pr
     }
   }
   await db.batch(statements);
+  await logActivity(db, staff.id, "price", `Price list “${group.title}” saved`, "/admin/catalog?tab=pricelist");
   refreshCatalog();
   return { message: `${group.title} saved.` };
 }
 
-/** Puts one product/service back to the website's original settings. */
+/** Puts a built-in product/service back to the website's original settings. */
 export async function resetCatalogItemAction(form: FormData) {
-  await requireStaff("owner");
+  const staff = await requireStaff("owner");
   const db = requireDb();
   const slug = str(form, "slug", 80);
-  const table = form.get("kind") === "service" ? "service_settings" : "product_settings";
-  await db.prepare(`DELETE FROM ${table} WHERE slug = ?`).bind(slug).run();
+  const service = form.get("kind") === "service";
+  const table = service ? "service_settings" : "product_settings";
+  await db.prepare(`DELETE FROM ${table} WHERE slug = ? AND is_custom = 0`).bind(slug).run();
+  await logActivity(db, staff.id, service ? "service" : "product", `Reset “${slug}” to the original settings`);
   refreshCatalog();
 }
 
@@ -367,7 +551,8 @@ export async function resetCatalogItemAction(form: FormData) {
 export async function resetImageAction(form: FormData) {
   await requireStaff("owner");
   const db = requireDb();
-  const slot = findImageSlot(str(form, "slot", 80));
+  const staffMember = await requireStaff("owner");
+  const slot = await findPhotoSlot(str(form, "slot", 80));
   if (!slot) return;
   const row = await db.prepare("SELECT r2_key FROM image_settings WHERE slot = ?").bind(slot.id).first<{ r2_key: string }>();
   await db.prepare("DELETE FROM image_settings WHERE slot = ?").bind(slot.id).run();
@@ -381,6 +566,7 @@ export async function resetImageAction(form: FormData) {
       }
     }
   }
+  await logActivity(db, staffMember.id, "photo", `Restored the original photo: ${slot.label}`, "/admin/images");
   refreshCatalog();
 }
 
@@ -388,7 +574,7 @@ export async function resetImageAction(form: FormData) {
 export async function saveImageAltAction(_prev: FormState, form: FormData): Promise<FormState> {
   await requireStaff("owner");
   const db = requireDb();
-  const slot = findImageSlot(str(form, "slot", 80));
+  const slot = await findPhotoSlot(str(form, "slot", 80));
   if (!slot) return { error: "Unknown photo slot." };
   await db.prepare("UPDATE image_settings SET alt = ?, updated_at = ? WHERE slot = ?").bind(str(form, "alt", 200) || null, nowIso(), slot.id).run();
   refreshCatalog();
@@ -426,6 +612,7 @@ export async function sendGuidesAction(_prev: GuideLinkState, form: FormData): P
   if (clientName.length < 2) return { error: "Please enter the client's name." };
 
   const token = await createGuideGrant(db, { clientName, phone, bookingId, staffId: staff.id });
+  await logActivity(db, staff.id, "guide", `Sent the hair care guides to ${clientName}`, bookingId ? `/admin/bookings/${bookingId}` : "/admin/guides");
   const link = `${await siteOrigin()}/guides/access/${token}`;
   const first = clientName.split(" ")[0];
   const message = `Hello ${first}, thank you for your consultation with Lovely Fobie Glam & Health Consult! Here are your 3 hair care guides (Healthy Hair Routine, 30-Day Healthy Hair Challenge and the Haircare Journal). This link is just for you: ${link}`;
@@ -437,6 +624,130 @@ export async function revokeGuideAction(form: FormData) {
   await requireStaff();
   const db = requireDb();
   const id = Number(form.get("id"));
-  if (Number.isInteger(id) && id > 0) await revokeGuideGrant(db, id);
+  if (Number.isInteger(id) && id > 0) {
+    await revokeGuideGrant(db, id);
+    const staff = await requireStaff();
+    await logActivity(db, staff.id, "guide", `Turned off guide link #${id}`, "/admin/guides");
+  }
   revalidatePath("/admin", "layout");
+}
+
+// ---------- Money received in the studio ----------
+
+export async function recordStudioPaymentAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const bookingId = Number(form.get("bookingId")) || null;
+  let clientName = str(form, "clientName", 120);
+  let phone = str(form, "phone", 40);
+  if (bookingId) {
+    const b = await db.prepare("SELECT client_name, phone FROM bookings WHERE id = ?").bind(bookingId).first<{ client_name: string; phone: string }>();
+    if (!b) return { error: "Unknown booking." };
+    clientName = b.client_name;
+    phone = b.phone;
+  }
+  if (clientName.length < 2) return { error: "Please enter the client's name." };
+  const amount = parseGhsToPesewas(str(form, "amount", 20));
+  if (amount === null || Number.isNaN(amount) || amount < 100) return { error: "Enter the amount received, e.g. 150." };
+  const method = form.get("method");
+  if (!isStudioMethod(method)) return { error: "Please choose how they paid." };
+  const date = cleanDate(str(form, "date", 10)) || new Date().toISOString().slice(0, 10);
+  const receivedAt = date === new Date().toISOString().slice(0, 10) ? nowIso() : `${date}T12:00:00.000Z`;
+
+  await addStudioPayment(db, { bookingId, clientName, phone: phone || null, amountPesewas: amount, method, note: str(form, "note", 300), receivedAt, staffId: staff.id });
+  await logActivity(
+    db,
+    staff.id,
+    "payment",
+    `Recorded GHS ${(amount / 100).toFixed(2)} (${STUDIO_METHOD_LABELS[method]}) from ${clientName}`,
+    bookingId ? `/admin/bookings/${bookingId}` : "/admin/payments?view=studio",
+  );
+  revalidatePath("/admin", "layout");
+  return { message: `GHS ${(amount / 100).toFixed(2)} recorded.` };
+}
+
+export async function deleteStudioPaymentAction(form: FormData) {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  const row = await db.prepare("SELECT client_name, amount_pesewas FROM studio_payments WHERE id = ?").bind(id).first<{ client_name: string; amount_pesewas: number }>();
+  if (!row) return;
+  await db.prepare("DELETE FROM studio_payments WHERE id = ?").bind(id).run();
+  await logActivity(db, staff.id, "payment", `Deleted a GHS ${(row.amount_pesewas / 100).toFixed(2)} studio payment from ${row.client_name}`, "/admin/payments?view=studio");
+  revalidatePath("/admin", "layout");
+}
+
+function isStudioMethod(value: unknown): value is StudioMethod {
+  return typeof value === "string" && (STUDIO_METHODS as readonly string[]).includes(value);
+}
+
+// ---------- Site content (announcement, contact, hours, policies, guides) ----------
+
+async function saveSetting(db: D1Database, key: string, value: unknown, staffId: number) {
+  await db
+    .prepare(
+      `INSERT INTO site_settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+    )
+    .bind(key, JSON.stringify(value), nowIso(), staffId)
+    .run();
+}
+
+const PHONE_OK = (v: string) => !v || v.replace(/\D/g, "").length >= 9;
+
+export async function saveSiteContentAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const section = str(form, "section", 30);
+
+  if (section === "announcement") {
+    await saveSetting(db, "announcement", { show: form.get("show") === "on", text: str(form, "text", 140), buttonLabel: str(form, "buttonLabel", 30) }, staff.id);
+  } else if (section === "contact") {
+    const contact = {
+      phoneDisplay: str(form, "phoneDisplay", 30),
+      phone2Display: str(form, "phone2Display", 30),
+      whatsapp: str(form, "whatsapp", 30),
+      address: str(form, "address", 160),
+      momoNumber: str(form, "momoNumber", 30),
+      momoName: str(form, "momoName", 80),
+      instagram: str(form, "instagram", 60).replace(/^@/, ""),
+      facebook: str(form, "facebook", 60).replace(/^@/, ""),
+      tiktok: str(form, "tiktok", 60).replace(/^@/, ""),
+      googleReviewUrl: str(form, "googleReviewUrl", 300),
+    };
+    if (!PHONE_OK(contact.phoneDisplay) || !contact.phoneDisplay) return { error: "Please enter the main phone number." };
+    if (!contact.whatsapp || !PHONE_OK(contact.whatsapp)) return { error: "Please enter the WhatsApp number bookings go to." };
+    if (!PHONE_OK(contact.phone2Display)) return { error: "The second phone number looks incomplete." };
+    if (contact.address.length < 5) return { error: "Please enter the studio address." };
+    if (contact.googleReviewUrl && !/^https:\/\//.test(contact.googleReviewUrl)) return { error: "The Google review link should start with https://" };
+    await saveSetting(db, "contact", contact, staff.id);
+  } else if (section === "hours") {
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const hours = days.map((day) => {
+      const closed = form.get(`closed:${day}`) === "on";
+      return { day, closed, hours: closed ? "Closed" : str(form, `hours:${day}`, 40) || "9:00 AM – 8:00 PM" };
+    });
+    await saveSetting(db, "hours", hours, staff.id);
+  } else if (section === "policies") {
+    const policies = lines(form, "policies", 15, 220);
+    if (!policies.length) return { error: "Please keep at least one policy." };
+    await saveSetting(db, "policies", policies, staff.id);
+  } else if (section === "guides") {
+    const { ebooks } = await getCatalog();
+    const value: Record<string, { title: string; blurb: string; inside: string[] }> = {};
+    for (const b of ebooks) {
+      const title = str(form, `title:${b.slug}`, 80);
+      const blurb = str(form, `blurb:${b.slug}`, 400);
+      if (title.length < 3 || blurb.length < 10) return { error: "Each guide needs a title and a short description." };
+      value[b.slug] = { title, blurb, inside: lines(form, `inside:${b.slug}`, 6, 120) };
+    }
+    await saveSetting(db, "guides", value, staff.id);
+  } else {
+    return { error: "Unknown section." };
+  }
+
+  const labels: Record<string, string> = { announcement: "Announcement bar", contact: "Contact & payment details", hours: "Opening hours", policies: "Salon policies", guides: "Hair guide descriptions" };
+  await logActivity(db, staff.id, "content", `${labels[section]} updated`, "/admin/content");
+  refreshCatalog();
+  return { message: `${labels[section]} saved. The website shows it now.` };
 }

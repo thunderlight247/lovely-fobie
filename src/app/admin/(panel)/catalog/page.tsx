@@ -1,36 +1,39 @@
 import Image from "@/components/ui/image";
 import Link from "next/link";
-import {
-  resetCatalogItemAction,
-  savePriceGroupAction,
-  saveProductAction,
-  saveServiceAction,
-} from "@/app/admin/actions";
+import { savePriceGroupAction, saveProductAction, saveServiceAction } from "@/app/admin/actions";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { inputClass, labelClass } from "@/components/admin/styles";
-import { PageTitle, Panel, Tabs } from "@/components/admin/ui";
-import { PRODUCTS } from "@/lib/products";
+import { LinkButton, PageTitle, Panel, Tabs } from "@/components/admin/ui";
 import { PRICE_SECTIONS } from "@/lib/price-sections";
-import { TREATMENTS } from "@/lib/site";
+import type { Product } from "@/lib/products";
+import { PILLARS, type Treatment } from "@/lib/site";
 import { requireStaff } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
 import { getDb } from "@/lib/server/db";
 
 type Tab = "products" | "services" | "pricelist";
 
-function Changed() {
-  return <span className="rounded-full bg-gold/30 px-2 py-0.5 text-[11px] font-bold text-gold-ink">Changed</span>;
+function Tag({ children, tone = "gold" }: { children: React.ReactNode; tone?: "gold" | "grey" | "green" }) {
+  const tones = { gold: "bg-gold/30 text-gold-ink", grey: "bg-zinc-200 text-zinc-700", green: "bg-tint text-forest-deep" };
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tones[tone]}`}>{children}</span>;
 }
 
-function ResetButton({ slug, kind }: { slug: string; kind: "product" | "service" }) {
+function ProductTags({ p }: { p: Product }) {
   return (
-    <form action={resetCatalogItemAction}>
-      <input type="hidden" name="slug" value={slug} />
-      <input type="hidden" name="kind" value={kind} />
-      <SubmitButton variant="quiet" pendingText="…" className="min-h-9 px-3 text-[13px]">
-        Reset to original
-      </SubmitButton>
-    </form>
+    <>
+      {p.hidden && <Tag tone="grey">Hidden</Tag>}
+      {p.custom && <Tag tone="green">Added</Tag>}
+      {p.featured && <Tag>Best seller</Tag>}
+    </>
+  );
+}
+
+function ServiceTags({ t }: { t: Treatment }) {
+  return (
+    <>
+      {t.hidden && <Tag tone="grey">Hidden</Tag>}
+      {t.custom && <Tag tone="green">Added</Tag>}
+    </>
   );
 }
 
@@ -42,39 +45,31 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const tab: Tab = owner && (requested === "services" || requested === "pricelist") ? requested : "products";
   const catalog = await getCatalog();
 
-  const [productRows, serviceRows, priceRows] = await db.batch([
-    db.prepare("SELECT slug FROM product_settings"),
-    db.prepare("SELECT slug FROM service_settings"),
-    db.prepare("SELECT item_key, price FROM price_list_settings"),
-  ]);
-  const changedProducts = new Set((productRows.results as { slug: string }[]).map((r) => r.slug));
-  const changedServices = new Set((serviceRows.results as { slug: string }[]).map((r) => r.slug));
-  const priceOverrides = new Map((priceRows.results as { item_key: string; price: string }[]).map((r) => [r.item_key, r.price]));
+  const priceRows = await db.prepare("SELECT item_key, price FROM price_list_settings").all<{ item_key: string; price: string }>();
+  const priceOverrides = new Map(priceRows.results.map((r) => [r.item_key, r.price]));
 
   return (
     <>
       <PageTitle
-        title={owner ? "Prices & stock" : "Stock"}
+        title={owner ? "Products, services & prices" : "Stock"}
         subtitle={
           owner
-            ? (
-                <>
-                  Changes show on the website straight away. Online checkout always charges these prices. To change a
-                  product or service photo, use{" "}
-                  <Link href="/admin/images?group=products" className="font-bold text-forest hover:underline">
-                    Photos
-                  </Link>
-                  .
-                </>
-              )
+            ? "Everything here shows on the website straight away. Online checkout always charges these prices."
             : "Mark products in or out of stock. Only the owner can change prices."
+        }
+        action={
+          owner && tab === "products" ? (
+            <LinkButton href="/admin/catalog/products/new">+ Add Product</LinkButton>
+          ) : owner && tab === "services" ? (
+            <LinkButton href="/admin/catalog/services/new">+ Add Service</LinkButton>
+          ) : undefined
         }
       />
       {owner && (
         <Tabs
           items={[
-            { href: "/admin/catalog", label: "Products", active: tab === "products" },
-            { href: "/admin/catalog?tab=services", label: "Services & deposits", active: tab === "services" },
+            { href: "/admin/catalog", label: "Products", count: catalog.allProducts.length, active: tab === "products" },
+            { href: "/admin/catalog?tab=services", label: "Services & deposits", count: catalog.allTreatments.length, active: tab === "services" },
             { href: "/admin/catalog?tab=pricelist", label: "Price list", active: tab === "pricelist" },
           ]}
         />
@@ -82,90 +77,83 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
       {tab === "products" && (
         <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-          {catalog.products.map((p) => {
-            const original = PRODUCTS.find((d) => d.slug === p.slug)!;
-            return (
-              <Panel key={p.slug}>
-                <div className="flex gap-4">
-                  <Image src={p.image} alt="" width={84} height={84} className="size-[84px] shrink-0 rounded-lg bg-mist object-contain" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-sans text-[16px] font-bold leading-snug text-ink">{p.name}</h2>
-                      {changedProducts.has(p.slug) && <Changed />}
-                    </div>
-                    <p className="mt-1 text-[13px] text-ink/70">
-                      {p.price === undefined ? "No online price: WhatsApp orders only" : `GHS ${p.price.toFixed(2)} · Buy Now on`}
-                      {p.inStock === false && " · out of stock"}
-                    </p>
+          {catalog.allProducts.map((p) => (
+            <Panel key={p.slug} className={p.hidden ? "opacity-75" : ""}>
+              <div className="flex gap-4">
+                <Image src={p.image} alt="" width={84} height={84} className="size-[84px] shrink-0 rounded-lg bg-mist object-contain" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-sans text-[16px] font-bold leading-snug text-ink">{p.name}</h2>
+                    <ProductTags p={p} />
                   </div>
-                </div>
-                <ActionForm action={saveProductAction} className="mt-4 space-y-3">
-                  <input type="hidden" name="slug" value={p.slug} />
+                  <p className="mt-1 text-[13px] text-ink/70">
+                    {p.price === undefined ? "No online price: WhatsApp orders only" : `GHS ${p.price.toFixed(2)} · Buy Now on`}
+                    {p.inStock === false && " · out of stock"}
+                  </p>
                   {owner && (
-                    <>
-                      <div>
-                        <label htmlFor={`price-${p.slug}`} className={labelClass}>
-                          Online price (GHS) <span className="font-normal text-ink/60">· empty = WhatsApp only</span>
-                        </label>
-                        <input
-                          id={`price-${p.slug}`}
-                          name="price"
-                          inputMode="decimal"
-                          placeholder="e.g. 120"
-                          defaultValue={p.price === undefined ? "" : p.price.toFixed(2)}
-                          className={`${inputClass} max-w-[200px]`}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor={`desc-${p.slug}`} className={labelClass}>
-                          Description
-                        </label>
-                        <textarea
-                          id={`desc-${p.slug}`}
-                          name="description"
-                          rows={3}
-                          maxLength={400}
-                          defaultValue={p.description}
-                          className={inputClass}
-                        />
-                      </div>
-                    </>
+                    <Link href={`/admin/catalog/products/${p.slug}`} className="mt-1 inline-block text-[13px] font-bold text-forest hover:underline">
+                      Edit details &amp; photo →
+                    </Link>
                   )}
-                  <label className="flex items-center gap-2 text-[15px] font-semibold">
-                    <input type="checkbox" name="inStock" defaultChecked={p.inStock !== false} className="size-5 accent-forest" />
-                    In stock
-                  </label>
-                  <SubmitButton>Save</SubmitButton>
-                </ActionForm>
-                {owner && changedProducts.has(p.slug) && (
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3 text-[12px] text-ink/60">
-                    <span>Original: {original.price === undefined ? "no online price" : `GHS ${original.price.toFixed(2)}`}</span>
-                    <ResetButton slug={p.slug} kind="product" />
+                </div>
+              </div>
+              <ActionForm action={saveProductAction} className="mt-4 flex flex-wrap items-end gap-3">
+                <input type="hidden" name="slug" value={p.slug} />
+                {owner && (
+                  <div>
+                    <label htmlFor={`price-${p.slug}`} className={labelClass}>
+                      Online price (GHS)
+                    </label>
+                    <input
+                      id={`price-${p.slug}`}
+                      name="price"
+                      inputMode="decimal"
+                      placeholder="WhatsApp only"
+                      defaultValue={p.price === undefined ? "" : p.price.toFixed(2)}
+                      className={`${inputClass} w-[150px]`}
+                    />
                   </div>
                 )}
-              </Panel>
-            );
-          })}
+                <label className="flex min-h-11 items-center gap-2 text-[15px] font-semibold">
+                  <input type="checkbox" name="inStock" defaultChecked={p.inStock !== false} className="size-5 accent-forest" />
+                  In stock
+                </label>
+                <SubmitButton>Save</SubmitButton>
+              </ActionForm>
+            </Panel>
+          ))}
         </div>
       )}
 
       {tab === "services" && (
         <div className="space-y-5">
           <p className="text-[14px] text-ink/75">
-            The price text appears on each service page. The deposit is what clients pay online to secure a booking.
+            Quick-edit the price and online deposit here, or open a service to change its name, description, what&apos;s
+            included, photo, or to hide it.
           </p>
-          {catalog.pillars.map((pillar) => (
-            <Panel key={pillar.id} title={pillar.title}>
-              <ul className="divide-y divide-line">
-                {pillar.treatments.map((t) => {
-                  const original = TREATMENTS.find((d) => d.slug === t.slug)!;
-                  return (
-                    <li key={t.slug} className="py-4">
+          {PILLARS.map((pillar) => {
+            const list = catalog.allTreatments.filter((t) => t.category === pillar.id);
+            return (
+              <Panel
+                key={pillar.id}
+                title={pillar.title}
+                action={
+                  <Link href={`/admin/catalog/services/new?category=${pillar.id}`} className="text-[13px] font-bold text-forest hover:underline">
+                    + Add to {pillar.title.split(" ")[0]}
+                  </Link>
+                }
+              >
+                <ul className="divide-y divide-line">
+                  {list.map((t) => (
+                    <li key={t.slug} className={`py-4 ${t.hidden ? "opacity-75" : ""}`}>
                       <div className="mb-2 flex flex-wrap items-center gap-2">
-                        <Link href={`/services/${t.category}/${t.slug}`} target="_blank" className="font-bold hover:text-forest hover:underline">
+                        <Link href={`/admin/catalog/services/${t.slug}`} className="font-bold hover:text-forest hover:underline">
                           {t.name}
                         </Link>
-                        {changedServices.has(t.slug) && <Changed />}
+                        <ServiceTags t={t} />
+                        <Link href={`/admin/catalog/services/${t.slug}`} className="ml-auto text-[13px] font-bold text-forest hover:underline">
+                          Edit details →
+                        </Link>
                       </div>
                       <ActionForm action={saveServiceAction} className="grid gap-3 sm:grid-cols-[1fr_140px_auto] sm:items-end">
                         <input type="hidden" name="slug" value={t.slug} />
@@ -192,20 +180,12 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                         </div>
                         <SubmitButton>Save</SubmitButton>
                       </ActionForm>
-                      {changedServices.has(t.slug) && (
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-[12px] text-ink/60">
-                          <span>
-                            Original: {original.priceGuide} · deposit GHS {original.depositAmount}
-                          </span>
-                          <ResetButton slug={t.slug} kind="service" />
-                        </div>
-                      )}
                     </li>
-                  );
-                })}
-              </ul>
-            </Panel>
-          ))}
+                  ))}
+                </ul>
+              </Panel>
+            );
+          })}
         </div>
       )}
 

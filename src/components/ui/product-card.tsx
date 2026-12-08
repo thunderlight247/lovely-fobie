@@ -1,5 +1,7 @@
 import Image from "@/components/ui/image";
 import { formatGhs, productOrderUrl, type Product } from "@/lib/products";
+import { intlDigits } from "@/lib/site-settings";
+import { getCatalog } from "@/lib/server/catalog";
 import { BuyNow } from "@/components/shop/buy-now";
 import { WhatsAppIcon } from "./icons";
 
@@ -8,8 +10,9 @@ import { WhatsAppIcon } from "./icons";
  * centred title, forest price line, and a gold order bar (always visible on
  * mobile, revealed on hover on desktop).
  */
-export function ProductCard({ product, variant = "grid" }: { product: Product; variant?: "grid" | "feature" }) {
-  const order = productOrderUrl(product);
+export async function ProductCard({ product, variant = "grid" }: { product: Product; variant?: "grid" | "feature" }) {
+  const { contact } = (await getCatalog()).settings;
+  const order = productOrderUrl(product, intlDigits(contact.whatsapp));
   const feature = variant === "feature";
 
   return (

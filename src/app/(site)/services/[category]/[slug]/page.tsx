@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "@/components/ui/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TREATMENTS, WHATSAPP_NUMBER, getPillarById, getTreatmentBySlug } from "@/lib/site";
+import { TREATMENTS, getPillarById } from "@/lib/site";
+import { whatsappHref } from "@/lib/site-settings";
 import { getCatalog } from "@/lib/server/catalog";
 import { Wave } from "@/components/ui/decor";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/ui/icons";
@@ -19,7 +20,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const treatment = getTreatmentBySlug((await params).slug);
+  const slug = (await params).slug;
+  const treatment = (await getCatalog()).treatments.find((t) => t.slug === slug);
   if (!treatment) return { title: "Treatment Not Found" };
   return {
     title: `${treatment.name} | Lovely Fobie Glam & Health Consult`,
@@ -29,15 +31,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TreatmentDetailPage({ params }: PageProps) {
   const { category, slug } = await params;
-  const { treatments } = await getCatalog();
+  const { treatments, settings } = await getCatalog();
   const treatment = treatments.find((t) => t.slug === slug);
   if (!treatment || treatment.category !== category) notFound();
 
   const pillar = getPillarById(treatment.category);
   const related = treatments.filter((t) => t.category === treatment.category && t.slug !== treatment.slug);
-  const whatsappInquiryUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  const whatsappInquiryUrl = whatsappHref(
+    settings.contact,
     `Hello Lovely Fobie Glam! I am interested in booking: ${treatment.name}. Please let me know the next available slot.`,
-  )}`;
+  );
 
   return (
     <>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Image from "@/components/ui/image";
 import { CheckIcon, ChevronIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { useSiteSettings } from "@/components/site-settings-provider";
+import { intlDigits } from "@/lib/site-settings";
 import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_TYPES, generateWhatsAppBookingUrl, type PillarId, type WhatsAppFormPayload } from "@/lib/site";
 
 /* ------------------------------------------------------------------ */
@@ -257,10 +259,11 @@ function prettyDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
-/** Studio services cannot be booked on Thursdays and Sundays. */
-function isClosedDay(iso: string): boolean {
-  const day = new Date(`${iso}T12:00:00`).getDay();
-  return day === 0 || day === 4;
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** True when the studio is closed that day (from the opening hours set in the Studio Desk). */
+function isClosedDay(iso: string, closedDays: string[]): boolean {
+  return closedDays.includes(WEEKDAYS[new Date(`${iso}T12:00:00`).getDay()]);
 }
 
 type Step =
@@ -288,6 +291,9 @@ export function BookingWizard({
   initialService?: string;
 }) {
   const params = useSearchParams();
+  const { contact, hours } = useSiteSettings();
+  const closedDays = hours.filter((h) => h.closed).map((h) => h.day);
+  const openDays = hours.filter((h) => !h.closed).map((h) => h.day);
   const returnStatus = params.get("status");
   const returnReference = params.get("reference") ?? "";
 
@@ -425,7 +431,7 @@ export function BookingWizard({
     const { payload, combinedNotes } = bookingDetails();
     const message = { ...payload, preferredDate: prettyDate(payload.preferredDate) || payload.preferredDate, depositReference };
     // Open WhatsApp first (synchronously, so popup blockers allow it).
-    window.open(generateWhatsAppBookingUrl(message), "_blank");
+    window.open(generateWhatsAppBookingUrl(message, intlDigits(contact.whatsapp)), "_blank");
     if (!depositReference) {
       // Copy the request into the studio dashboard in the background.
       fetch("/api/bookings", {
@@ -671,7 +677,7 @@ export function BookingWizard({
             <StepTitle
               ref={headingRef}
               title={isBridal ? (service?.slug === "bridal-trial" ? "When would you like your trial?" : "What is your wedding date?") : isOnline ? "Which day suits you for the call?" : "Which day would you like to come in?"}
-              help={isBridal || isOnline ? undefined : "We are open Monday, Tuesday, Wednesday, Friday and Saturday."}
+              help={isBridal || isOnline ? undefined : `We are open ${openDays.join(", ").replace(/, ([^,]*)$/, " and $1")}.`}
             />
             <input
               type="date"
@@ -687,8 +693,8 @@ export function BookingWizard({
               onNext={() => {
                 if (!draft.date) return setError("Please choose a date.");
                 if (draft.date < localToday()) return setError("Please choose a date from today onwards.");
-                if (!isBridal && !isOnline && isClosedDay(draft.date))
-                  return setError("We are closed on Thursdays and Sundays. Please choose another day.");
+                if (!isBridal && !isOnline && isClosedDay(draft.date, closedDays))
+                  return setError(`We are closed on ${closedDays.map((d) => `${d}s`).join(" and ")}. Please choose another day.`);
                 next();
               }}
             />
