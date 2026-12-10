@@ -2,7 +2,7 @@ import Image from "@/components/ui/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { BottomNav, SideNav, type NavItem } from "@/components/admin/admin-nav";
+import { MobileNav, SideNav, type NavItem } from "@/components/admin/admin-nav";
 import { ROLE_LABELS, requireStaff } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
 import { signOutAction } from "../actions";
@@ -14,19 +14,20 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   if (staff.mustChangePassword) redirect("/admin/welcome");
 
   const newCount = await db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'new'").first<{ n: number }>();
+  const waitingCount = await db.prepare("SELECT COUNT(*) AS n FROM waitlist WHERE status = 'waiting'").first<{ n: number }>();
   const items: NavItem[] = [
     { href: "/admin", label: "Today", icon: "home" },
     { href: "/admin/bookings", label: "Bookings", icon: "calendar", count: newCount?.n ?? 0 },
     { href: "/admin/payments", label: "Payments", icon: "cash" },
     { href: "/admin/clients", label: "Clients", icon: "people", desktopOnly: true },
-    { href: "/admin/waitlist", label: "Waiting list", icon: "clock", desktopOnly: true },
+    { href: "/admin/waitlist", label: "Waiting list", icon: "clock", count: waitingCount?.n ?? 0, desktopOnly: true },
     { href: "/admin/catalog", label: staff.role === "owner" ? "Prices" : "Stock", icon: "tag" },
     { href: "/admin/guides", label: "Guides", icon: "book", desktopOnly: staff.role === "owner" },
     ...(staff.role === "owner"
       ? ([
           { href: "/admin/images", label: "Photos", icon: "photo" },
-          { href: "/admin/content", label: "Site content", icon: "page", desktopOnly: true },
-          { href: "/admin/activity", label: "Activity", icon: "clock", desktopOnly: true },
+          { href: "/admin/content", label: "Site content", icon: "home", desktopOnly: true },
+          { href: "/admin/activity", label: "Activity", icon: "page", desktopOnly: true },
           { href: "/admin/team", label: "Team", icon: "team", desktopOnly: true },
         ] as NavItem[])
       : []),
@@ -58,17 +59,18 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-forest px-4 py-3 text-white lg:hidden">
-        <Image src="/images/lf/logo-mark.png" alt="" width={32} height={32} className="size-8 rounded-full bg-white" />
-        <span className="text-[15px] font-bold tracking-wide">Studio Desk</span>
-        <span className="ml-auto text-[13px] text-white/80">{staff.name.split(" ")[0]}</span>
-      </header>
+      <MobileNav
+        items={items}
+        staffName={staff.name}
+        roleLabel={ROLE_LABELS[staff.role]}
+        signOutAction={signOutAction}
+        logo={<Image src="/images/lf/logo-mark.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full bg-white" />}
+      />
 
       <main id="main" className="min-w-0 px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">
         <div className="mx-auto max-w-[1100px]">{children}</div>
       </main>
 
-      <BottomNav items={items} />
     </div>
   );
 }

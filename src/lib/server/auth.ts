@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, nowIso } from "./db";
-import { DUMMY_PASSWORD_HASH, hashPassword, randomToken, sha256Hex, verifyPassword } from "./crypto";
+import { DUMMY_PASSWORD_HASH, hashPassword, hexEqual, randomToken, sha256Hex, verifyPassword } from "./crypto";
+import { messagingStatus, sendEmail } from "./notify";
+import { overLimit, visitorKey } from "./rate-limit";
 
 export type Role = "owner" | "frontdesk";
 
@@ -16,7 +18,7 @@ export interface Staff {
 export const ROLE_LABELS: Record<Role, string> = { owner: "Owner", frontdesk: "Front desk" };
 
 const COOKIE = "lf_admin";
-const SESSION_DAYS = 14;
+const SESSION_DAYS = 7;
 const LOCKOUT_FAILURES = 8;
 const LOCKOUT_MINUTES = 15;
 
@@ -60,11 +62,64 @@ export async function requireStaff(role?: Role): Promise<Staff> {
   return staff;
 }
 
-export type SignInResult = { ok: true; staff: Staff } | { ok: false; error: string };
+export type SignInResult =
+  | { ok: true; staff: Staff; needsCode: false }
+  | { ok: true; staff: Staff; needsCode: true; sentTo: string }
+  | { ok: false; error: string };
+
+const CHALLENGE_COOKIE = "lf_2fa";
+const CODE_MINUTES = 10;
+const CODE_ATTEMPTS = 5;
+
+/** Masks an email for display: "lovelyfobie247@gmail.com" → "lo••••••@gmail.com". */
+function maskEmail(email: string): string {
+  const [user, domain] = email.split("@");
+  return `${user.slice(0, 2)}${"•".repeat(Math.max(2, user.length - 2))}@${domain}`;
+}
+
+async function createSession(db: D1Database, staffId: number): Promise<void> {
+  const token = randomToken();
+  const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  await db.batch([
+    db.prepare("INSERT INTO sessions (token_hash, staff_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(
+      await sha256Hex(token),
+      staffId,
+      nowIso(),
+      expires.toISOString(),
+    ),
+    db.prepare("UPDATE staff SET last_login_at = ? WHERE id = ?").bind(nowIso(), staffId),
+    db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(nowIso()),
+    db.prepare("DELETE FROM login_challenges WHERE expires_at < ?").bind(nowIso()),
+  ]);
+  (await cookies()).set(COOKIE, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/admin", expires });
+}
+
+function sixDigitCode(): string {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
+  return String(n).padStart(6, "0");
+}
+
+/** Emails a fresh code for a pending sign-in. */
+async function sendLoginCode(db: D1Database, staff: StaffRow, token: string): Promise<boolean> {
+  const code = sixDigitCode();
+  await db
+    .prepare("UPDATE login_challenges SET code_hash = ?, attempts = 0, expires_at = ? WHERE token_hash = ?")
+    .bind(await sha256Hex(`${code}:${token}`), new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(), await sha256Hex(token))
+    .run();
+  const result = await sendEmail(
+    staff.email,
+    `Your Studio Desk sign-in code: ${code}`,
+    `Hello ${staff.name.split(" ")[0]},\n\nYour Lovely Fobie Studio Desk sign-in code is ${code}. It expires in ${CODE_MINUTES} minutes.\n\nIf you did not try to sign in, someone may know your password: sign in and change it, or ask the owner to reset it.`,
+  );
+  return result.status === "sent";
+}
 
 export async function signIn(db: D1Database, emailInput: string, password: string): Promise<SignInResult> {
   const email = emailInput.trim().toLowerCase();
   const since = new Date(Date.now() - LOCKOUT_MINUTES * 60_000).toISOString();
+  if (await overLimit(db, `login:${await visitorKey()}`, 30, LOCKOUT_MINUTES * 60_000)) {
+    return { ok: false, error: `Too many attempts from this network. Please wait ${LOCKOUT_MINUTES} minutes.` };
+  }
   const failures = await db
     .prepare("SELECT COUNT(*) AS n FROM login_failures WHERE email = ? AND at > ?")
     .bind(email, since)
@@ -79,29 +134,89 @@ export async function signIn(db: D1Database, emailInput: string, password: strin
     await db.prepare("INSERT INTO login_failures (email, at) VALUES (?, ?)").bind(email, nowIso()).run();
     return { ok: false, error: "That email and password do not match an active account." };
   }
+  await db.prepare("DELETE FROM login_failures WHERE email = ? OR at < ?").bind(email, since).run();
 
-  const token = randomToken();
-  const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  await db.batch([
-    db.prepare("INSERT INTO sessions (token_hash, staff_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(
-      await sha256Hex(token),
-      row.id,
-      nowIso(),
-      expires.toISOString(),
-    ),
-    db.prepare("UPDATE staff SET last_login_at = ? WHERE id = ?").bind(nowIso(), row.id),
-    db.prepare("DELETE FROM login_failures WHERE email = ? OR at < ?").bind(email, since),
-    db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(nowIso()),
-  ]);
+  // Two-step sign-in: a 6-digit code emailed to the staff member. If email is
+  // not set up on this site, fall back to password only so nobody is locked out.
+  if (messagingStatus().email) {
+    const token = randomToken();
+    await db
+      .prepare("INSERT INTO login_challenges (token_hash, staff_id, code_hash, expires_at, created_at) VALUES (?, ?, '', ?, ?)")
+      .bind(await sha256Hex(token), row.id, new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(), nowIso())
+      .run();
+    if (await sendLoginCode(db, row, token)) {
+      (await cookies()).set(CHALLENGE_COOKIE, token, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        path: "/admin",
+        maxAge: CODE_MINUTES * 60,
+      });
+      return { ok: true, staff: toStaff(row), needsCode: true, sentTo: maskEmail(row.email) };
+    }
+    await db.prepare("DELETE FROM login_challenges WHERE token_hash = ?").bind(await sha256Hex(token)).run();
+    console.error("Sign-in code email failed; signing in with password only.");
+  }
 
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/admin",
-    expires,
-  });
-  return { ok: true, staff: toStaff(row) };
+  await createSession(db, row.id);
+  return { ok: true, staff: toStaff(row), needsCode: false };
+}
+
+/** The pending sign-in for this browser (after a correct password), or null. */
+export async function pendingSignIn(db: D1Database): Promise<{ staff: Staff; email: string } | null> {
+  const token = (await cookies()).get(CHALLENGE_COOKIE)?.value;
+  if (!token) return null;
+  const row = await db
+    .prepare(
+      `SELECT s.* FROM login_challenges c JOIN staff s ON s.id = c.staff_id
+       WHERE c.token_hash = ? AND c.expires_at > ? AND c.attempts < ? AND s.active = 1`,
+    )
+    .bind(await sha256Hex(token), nowIso(), CODE_ATTEMPTS)
+    .first<StaffRow>();
+  return row ? { staff: toStaff(row), email: maskEmail(row.email) } : null;
+}
+
+export type CodeResult = { ok: true; staff: Staff } | { ok: false; error: string; expired?: boolean };
+
+export async function verifyLoginCode(db: D1Database, codeInput: string): Promise<CodeResult> {
+  const jar = await cookies();
+  const token = jar.get(CHALLENGE_COOKIE)?.value;
+  const expired = { ok: false as const, error: "This sign-in has expired. Please sign in again.", expired: true };
+  if (!token) return expired;
+  const tokenHash = await sha256Hex(token);
+  const challenge = await db
+    .prepare("SELECT staff_id, code_hash, attempts, expires_at FROM login_challenges WHERE token_hash = ?")
+    .bind(tokenHash)
+    .first<{ staff_id: number; code_hash: string; attempts: number; expires_at: string }>();
+  if (!challenge || challenge.expires_at <= nowIso() || challenge.attempts >= CODE_ATTEMPTS) return expired;
+
+  const code = codeInput.replace(/\D/g, "");
+  if (code.length !== 6 || !hexEqual(await sha256Hex(`${code}:${token}`), challenge.code_hash)) {
+    await db.prepare("UPDATE login_challenges SET attempts = attempts + 1 WHERE token_hash = ?").bind(tokenHash).run();
+    const left = CODE_ATTEMPTS - challenge.attempts - 1;
+    return left > 0 ? { ok: false, error: `That code is not right. ${left} ${left === 1 ? "try" : "tries"} left.` } : expired;
+  }
+
+  await db.prepare("DELETE FROM login_challenges WHERE token_hash = ?").bind(tokenHash).run();
+  jar.delete({ name: CHALLENGE_COOKIE, path: "/admin" });
+  const staff = await db.prepare("SELECT * FROM staff WHERE id = ? AND active = 1").bind(challenge.staff_id).first<StaffRow>();
+  if (!staff) return expired;
+  await createSession(db, staff.id);
+  return { ok: true, staff: toStaff(staff) };
+}
+
+/** Sends a new code for the pending sign-in (limited to a few per 15 minutes). */
+export async function resendLoginCode(db: D1Database): Promise<boolean> {
+  const token = (await cookies()).get(CHALLENGE_COOKIE)?.value;
+  if (!token) return false;
+  const row = await db
+    .prepare("SELECT s.* FROM login_challenges c JOIN staff s ON s.id = c.staff_id WHERE c.token_hash = ? AND s.active = 1")
+    .bind(await sha256Hex(token))
+    .first<StaffRow>();
+  if (!row || (await overLimit(db, `code:${row.id}`, 4, 15 * 60_000))) return false;
+  const sent = await sendLoginCode(db, row, token);
+  if (sent) (await cookies()).set(CHALLENGE_COOKIE, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/admin", maxAge: CODE_MINUTES * 60 });
+  return sent;
 }
 
 export async function signOut(): Promise<void> {

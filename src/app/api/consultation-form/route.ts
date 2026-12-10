@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cleanConsultationAnswers } from "@/lib/consultation-form";
 import { getDb, nowIso } from "@/lib/server/db";
 import { findGuideGrant } from "@/lib/server/guides";
+import { overLimit } from "@/lib/server/rate-limit";
 
 /**
  * Saves the client consultation form. Only holders of a valid private link
@@ -19,6 +20,9 @@ export async function POST(request: Request) {
   }
   const grant = typeof body.token === "string" ? await findGuideGrant(db, body.token) : null;
   if (!grant) return NextResponse.json({ error: "This link is no longer active." }, { status: 403 });
+  if (await overLimit(db, `consult-form:${grant.id}`, 30, 3_600_000)) {
+    return NextResponse.json({ error: "Too many saves. Please wait a little and try again." }, { status: 429 });
+  }
 
   const { answers, error } = cleanConsultationAnswers(body.answers);
   if (error) return NextResponse.json({ error }, { status: 400 });

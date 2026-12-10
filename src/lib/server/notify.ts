@@ -64,7 +64,7 @@ export async function sendSms(to: string, text: string): Promise<SendResult> {
   }
 }
 
-async function sendEmail(to: string, subject: string, text: string): Promise<SendResult> {
+export async function sendEmail(to: string, subject: string, text: string): Promise<SendResult> {
   const key = env("RESEND_API_KEY");
   const from = env("EMAIL_FROM");
   if (!key || !from) return { status: "skipped", detail: "Email is not set up yet" };

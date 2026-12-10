@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { findProduct, productTotalPesewas } from "@/lib/products";
 import { getCatalog } from "@/lib/server/catalog";
+import { overLimit } from "@/lib/server/rate-limit";
 import { depositFor, peopleFromAnswer } from "@/lib/deposits";
 
 /** Domain for placeholder emails when a client books with phone only. */
@@ -50,6 +51,9 @@ function clean(value: unknown, max = 200): string {
 }
 
 function siteOrigin(request: Request): string {
+  // The configured address wins: request headers can be forged.
+  const configured = (process.env.SITE_URL ?? "").trim().replace(/\/$/, "");
+  if (configured) return configured;
   const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
   if (HOST_PATTERN.test(host)) {
     const forwarded = request.headers.get("x-forwarded-proto");
@@ -60,6 +64,14 @@ function siteOrigin(request: Request): string {
 }
 
 export async function POST(request: Request) {
+  // Limit checkouts per visitor network so the calendar cannot be flooded.
+  const limitDb = getDb();
+  if (limitDb) {
+    const visitor = (await ipHash(request)) ?? "unknown";
+    if (await overLimit(limitDb, `checkout:${visitor}`, 12, 3_600_000)) {
+      return NextResponse.json({ error: "Too many attempts. Please wait a little and try again, or chat with us on WhatsApp." }, { status: 429 });
+    }
+  }
   let body: unknown;
   try {
     body = await request.json();

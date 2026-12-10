@@ -128,6 +128,24 @@ on the site straight away; "Restore original" brings back the photo shipped
 with the site. Uploaded photos are served at `/media/…` and resized per screen
 by Cloudflare Images.
 
+## Security
+
+- **Two-step sign-in:** after the password, staff get a 6-digit code by email
+  (10 minutes, 5 tries, a few resends). Staff accounts therefore need a real
+  email address. If email is ever unavailable, sign-in falls back to password
+  only (logged in Activity) so nobody is locked out.
+- Passwords: PBKDF2-SHA256 (100k), min. 10 characters; 8 wrong passwords lock
+  an email for 15 minutes; 30 attempts per network per 15 minutes.
+- Sessions: random tokens (only hashes stored), HttpOnly + Secure cookies
+  scoped to `/admin`, 7 days; password changes and deactivation end sessions.
+- Payments: amounts are always computed on the server; Paystack results are
+  verified with Paystack and webhooks must carry Paystack's signature.
+- Abuse limits: 12 checkouts per network per hour, waiting-list and
+  consultation-form limits; unpaid website bookings are cancelled after 2 hours.
+- Headers: CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy,
+  Permissions-Policy; `/admin` and private guide links are noindex/no-store.
+- Secrets live only in Cloudflare (`wrangler secret put`), never in the code.
+
 ## Roles
 
 - **Owner**: everything, including money totals and the Team page.

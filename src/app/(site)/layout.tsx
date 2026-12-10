@@ -28,7 +28,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   };
   return (
     <SiteSettingsProvider settings={settings}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <AnnouncementBar announcement={settings.announcement} />
       <Header />
       <main id="main">{children}</main>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/admin/actions";
 export { inputClass, labelClass } from "./styles";
@@ -52,6 +52,9 @@ export function ActionForm({
   className?: string;
 }) {
   const [state, formAction] = useActionState(action, {});
+  useEffect(() => {
+    if (state.next) window.location.assign(state.next);
+  }, [state.next]);
   return (
     <form action={formAction} className={className}>
       {children}

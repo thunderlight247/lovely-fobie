@@ -14,7 +14,16 @@ import { createGuideGrant, revokeGuideGrant } from "@/lib/server/guides";
 import { whatsappLink } from "@/lib/admin-format";
 import { BOOKING_STATUS_LABELS, isBookingStatus } from "@/lib/admin-labels";
 import { getDb, nowIso } from "@/lib/server/db";
-import { MIN_PASSWORD_LENGTH, requireStaff, setPassword, signIn, signOut, type Role } from "@/lib/server/auth";
+import {
+  MIN_PASSWORD_LENGTH,
+  requireStaff,
+  resendLoginCode,
+  setPassword,
+  signIn,
+  signOut,
+  verifyLoginCode,
+  type Role,
+} from "@/lib/server/auth";
 import { hashPassword, temporaryPassword, verifyPassword } from "@/lib/server/crypto";
 import { cleanDate, cleanText, createBooking, getBooking, updateBooking } from "@/lib/server/records";
 import { notifyBooking } from "@/lib/server/notify";
@@ -26,6 +35,8 @@ export interface FormState {
   message?: string;
   /** Shown once, e.g. a new staff member's temporary password */
   secret?: string;
+  /** Full page load to this address (used after sign-in steps, so new cookies apply) */
+  next?: string;
 }
 
 function requireDb(): D1Database {
@@ -45,7 +56,27 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
   if (!db) return { error: "The dashboard is not connected yet." };
   const result = await signIn(db, str(form, "email", 254), String(form.get("password") ?? ""));
   if (!result.ok) return { error: result.error };
-  redirect(result.staff.mustChangePassword ? "/admin/welcome" : "/admin");
+  if (result.needsCode) return { next: "/admin/login/verify" };
+  await logActivity(db, result.staff.id, "team", `${result.staff.name} signed in (password only: email codes not available)`);
+  return { next: result.staff.mustChangePassword ? "/admin/welcome" : "/admin" };
+}
+
+export async function verifyCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const db = getDb();
+  if (!db) return { error: "The dashboard is not connected yet." };
+  const result = await verifyLoginCode(db, str(form, "code", 12));
+  if (!result.ok) {
+    if (result.expired) return { next: "/admin/login?expired=1" };
+    return { error: result.error };
+  }
+  await logActivity(db, result.staff.id, "team", `${result.staff.name} signed in (email code)`);
+  return { next: result.staff.mustChangePassword ? "/admin/welcome" : "/admin" };
+}
+
+export async function resendCodeAction(): Promise<FormState> {
+  const db = getDb();
+  if (!db) return { error: "The dashboard is not connected yet." };
+  return (await resendLoginCode(db)) ? { message: "A new code is on its way." } : { error: "Could not send a new code right now. Please wait a few minutes, or sign in again." };
 }
 
 export async function signOutAction() {
@@ -699,7 +730,7 @@ export async function sendGuidesAction(_prev: GuideLinkState, form: FormData): P
 
   const token = await createGuideGrant(db, { clientName, phone, bookingId, staffId: staff.id });
   await logActivity(db, staff.id, "guide", `Sent the hair care guides to ${clientName}`, bookingId ? `/admin/bookings/${bookingId}` : "/admin/guides");
-  const link = `${await siteOrigin()}/guides/access/${token}`;
+  const link = `${process.env.SITE_URL?.trim().replace(/\/$/, "") || (await siteOrigin())}/guides/access/${token}`;
   const first = clientName.split(" ")[0];
   const message = `Hello ${first}, thank you for your consultation with Lovely Fobie Glam & Health Consult! Here are your 3 hair care guides (Healthy Hair Routine, 30-Day Healthy Hair Challenge and the Haircare Journal). This link is just for you: ${link}`;
   revalidatePath("/admin", "layout");

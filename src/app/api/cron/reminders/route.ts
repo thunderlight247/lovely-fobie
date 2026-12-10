@@ -47,5 +47,16 @@ export async function POST(request: Request) {
       sent++;
     }
   }
-  return NextResponse.json({ checked: results.length, attempted: sent });
+  // Website bookings whose payment never went through free their slot after 2 hours.
+  const cutoff = new Date(now - 2 * HOUR).toISOString();
+  const expired = await db
+    .prepare(
+      `UPDATE bookings SET status = 'cancelled', updated_at = ?,
+         staff_notes = TRIM(COALESCE(staff_notes, '') || ' Payment not completed (cancelled automatically).')
+       WHERE status = 'new' AND source = 'deposit' AND created_at < ?
+         AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_id = bookings.id AND p.status = 'paid')`,
+    )
+    .bind(new Date().toISOString(), cutoff)
+    .run();
+  return NextResponse.json({ checked: results.length, attempted: sent, unpaidCancelled: expired.meta.changes ?? 0 });
 }
