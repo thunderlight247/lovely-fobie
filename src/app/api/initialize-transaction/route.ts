@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { findProduct, productTotalPesewas } from "@/lib/products";
 import { getCatalog } from "@/lib/server/catalog";
+import { depositFor, peopleFromAnswer } from "@/lib/deposits";
+
+/** Domain for placeholder emails when a client books with phone only. */
+const PLACEHOLDER_EMAIL_DOMAIN = "clients.lovelyfobieghc.com";
 import { PaystackConfigError, initializeTransaction, isTestKey, getSecretKey, newReference } from "@/lib/paystack";
 import { getDb } from "@/lib/server/db";
 import { cleanDate, cleanText, createBooking, ipHash, recordPendingPayment } from "@/lib/server/records";
@@ -27,6 +31,10 @@ const DETAIL_FIELDS = [
   ["clientStatus", "Visit type"],
   ["referralSource", "Heard about us"],
   ["referredBy", "Referred by"],
+  ["referrerName", "Referred by (name)"],
+  ["referrerPhone", "Referred by (phone)"],
+  ["tier", "Products"],
+  ["party", "People"],
   ["orderNotes", "Order notes"],
 ] as const;
 
@@ -62,9 +70,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Request body must be a JSON object." }, { status: 400 });
   }
 
-  const email = clean(body.email, 254).toLowerCase();
+  // Paystack needs an email. Deposit bookings may leave it out (many clients use
+  // phone only): then a placeholder on our own domain is used and no receipt is
+  // emailed; the client gets an SMS confirmation instead.
+  const typedEmail = clean(body.email, 254).toLowerCase();
+  const detailsIn = isRecord(body.details) ? body.details : {};
+  let email = typedEmail;
   if (!EMAIL_PATTERN.test(email)) {
-    return NextResponse.json({ error: "A valid email address is required for your receipt." }, { status: 400 });
+    const digits = clean(detailsIn.phone, 40).replace(/\D/g, "");
+    if (body.kind === "product" || digits.length < 9) {
+      return NextResponse.json({ error: "A valid email address is required for your receipt." }, { status: 400 });
+    }
+    email = `client-${digits}@${PLACEHOLDER_EMAIL_DOMAIN}`;
   }
 
   let amount: number;
@@ -110,7 +127,11 @@ export async function POST(request: Request) {
     if (!treatment) {
       return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
     }
-    amount = treatment.depositAmount * 100;
+    amount =
+      depositFor(treatment, {
+        tier: clean(detailsIn.tier, 40),
+        people: treatment.slug === "bridal-party" ? peopleFromAnswer(clean(detailsIn.party, 20)) : 1,
+      }) * 100;
     label = [{ display_name: "Service", variable_name: "service", value: treatment.name }];
     kindMeta = { kind: "deposit", service_slug: treatment.slug };
     returnPath = "/book?status=deposit_return";
@@ -132,7 +153,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof PaystackConfigError) {
       console.error(`Paystack is not configured: ${error.message}`);
-      return NextResponse.json({ error: "Online payments are not available right now. Please book or order on WhatsApp." }, { status: 503 });
+      return NextResponse.json({ error: "Online payments are not available right now. Please try again shortly, or chat with us on WhatsApp." }, { status: 503 });
     }
     throw error;
   }
@@ -149,7 +170,7 @@ export async function POST(request: Request) {
     if (ok && result.data?.authorization_url) {
       await saveForDashboard(request, {
         reference: result.data.reference,
-        email,
+        email: EMAIL_PATTERN.test(typedEmail) ? typedEmail : "",
         amount,
         testMode,
         details,
@@ -205,7 +226,7 @@ async function saveForDashboard(
       ].filter(Boolean);
 
       bookingId = await createBooking(db, {
-        clientName: customerName || p.email,
+        clientName: customerName || p.email || phone,
         phone,
         email: p.email,
         serviceSlug: p.slug,
@@ -217,6 +238,8 @@ async function saveForDashboard(
         clientNotes: noteParts.join(" · ").slice(0, 1000),
         source: "deposit",
         ipHash: await ipHash(request),
+        referrerPhone: cleanText(p.details.referrerPhone, 40),
+        referrerName: cleanText(p.details.referrerName, 120),
       });
     }
     await recordPendingPayment(db, {

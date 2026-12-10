@@ -34,19 +34,11 @@ export function NewServiceForm({ categories, defaultCategory }: { categories: { 
         </label>
         <input id="shortNote" name="shortNote" required maxLength={160} placeholder="e.g. Sleek, bouncy straightening without relaxer." className={inputClass} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="priceGuide" className={labelClass}>
-            Price shown
-          </label>
-          <input id="priceGuide" name="priceGuide" required maxLength={120} placeholder="e.g. From GHS 200" className={inputClass} />
-        </div>
-        <div>
-          <label htmlFor="deposit" className={labelClass}>
-            Online deposit (GHS)
-          </label>
-          <input id="deposit" name="deposit" type="number" min={1} max={5000} step={1} required defaultValue={50} className={inputClass} />
-        </div>
+      <div>
+        <label htmlFor="priceGuide" className={labelClass}>
+          Price shown <span className="font-normal text-ink/60">(clients pay 50% of the first amount when booking)</span>
+        </label>
+        <input id="priceGuide" name="priceGuide" required maxLength={120} placeholder="e.g. From GHS 200" className={inputClass} />
       </div>
       <SubmitButton>Add Service</SubmitButton>
     </ActionForm>

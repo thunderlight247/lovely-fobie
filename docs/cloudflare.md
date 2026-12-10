@@ -69,6 +69,40 @@ Put `PAYSTACK_SECRET_KEY=sk_test_…` in `.env.local` for `npm run dev`, and in
 Add a new numbered file to `migrations/`, then run `npm run db:migrate:local`
 and, when deploying, `npm run db:migrate:remote`.
 
+## Booking, payments and messages
+
+- Booking is website-only (`/book`). Every booking is secured with 50% of the
+  service price (the first "GHS …" amount in its price text, or the "Price for
+  deposit" number in the Studio Desk). The online consultation is paid in full.
+  WhatsApp is for support only.
+- When Paystack confirms a payment (webhook or the client returning), the
+  booking is confirmed automatically, the client gets a confirmation, and a paid
+  online consultation unlocks the client's private page: the consultation form
+  (answers show on the booking) and the three guides.
+- Reminders: a cron trigger runs every 15 minutes (`custom-worker.ts` →
+  `/api/cron/reminders`) and sends a reminder an hour before. Marking a visit
+  completed sends a thank-you (book again + review link). Cancelled and no-show
+  bookings text up to 5 people on the waiting list.
+- Messages go by SMS (Arkesel) and email (Resend). Set them up once:
+  ```bash
+  npx wrangler secret put ARKESEL_API_KEY     # from arkesel.com → API keys
+  npx wrangler secret put RESEND_API_KEY      # from resend.com → API keys
+  npx wrangler secret put CRON_SECRET         # any long random text
+  ```
+  and set `EMAIL_FROM` (e.g. `Lovely Fobie <bookings@lovelyfobieghc.com>`) and
+  `ARKESEL_SENDER_ID` (≤ 11 characters, approved by Arkesel) in `wrangler.jsonc`.
+  Until then each message shows as "Not sent" on the booking.
+
+## Custom domain (lovelyfobieghc.com)
+
+1. Cloudflare dashboard → Add a domain → `lovelyfobieghc.com` (Free plan).
+2. Namecheap → Domain List → Manage → Nameservers → Custom DNS → paste the two
+   Cloudflare nameservers. Wait until Cloudflare shows the domain as Active.
+3. Add to `wrangler.jsonc`, then `npm run deploy`:
+   `"routes": [{ "pattern": "lovelyfobieghc.com", "custom_domain": true }, { "pattern": "www.lovelyfobieghc.com", "custom_domain": true }]`
+4. Set `SITE_URL` to `https://lovelyfobieghc.com`, and the Paystack webhook to
+   `https://lovelyfobieghc.com/api/paystack/webhook`.
+
 ## Prices & stock (Studio Desk → Prices)
 
 - **Products**: online price (empty = WhatsApp orders only), in/out of stock, description.

@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { getCatalog } from "@/lib/server/catalog";
+import { hexEqual, sha256Hex } from "@/lib/server/crypto";
+import { getDb, todayInGhana } from "@/lib/server/db";
+import { appointmentStart, notifyBooking } from "@/lib/server/notify";
+import type { BookingRow } from "@/lib/server/records";
+
+/**
+ * Appointment reminders, run every 15 minutes by the Cloudflare cron trigger
+ * (custom-worker.ts). Sends the reminder about an hour before the appointment,
+ * once (see notifyBooking). Clients get three messages in all: confirmation,
+ * this reminder, and a thank-you when the visit is marked completed.
+ * Protected by CRON_SECRET so it cannot be triggered from outside.
+ */
+
+const HOUR = 3_600_000;
+
+
+export async function POST(request: Request) {
+  const secret = (process.env.CRON_SECRET ?? "").trim();
+  const given = request.headers.get("x-cron-secret") ?? "";
+  if (!secret || !hexEqual(await sha256Hex(given), await sha256Hex(secret))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const db = getDb();
+  if (!db) return NextResponse.json({ error: "No database" }, { status: 503 });
+
+  const today = todayInGhana();
+  const until = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const { results } = await db
+    .prepare("SELECT * FROM bookings WHERE status = 'confirmed' AND phone != '' AND preferred_date BETWEEN ? AND ?")
+    .bind(today, until)
+    .all<BookingRow>();
+
+  const { settings } = await getCatalog();
+  const now = Date.now();
+  let sent = 0;
+  for (const b of results) {
+    const exact = appointmentStart(b.preferred_date, b.preferred_time);
+    if (!exact) continue; // e.g. bridal "Morning": no clock time to remind against
+    const start = exact;
+    const bookedAt = new Date(b.created_at).getTime();
+    const msToStart = start.getTime() - now;
+
+    if (exact && msToStart <= 75 * 60_000 && msToStart > 0 && start.getTime() - bookedAt > 2 * HOUR) {
+      await notifyBooking(db, b, "reminder_hour", settings.contact);
+      sent++;
+    }
+  }
+  return NextResponse.json({ checked: results.length, attempted: sent });
+}

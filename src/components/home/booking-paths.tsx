@@ -1,22 +1,21 @@
 import Image from "@/components/ui/image";
 import Link from "next/link";
-import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
 import { Reveal } from "@/components/ui/reveal";
-import { getCatalog, siteImage } from "@/lib/server/catalog";
+import { siteImage } from "@/lib/server/catalog";
 
 const PATHS = [
   {
-    title: "Book On WhatsApp",
-    body: "Fill in a short form and we open a pre-written WhatsApp message to our front desk with your service, date, time and hair details. Send inspiration photos in the same chat.",
+    title: "Book Online In Minutes",
+    body: "Choose your service, answer a few quick questions, pick your day and time, and pay 50% by Mobile Money or card to secure your appointment. You get a confirmation and reminders by SMS.",
     slot: "home-booking-whatsapp",
-    href: "whatsapp",
-    external: true,
+    href: "/book",
+    external: false,
   },
   {
-    title: "Secure With A Deposit",
-    body: "Prefer a guaranteed slot? Pay a small deposit by card or Mobile Money through Paystack, then send your confirmed booking and payment reference to the front desk.",
+    title: "Online Hair Consultation",
+    body: "Can't come in yet? Book a one-to-one consultation by WhatsApp video, Google Meet or phone. Payment unlocks your consultation form and our three hair care guides straight away.",
     slot: "home-booking-deposit",
-    href: "/book",
+    href: "/online-consultation",
     external: false,
   },
 ] as const;
@@ -24,8 +23,7 @@ const PATHS = [
 /** Two tall slate cards on mist (reference "challenges / workshops" block). */
 export async function BookingPaths() {
   const photos = await Promise.all(PATHS.map((p) => siteImage(p.slot)));
-  const { contact } = (await getCatalog()).settings;
-  const hrefFor = (href: string) => (href === "whatsapp" ? whatsappHref(contact, DEFAULT_BOOKING_TEXT) : href);
+  const hrefFor = (href: string) => href;
   return (
     <section className="bg-mist px-6 pb-16 pt-6 lg:px-10">
       <div className="mx-auto grid max-w-[1200px] gap-4 md:grid-cols-2">

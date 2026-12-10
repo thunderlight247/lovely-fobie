@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
     return [
       // Bridal moved from Makeup into its own category.
       { source: "/services/makeup/bridal-package", destination: "/services/bridal", permanent: true },
+      // "Hair Guides" became the Online Consultation (the guides come with it).
+      { source: "/guides", destination: "/online-consultation", permanent: true },
     ];
   },
 };

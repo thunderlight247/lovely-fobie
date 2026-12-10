@@ -8,6 +8,7 @@ import { Wave, WordTexture } from "@/components/ui/decor";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
 import { BridalDetails } from "@/components/services/bridal-details";
+import { whatsappHref } from "@/lib/site-settings";
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CategoryPage({ params }: PageProps) {
   const category = (await params).category;
-  const { pillars } = await getCatalog();
+  const { pillars, settings } = await getCatalog();
   const pillar = pillars.find((p) => p.id === category);
   if (!pillar) notFound();
 
@@ -49,9 +50,11 @@ export default async function CategoryPage({ params }: PageProps) {
             <h1 className="section-title mt-5">{pillar.title}</h1>
             <p className="mt-2 text-lg font-bold text-white/90">{pillar.subtitle}</p>
             <p className="mx-auto mt-4 max-w-lg leading-relaxed text-white/85">{pillar.blurb}</p>
-            <Link href={`/book/${pillar.id}`} className="btn-primary mt-8 w-full max-w-[300px]">
-              Book A {pillar.id === "skin" ? "Consultation" : "Session"}
-            </Link>
+            {pillar.treatments.length > 0 && (
+              <Link href={`/book/${pillar.id}`} className="btn-primary mt-8 w-full max-w-[300px]">
+                {pillar.id === "training" ? "Register For A Course" : `Book A ${pillar.id === "skin" ? "Consultation" : "Session"}`}
+              </Link>
+            )}
           </Reveal>
           <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] bg-white p-3 shadow-2xl">
             <div className="relative h-full w-full overflow-hidden">
@@ -65,6 +68,23 @@ export default async function CategoryPage({ params }: PageProps) {
       <section className="bg-white px-5 pb-20 pt-6 lg:px-10">
         <div className="mx-auto max-w-[1300px]">
           <p className="text-center text-sm font-semibold text-forest">{pillar.priceNote}</p>
+          {pillar.treatments.length === 0 && (
+            <div className="mx-auto mt-8 max-w-xl rounded-[6px] bg-mist p-8 text-center">
+              <h2 className="text-[26px] leading-tight">Courses Coming Soon</h2>
+              <p className="mt-3 text-[16px] leading-relaxed text-ink/80">
+                We are preparing our {pillar.title.toLowerCase()} courses. Message us to be the first to know when registration
+                opens.
+              </p>
+              <a
+                href={whatsappHref(settings.contact, `Hello Lovely Fobie, I am interested in your ${pillar.title.toLowerCase()} courses.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary mt-6 w-full max-w-[300px] py-3"
+              >
+                Ask About Courses
+              </a>
+            </div>
+          )}
           <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {pillar.treatments.map((t, i) => (
               <li key={t.slug}>

@@ -8,15 +8,20 @@ import { formatDateTime, formatDay } from "@/lib/admin-format";
 import { requireStaff } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
 import { STUDIO_METHOD_LABELS, bookingsForClient, studioPaymentsForClient } from "@/lib/server/studio-records";
+import { REWARD_NAME, STARS_FOR_REWARD, referralSummary } from "@/lib/server/referrals";
+import { redeemReferralRewardAction } from "@/app/admin/actions";
+import { SubmitButton } from "@/components/admin/forms";
 
 export default async function ClientPage({ params }: { params: Promise<{ key: string }> }) {
   const staff = await requireStaff();
   const db = getDb()!;
   const { key } = await params;
   const bookings = await bookingsForClient(db, key);
-  if (!bookings.length) notFound();
+  const stars = await referralSummary(db, key);
+  // Referrers who have not booked themselves still get a record (their stars).
+  if (!bookings.length && stars.stars === 0) notFound();
   const studio = await studioPaymentsForClient(db, key);
-  const latest = bookings[0];
+  const latest = bookings[0] ?? { client_name: stars.referrerName || "Referrer", phone: stars.referrerPhone ?? "", email: null };
   const completed = bookings.filter((b) => b.status === "completed").length;
   const noShows = bookings.filter((b) => b.status === "no_show").length;
   const paidOnline = bookings.reduce((sum, b) => sum + (b.deposit_paid ?? 0), 0);
@@ -65,6 +70,29 @@ export default async function ClientPage({ params }: { params: Promise<{ key: st
           </ul>
         </Panel>
         <div className="space-y-5">
+          <Panel title={`Referral stars · ★ ${stars.available}`}>
+            <p className="text-[14px] text-ink/75">
+              One star for each friend who names {latest.client_name.split(" ")[0]} when booking and completes a visit. {STARS_FOR_REWARD} stars = {REWARD_NAME}.
+            </p>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-tint" aria-hidden>
+              <div className="h-full rounded-full bg-gold" style={{ width: `${Math.min(100, ((stars.available % STARS_FOR_REWARD || (stars.rewardsDue ? STARS_FOR_REWARD : 0)) / STARS_FOR_REWARD) * 100)}%` }} />
+            </div>
+            {stars.rewardsDue > 0 && (
+              <form action={redeemReferralRewardAction} className="mt-3">
+                <input type="hidden" name="key" value={key} />
+                <input type="hidden" name="name" value={latest.client_name} />
+                <SubmitButton>Mark {REWARD_NAME.toLowerCase()} given</SubmitButton>
+              </form>
+            )}
+            {stars.friends.length > 0 && (
+              <ul className="mt-3 space-y-1 text-[13px] text-ink/75">
+                {stars.friends.map((f, i) => (
+                  <li key={i}>★ {f.name}{f.date && ` · ${formatDay(f.date)}`}</li>
+                ))}
+              </ul>
+            )}
+            {stars.used > 0 && <p className="mt-2 text-[12px] text-ink/60">{stars.used} stars already used for free treatments.</p>}
+          </Panel>
           <Panel title="Studio notes">
             {notes.length ? (
               <ul className="space-y-3 text-[14px]">

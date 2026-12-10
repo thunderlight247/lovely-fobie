@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { PILLARS } from "@/lib/site";
+import { depositFor } from "@/lib/deposits";
 import { PRODUCTS } from "@/lib/products";
 import { findPriceSection } from "@/lib/price-sections";
 import { findPhotoSlot, getCatalog } from "@/lib/server/catalog";
@@ -15,7 +16,10 @@ import { BOOKING_STATUS_LABELS, isBookingStatus } from "@/lib/admin-labels";
 import { getDb, nowIso } from "@/lib/server/db";
 import { MIN_PASSWORD_LENGTH, requireStaff, setPassword, signIn, signOut, type Role } from "@/lib/server/auth";
 import { hashPassword, temporaryPassword, verifyPassword } from "@/lib/server/crypto";
-import { cleanDate, cleanText, createBooking, updateBooking } from "@/lib/server/records";
+import { cleanDate, cleanText, createBooking, getBooking, updateBooking } from "@/lib/server/records";
+import { notifyBooking } from "@/lib/server/notify";
+import { notifyWaitlistOfSlot } from "@/lib/server/waitlist";
+import { REWARD_NAME, STARS_FOR_REWARD, referralSummary } from "@/lib/server/referrals";
 
 export interface FormState {
   error?: string;
@@ -97,7 +101,9 @@ export async function updateBookingAction(_prev: FormState, form: FormData): Pro
   }
   if (form.has("preferredTime")) fields.preferredTime = str(form, "preferredTime", 20);
 
+  const before = await getBooking(db, id);
   await updateBooking(db, id, staff.id, fields);
+  if (fields.status && fields.status !== before?.status) await afterStatusChange(db, id, fields.status);
   const changed = [fields.status && `status → ${fields.status}`, fields.preferredDate !== undefined && "date/time", fields.staffNotes !== undefined && "notes"].filter(Boolean).join(", ");
   await logActivity(db, staff.id, "booking", `Booking #${id} updated (${changed})`, `/admin/bookings/${id}`);
   revalidatePath("/admin", "layout");
@@ -114,7 +120,85 @@ export async function setBookingStatusAction(form: FormData) {
   await updateBooking(db, id, staff.id, { status });
   const who = await db.prepare("SELECT client_name, service_name FROM bookings WHERE id = ?").bind(id).first<{ client_name: string; service_name: string }>();
   await logActivity(db, staff.id, "booking", `${who?.client_name ?? `Booking #${id}`} (${who?.service_name ?? ""}) marked ${BOOKING_STATUS_LABELS[status].toLowerCase()}`, `/admin/bookings/${id}`);
+  await afterStatusChange(db, id, status);
   revalidatePath("/admin", "layout");
+}
+
+/**
+ * Completed → thank-you message (with review and book-again links).
+ * Cancelled / no-show → the freed slot goes to the waiting list.
+ */
+async function afterStatusChange(db: D1Database, id: number, status: string) {
+  const booking = await getBooking(db, id);
+  if (!booking) return;
+  const { settings, allTreatments } = await getCatalog();
+  if (status === "completed" && booking.phone) {
+    await notifyBooking(db, booking, "thank_you", settings.contact).catch((e) => console.error("Thank-you message failed.", e));
+  }
+  if (status === "cancelled" || status === "no_show") {
+    const categoryOf = (slug: string | null) => allTreatments.find((t) => t.slug === slug)?.category ?? null;
+    const told = await notifyWaitlistOfSlot(
+      db,
+      {
+        serviceSlug: booking.service_slug,
+        serviceName: booking.service_name,
+        category: categoryOf(booking.service_slug),
+        date: booking.preferred_date,
+        time: booking.preferred_time,
+      },
+      categoryOf,
+    ).catch(() => 0);
+    if (told) await logActivity(db, null, "booking", `${told} waiting-list client${told === 1 ? "" : "s"} told about the free ${booking.service_name} slot`, "/admin/waitlist");
+  }
+}
+
+/** Moves a booking to a new date/time; keeps the old slot on record and re-arms the 1-hour reminder. */
+export async function postponeBookingAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  const booking = await getBooking(db, id);
+  if (!booking) return { error: "Unknown booking." };
+  const date = cleanDate(str(form, "date", 10));
+  const time = str(form, "time", 40);
+  if (!date) return { error: "Please choose the new date." };
+  if (date === booking.preferred_date && time === (booking.preferred_time ?? "")) return { error: "That is the same date and time." };
+  const was = [booking.preferred_date, booking.preferred_time].filter(Boolean).join(" ");
+  await db.batch([
+    db
+      .prepare("UPDATE bookings SET preferred_date = ?, preferred_time = ?, postponed_from = ?, status = 'confirmed', updated_at = ?, updated_by = ? WHERE id = ?")
+      .bind(date, time || null, was || null, nowIso(), staff.id, id),
+    db.prepare("DELETE FROM notifications WHERE booking_id = ? AND kind = 'reminder_hour'").bind(id),
+  ]);
+  await logActivity(db, staff.id, "booking", `${booking.client_name}'s ${booking.service_name} postponed from ${was || "no date"} to ${date} ${time}`, `/admin/bookings/${id}`);
+  revalidatePath("/admin", "layout");
+  return { message: "Booking postponed. Let the client know the new date and time." };
+}
+
+export async function redeemReferralRewardAction(form: FormData) {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const key = str(form, "key", 9);
+  const name = str(form, "name", 120);
+  const summary = await referralSummary(db, key);
+  if (summary.rewardsDue < 1) return;
+  await db
+    .prepare("INSERT INTO referral_rewards (client_key, client_name, stars_used, note, redeemed_at, redeemed_by) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(key, name, STARS_FOR_REWARD, REWARD_NAME, nowIso(), staff.id)
+    .run();
+  await logActivity(db, staff.id, "booking", `${name} used ${STARS_FOR_REWARD} referral stars: ${REWARD_NAME}`, `/admin/clients/${key}`);
+  revalidatePath("/admin", "layout");
+}
+
+export async function setWaitlistStatusAction(form: FormData) {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  const status = form.get("status");
+  if (!Number.isInteger(id) || !["waiting", "booked", "removed"].includes(String(status))) return;
+  await db.prepare("UPDATE waitlist SET status = ? WHERE id = ?").bind(String(status), id).run();
+  await logActivity(db, staff.id, "booking", `Waiting-list entry #${id} marked ${status}`, "/admin/waitlist");
+  revalidatePath("/admin/waitlist");
 }
 
 export async function createBookingAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -421,12 +505,14 @@ export async function saveServiceAction(_prev: FormState, form: FormData): Promi
   if (!treatment) return { error: "Unknown service." };
   const priceGuide = str(form, "priceGuide", 120);
   if (priceGuide.length < 2) return { error: "Please enter the price text clients will see." };
-  const deposit = Number(str(form, "deposit", 6));
-  if (!Number.isInteger(deposit) || deposit < 1 || deposit > 5000) return { error: "The deposit must be a whole number of cedis between 1 and 5000." };
+  const base = parseGhsToPesewas(str(form, "basePrice", 20));
+  if (Number.isNaN(base)) return { error: "Enter the price for the deposit as a number, e.g. 150 (or leave it empty)." };
+  const basePrice = base === null ? null : base / 100;
+  const deposit = depositFor({ slug, priceGuide, basePrice: basePrice ?? undefined, depositAmount: treatment.depositAmount });
 
   await ensureServiceRow(db, slug, staff.id);
-  const sets = ["price_guide = ?", "deposit_ghs = ?"];
-  const args: unknown[] = [priceGuide, deposit];
+  const sets = ["price_guide = ?", "base_price_ghs = ?"];
+  const args: unknown[] = [priceGuide, basePrice];
   if (form.get("full") === "1") {
     const name = str(form, "name", 80);
     const shortNote = str(form, "shortNote", 160);
@@ -453,11 +539,11 @@ export async function saveServiceAction(_prev: FormState, form: FormData): Promi
     db,
     staff.id,
     "service",
-    `${treatment.name}: price “${priceGuide}”, deposit GHS ${deposit}${form.get("full") === "1" ? " (details updated)" : ""}`,
+    `${treatment.name}: price “${priceGuide}”, booking payment GHS ${deposit}${form.get("full") === "1" ? " (details updated)" : ""}`,
     `/admin/catalog/services/${slug}`,
   );
   refreshCatalog();
-  return { message: `Saved. Online deposit is GHS ${deposit}.` };
+  return { message: `Saved. Clients pay GHS ${deposit} when booking online.` };
 }
 
 export async function createServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -468,11 +554,11 @@ export async function createServiceAction(_prev: FormState, form: FormData): Pro
   const name = str(form, "name", 80);
   const shortNote = str(form, "shortNote", 160);
   const priceGuide = str(form, "priceGuide", 120);
-  const deposit = Number(str(form, "deposit", 6));
+  const deposit = 50;
   if (name.length < 2) return { error: "Please enter the service name." };
   if (shortNote.length < 5) return { error: "Please add a one-line summary." };
   if (priceGuide.length < 2) return { error: "Please enter the price clients will see, e.g. GHS 150." };
-  if (!Number.isInteger(deposit) || deposit < 1 || deposit > 5000) return { error: "The deposit must be a whole number of cedis between 1 and 5000." };
+  if (!/ghs\s*\d/i.test(priceGuide)) return { error: "Include the price in cedis, e.g. “GHS 150” or “From GHS 200”, so the 50% deposit can be worked out." };
 
   const { allTreatments } = await getCatalog();
   const slug = uniqueSlug(slugify(name), [...allTreatments.map((t) => t.slug), "new"]);

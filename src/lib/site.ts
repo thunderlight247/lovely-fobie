@@ -31,7 +31,7 @@ export const HAIR_LENGTHS = ["Short", "Medium", "Long"] as const;
 
 export const SALON_POLICIES = [
   "Please come on time for your scheduled appointment",
-  "You can make a deposit before the service to secure your booking",
+  "Book on our website: a 50% deposit secures your appointment",
   "Please unbraid and partially detangle your hair with leave-in conditioner before coming",
   "Detangling beyond 30 minutes attracts GHS 10 for every extra 30 minutes",
   "Late arrivals beyond 30 minutes may be rescheduled",
@@ -53,7 +53,7 @@ export const HOURS: readonly HoursRow[] = [
   { day: "Sunday", hours: "Closed", closed: true },
 ];
 
-export type PillarId = "hair" | "makeup" | "bridal" | "skin";
+export type PillarId = "hair" | "makeup" | "bridal" | "skin" | "training";
 
 export interface Treatment {
   slug: string;
@@ -69,7 +69,10 @@ export interface Treatment {
   image: string;
   video?: string;
   priceGuide: string;
-  depositAmount: number; // in GHS
+  /** Online payment when booking, in GHS (computed: 50% of the price; see src/lib/deposits.ts) */
+  depositAmount: number;
+  /** Price set in the Studio Desk for the deposit calculation (GHS) */
+  basePrice?: number;
   /** Hidden from the website (dashboard only) */
   hidden?: boolean;
   /** Added from the Studio Desk rather than shipped in this file */
@@ -762,6 +765,19 @@ export const PILLARS: readonly Pillar[] = [
     priceNote: "Consultation credited toward curated retail purchase",
     treatments: TREATMENTS.filter((t) => t.category === "skin"),
   },
+  {
+    id: "training",
+    title: "Training",
+    subtitle: "Learn Hair Care & Makeup Artistry",
+    blurb:
+      "Hands-on courses for people who want to learn professional natural hair care or makeup artistry from the Lovely Fobie team.",
+    images: ["/images/lf/eb-trio.jpg", "/images/lf/eb-trio.jpg"],
+    gradient: "from-[#2f5d4a] via-[#1f4a3a] to-[#123126]",
+    accentColor: "#a9bfa9",
+    badge: "Learn With Us",
+    priceNote: "A 50% deposit secures your place on a course",
+    treatments: TREATMENTS.filter((t) => t.category === "training"),
+  },
 ];
 
 export function getTreatmentBySlug(slug: string): Treatment | undefined {
@@ -801,6 +817,7 @@ const MESSAGE_HEADINGS: Record<PillarId, string> = {
   makeup: "✨ MAKEUP APPOINTMENT BOOKING FORM ✨",
   bridal: "✨ BRIDAL MAKEUP BOOKING FORM ✨",
   skin: "✨ SKINCARE CONSULTATION BOOKING FORM ✨",
+  training: "✨ TRAINING REGISTRATION ✨",
 };
 
 export function formatWhatsAppBookingMessage(payload: WhatsAppFormPayload): string {

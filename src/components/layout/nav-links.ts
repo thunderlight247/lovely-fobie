@@ -1,12 +1,12 @@
 export const NAV_LINKS = [
-  { href: "/services", label: "Services" },
   { href: "/services/hair", label: "Hair" },
   { href: "/services/makeup", label: "Makeup" },
   { href: "/services/bridal", label: "Bridal" },
   { href: "/services/skin", label: "Skincare" },
-  { href: "/guides", label: "Hair Guides" },
+  { href: "/services/training", label: "Training" },
+  { href: "/online-consultation", label: "Online Consultation" },
   { href: "/products", label: "Products" },
   { href: "/pricing", label: "Prices" },
-  { href: "/#policy", label: "Policy & Hours" },
+  { href: "/how-to-book", label: "How To Book" },
   { href: "/book", label: "Book" },
 ] as const;

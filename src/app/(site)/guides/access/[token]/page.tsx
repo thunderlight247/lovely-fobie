@@ -6,9 +6,11 @@ import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
 import { getCatalog } from "@/lib/server/catalog";
 import { getDb } from "@/lib/server/db";
 import { findGuideGrant, recordGuideOpen } from "@/lib/server/guides";
+import { ConsultationForm } from "@/components/booking/consultation-form";
+import type { ConsultationAnswers } from "@/lib/consultation-form";
 
 export const metadata: Metadata = {
-  title: "Your Hair Care Guides | Lovely Fobie",
+  title: "Your Online Consultation | Lovely Fobie",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -24,7 +26,7 @@ export default async function GuideAccessPage({ params }: { params: Promise<{ to
   if (!grant) {
     return (
       <>
-        <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Hair Care Guides", href: "/guides" }]} title="Link Not Active">
+        <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Online Consultation", href: "/online-consultation" }]} title="Link Not Active">
           This guide link has expired or was replaced. Message us on WhatsApp and we will send you a new one.
         </PageHeader>
         <div className="px-5 pb-16 text-center">
@@ -39,14 +41,42 @@ export default async function GuideAccessPage({ params }: { params: Promise<{ to
   await recordGuideOpen(db!, grant.id).catch(() => {});
   const { ebooks } = await getCatalog();
   const firstName = grant.client_name.split(" ")[0];
+  const saved = await db!
+    .prepare("SELECT answers FROM consultation_forms WHERE grant_id = ?")
+    .bind(grant.id)
+    .first<{ answers: string }>();
+  const booking = grant.booking_id
+    ? await db!.prepare("SELECT preferred_date, email FROM bookings WHERE id = ?").bind(grant.booking_id).first<{ preferred_date: string | null; email: string | null }>()
+    : null;
+  let initial: ConsultationAnswers = { fullName: grant.client_name, phone: grant.phone ?? "" };
+  if (booking?.preferred_date) initial.visitDate = booking.preferred_date;
+  if (booking?.email) initial.email = booking.email;
+  if (saved) {
+    try {
+      initial = JSON.parse(saved.answers) as ConsultationAnswers;
+    } catch {
+      // keep the prefilled answers
+    }
+  }
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Your Guides" }]} title={`Your Hair Care Guides, ${firstName}`}>
-        Thank you for your consultation. Here are your three Lovely Fobie guides. Keep this link private; it is just for
-        you.
+      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Your Consultation" }]} title={`Welcome, ${firstName}`}>
+        Thank you for booking your online hair consultation. Fill in your consultation form below, then read your three hair
+        care guides. Keep this link private; it is just for you.
       </PageHeader>
-      <section className="px-5 pb-16 lg:px-10">
+      <section className="px-5 pb-12 lg:px-10">
+        <div className="mx-auto max-w-2xl">
+          <h2 className="mb-5 text-[28px] leading-tight sm:text-[32px]">
+            <span className="text-ink/45">Step 1.</span> Your consultation form
+          </h2>
+          <ConsultationForm token={token} initial={initial} submitted={!!saved} />
+        </div>
+      </section>
+      <section className="bg-mist px-5 py-14 lg:px-10">
+        <h2 className="mb-10 text-center text-[28px] leading-tight sm:text-[32px]">
+          <span className="text-ink/45">Step 2.</span> Your hair care guides
+        </h2>
         <ul className="mx-auto grid max-w-[1100px] gap-10 md:grid-cols-3">
           {ebooks.map((book) => (
             <li key={book.slug} className="flex flex-col items-center text-center">

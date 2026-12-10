@@ -16,7 +16,8 @@ export default async function AccountPage() {
         <Panel title="More">
           <ul className="divide-y divide-line">
             {[
-              ["/admin/clients", "Clients", "Everyone who has booked, with their history"],
+              ["/admin/clients", "Clients", "Everyone who has booked, with their history and referral stars"],
+              ["/admin/waitlist", "Waiting list", "Clients waiting for a free slot"],
               ["/admin/guides", "Hair care guides", "Send the 3 guides after a consultation"],
               ...(staff.role === "owner"
                 ? [

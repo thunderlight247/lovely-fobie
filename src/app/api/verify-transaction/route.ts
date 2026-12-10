@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { PaystackConfigError, REFERENCE_PATTERN, verifyTransaction } from "@/lib/paystack";
 import { getDb } from "@/lib/server/db";
 import { applyTransaction, isVerifiedPayment, resolveExpectation } from "@/lib/server/records";
+import { afterBookingPaid } from "@/lib/server/booking-payments";
 
 /**
  * Confirms a payment with Paystack after the customer is redirected back.
@@ -31,9 +32,20 @@ export async function GET(request: Request) {
     const exp = await resolveExpectation(db, tx);
     const verified = isVerifiedPayment(tx, exp);
 
-    // Keep the dashboard in step (the webhook does the same; both are idempotent).
+    // Keep the dashboard in step (the webhook does the same; both are idempotent),
+    // then confirm the booking, send the confirmation, unlock a paid consultation.
+    let accessUrl: string | undefined;
+    let booking: { service: string; date: string | null; time: string | null; name: string } | null = null;
     if (db) {
       await applyTransaction(db, tx, exp).catch((error) => console.error("Could not record payment.", error));
+      if (verified && exp.kind === "deposit") {
+        accessUrl = (await afterBookingPaid(db, tx.reference).catch(() => ({}) as { accessUrl?: string })).accessUrl;
+        const row = await db
+          .prepare("SELECT b.service_name, b.preferred_date, b.preferred_time, b.client_name FROM payments p JOIN bookings b ON b.id = p.booking_id WHERE p.reference = ?")
+          .bind(tx.reference)
+          .first<{ service_name: string; preferred_date: string | null; preferred_time: string | null; client_name: string }>();
+        if (row) booking = { service: row.service_name, date: row.preferred_date, time: row.preferred_time, name: row.client_name };
+      }
     }
 
     return NextResponse.json(
@@ -48,6 +60,8 @@ export async function GET(request: Request) {
         service: exp.kind === "deposit" ? exp.itemName : null,
         product: exp.kind === "product" ? exp.itemName : null,
         quantity: exp.quantity,
+        access_url: accessUrl ?? null,
+        booking,
         test_mode: tx.domain === "test",
       },
       { headers: { "Cache-Control": "no-store" } },

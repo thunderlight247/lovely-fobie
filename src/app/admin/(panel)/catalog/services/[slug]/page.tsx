@@ -8,6 +8,7 @@ import { serviceSlotId } from "@/lib/image-slots";
 import { requireStaff } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
 import { ServiceForm } from "./service-form";
+import { isPayInFull } from "@/lib/deposits";
 
 export default async function ServiceEditPage({
   params,
@@ -57,6 +58,8 @@ export default async function ServiceEditPage({
               duration: t.duration,
               priceGuide: t.priceGuide,
               depositAmount: t.depositAmount,
+              basePrice: t.basePrice,
+              payInFull: isPayInFull(t.slug),
               benefits: t.benefits,
               steps: t.steps,
               suitableFor: t.suitableFor,

@@ -51,14 +51,31 @@ export default async function HomePage() {
       <section className="overflow-hidden bg-white px-6 pb-6 lg:px-10">
         <div className="mx-auto grid max-w-[1300px] items-center gap-8 lg:grid-cols-[1fr_1fr]">
           <Reveal stagger className="text-center">
-            <p className="eyebrow">Meet Lovely Fobie</p>
-            <h2 className="section-title mt-2">Beauty That Starts With Health</h2>
-            <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-[26px]">
-              Lovely Fobie began with one belief: <strong>your hair and skin deserve informed care.</strong>
+            <p className="eyebrow flex flex-wrap justify-center gap-x-2">
+              {["Embrace Inner Strength", "Radiate Confidence", "Prioritise Self-Care"].map((t, i) => (
+                <span key={t} className="whitespace-nowrap">
+                  {i > 0 && "· "}
+                  {t}
+                </span>
+              ))}
             </p>
-            <p className="mx-auto mt-3 max-w-[560px] text-[17px] leading-[26px]">
-              Every skin service is guided by a Doctor of Pharmacy, and every hair and glam session starts by listening
-              to what you need, now in partnership with {BUSINESS.partner}.
+            <h2 className="section-title mt-2">About Us</h2>
+            <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-[27px]">
+              To integrate luxurious beauty treatments with holistic practices that rejuvenate the body, mind and soul. We are
+              dedicated to offering personalized services that help women unwind, refresh, and revitalize, empowering them to
+              continue their daily lives with <strong>confidence, strength, and balance.</strong>
+            </p>
+            <h3 className="mt-7 text-[24px] leading-tight text-forest-deep">Our Services</h3>
+            <ul className="mx-auto mt-3 inline-flex flex-col gap-2 text-left text-[17px]">
+              {["Makeup", "Hair treatment (natural hair)", "Sales of skincare, haircare and makeup products"].map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <span aria-hidden className="mt-[9px] size-2 shrink-0 rounded-full bg-forest" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="mx-auto mt-5 max-w-[560px] text-[15px] leading-[24px] text-ink/75">
+              In partnership with {BUSINESS.partner}.
             </p>
             <Link href="/services" className="btn-primary mt-7 w-full max-w-[300px]">
               See Our Services

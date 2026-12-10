@@ -19,6 +19,11 @@ import { SubmitButton } from "@/components/admin/forms";
 import { STUDIO_METHOD_LABELS, bookingsForClient, clientKey, studioPaymentsForBooking } from "@/lib/server/studio-records";
 import { requireStaff as currentStaffOrLogin } from "@/lib/server/auth";
 import { todayInGhana } from "@/lib/server/db";
+import { NOTIFICATION_LABELS, notificationsForBooking } from "@/lib/server/notify";
+import { CONSULTATION_SECTIONS } from "@/lib/consultation-form";
+import { PostponeForm } from "@/components/admin/postpone-form";
+import { BOOKING_TIMES } from "@/lib/site";
+import { STARS_FOR_REWARD, referralSummary } from "@/lib/server/referrals";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -40,17 +45,26 @@ export default async function BookingPage({
   const db = getDb()!;
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-  const [booking, payments, guideLinks, studioPayments] = await Promise.all([
+  const [booking, payments, guideLinks, studioPayments, notifications, form] = await Promise.all([
     getBooking(db, id),
     paymentsForBooking(db, id),
     listGuideGrants(db, id),
     studioPaymentsForBooking(db, id),
+    notificationsForBooking(db, id),
+    db.prepare("SELECT answers, updated_at FROM consultation_forms WHERE booking_id = ? ORDER BY updated_at DESC LIMIT 1").bind(id).first<{ answers: string; updated_at: string }>(),
   ]);
+  let formAnswers: Record<string, string | string[]> | null = null;
+  try {
+    formAnswers = form ? (JSON.parse(form.answers) as Record<string, string | string[]>) : null;
+  } catch {
+    formAnswers = null;
+  }
   if (!booking) notFound();
   const staff = await currentStaffOrLogin();
   const key = booking.phone ? clientKey(booking.phone) : "";
   const history = key.length === 9 ? (await bookingsForClient(db, key)).filter((b) => b.id !== booking.id) : [];
   const pastVisits = history.filter((b) => b.status === "completed").length;
+  const stars = key.length === 9 ? await referralSummary(db, key) : null;
   const noShows = history.filter((b) => b.status === "no_show").length;
   const paidOnline = payments.filter((p) => p.status === "paid").reduce((sum, p) => sum + (p.paid_pesewas ?? 0), 0);
   const paidStudio = studioPayments.reduce((sum, p) => sum + p.amount_pesewas, 0);
@@ -92,6 +106,13 @@ export default async function BookingPage({
             </div>
           </Panel>
 
+          {(booking.status === "confirmed" || booking.status === "new") && (
+            <Panel title="Postpone">
+              {booking.postponed_from && <p className="mb-3 text-[13px] text-ink/70">Already postponed once (was {booking.postponed_from}).</p>}
+              <PostponeForm id={booking.id} today={todayInGhana()} times={BOOKING_TIMES} />
+            </Panel>
+          )}
+
           <Panel title="Change appointment">
             <BookingEditForm
               id={booking.id}
@@ -122,6 +143,50 @@ export default async function BookingPage({
             </dl>
           </Panel>
 
+          <Panel title="Messages sent to the client">
+            {notifications.length ? (
+              <ul className="divide-y divide-line text-[14px]">
+                {notifications.map((n) => (
+                  <li key={`${n.kind}-${n.channel}`} className="flex items-baseline justify-between gap-3 py-2">
+                    <span>
+                      {NOTIFICATION_LABELS[n.kind]} · {n.channel === "sms" ? "SMS" : "Email"}
+                      {n.detail && <span className="block text-[12px] text-ink/60">{n.detail}</span>}
+                    </span>
+                    <span
+                      className={`shrink-0 text-[12px] font-bold ${n.status === "sent" ? "text-forest" : n.status === "failed" ? "text-red-700" : "text-ink/55"}`}
+                    >
+                      {n.status === "sent" ? `Sent ${formatDateTime(n.created_at)}` : n.status === "failed" ? "Failed" : "Not sent"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>Nothing sent yet. Confirmation when the client pays, a reminder an hour before, and a thank-you when you mark the visit completed.</Empty>
+            )}
+          </Panel>
+
+          {formAnswers && (
+            <Panel title={`Consultation form · ${formatDateTime(form!.updated_at)}`}>
+              <div className="space-y-4 text-[14px]">
+                {CONSULTATION_SECTIONS.map((section) => (
+                  <div key={section.title}>
+                    <h3 className="mb-1 font-sans text-[13px] font-bold uppercase tracking-[0.06em] text-ink/60">{section.title}</h3>
+                    <dl className="divide-y divide-line">
+                      {section.fields
+                        .filter((f) => formAnswers![f.id] !== undefined)
+                        .map((f) => (
+                          <div key={f.id} className="grid gap-1 py-1.5 sm:grid-cols-[45%_1fr] sm:gap-3">
+                            <dt className="text-ink/65">{f.label}</dt>
+                            <dd className="font-semibold">{([] as string[]).concat(formAnswers![f.id]).join(", ")}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          )}
+
           <Panel title="Hair care guides">
             <p className="mb-3 text-[14px] text-ink/75">
               {booking.service_slug === "online-hair-consultation"
@@ -139,6 +204,22 @@ export default async function BookingPage({
               <p className="text-[14px] text-ink/80">
                 {pastVisits} past visit{pastVisits === 1 ? "" : "s"} · {history.length} other booking{history.length === 1 ? "" : "s"}
                 {noShows > 0 && <span className="font-bold text-red-700"> · {noShows} no-show{noShows === 1 ? "" : "s"}</span>}
+              </p>
+            )}
+            {booking.postponed_from && <p className="mt-2 text-[14px] text-ink/80">Postponed from {booking.postponed_from}.</p>}
+            {booking.referrer_phone && (
+              <p className="mt-2 text-[14px] text-ink/80">
+                Referred by{" "}
+                <Link href={`/admin/clients/${clientKey(booking.referrer_phone)}`} className="font-bold text-forest hover:underline">
+                  {booking.referrer_name || "a friend"} ({booking.referrer_phone})
+                </Link>
+                . They earn a star when this visit is completed.
+              </p>
+            )}
+            {stars && stars.stars > 0 && (
+              <p className="mt-2 text-[14px] font-semibold text-gold-ink">
+                ★ {stars.available} referral star{stars.available === 1 ? "" : "s"}
+                {stars.rewardsDue > 0 ? ` · free treatment earned!` : ` · ${STARS_FOR_REWARD - (stars.available % STARS_FOR_REWARD)} more for a free treatment`}
               </p>
             )}
             {key.length === 9 && (

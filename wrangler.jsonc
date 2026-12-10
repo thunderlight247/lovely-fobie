@@ -11,14 +11,26 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lovely-fobie",
-  "main": ".open-next/worker.js",
+  "main": "custom-worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "lovelyfobieghc.com", "custom_domain": true },
+    { "pattern": "www.lovelyfobieghc.com", "custom_domain": true }
+  ],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "lovely-fobie" }],
   "observability": { "enabled": true },
   // Tells server code it runs on Cloudflare (the build scripts set it too).
-  "vars": { "LF_RUNTIME": "cloudflare" },
+  "vars": {
+    "LF_RUNTIME": "cloudflare",
+    "SITE_URL": "https://lovelyfobieghc.com",
+    "ARKESEL_SENDER_ID": "LovelyFobie",
+    "EMAIL_FROM": "Lovely Fobie <bookings@lovelyfobieghc.com>"
+  },
+  // Appointment reminders (custom-worker.ts → /api/cron/reminders).
+  "triggers": { "crons": ["*/15 * * * *"] },
   // Resizes /_next/image requests (Cloudflare Images; free tier covers a small salon).
   "images": { "binding": "IMAGES" },
   "d1_databases": [

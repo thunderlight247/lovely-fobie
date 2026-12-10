@@ -3,6 +3,7 @@ import { PaystackConfigError, getSecretKey, type VerifiedTransaction } from "@/l
 import { hexEqual, hmacSha512Hex } from "@/lib/server/crypto";
 import { getDb } from "@/lib/server/db";
 import { applyTransaction } from "@/lib/server/records";
+import { afterBookingPaid } from "@/lib/server/booking-payments";
 
 /**
  * Paystack webhook (set in Paystack → Settings → API Keys & Webhooks):
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
     // Paystack retries until it gets a 200, so a failed write returns 500.
     try {
       await applyTransaction(db, event.data);
+      await afterBookingPaid(db, event.data.reference).catch((error) => console.error("Post-payment steps failed.", error));
     } catch (error) {
       console.error("Webhook could not record payment.", error);
       return NextResponse.json({ error: "Could not record." }, { status: 500 });

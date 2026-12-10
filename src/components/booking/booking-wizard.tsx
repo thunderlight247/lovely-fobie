@@ -6,8 +6,9 @@ import { useSearchParams } from "next/navigation";
 import Image from "@/components/ui/image";
 import { CheckIcon, ChevronIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { useSiteSettings } from "@/components/site-settings-provider";
-import { intlDigits } from "@/lib/site-settings";
-import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_TYPES, generateWhatsAppBookingUrl, type PillarId, type WhatsAppFormPayload } from "@/lib/site";
+import { whatsappHref } from "@/lib/site-settings";
+import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_TYPES, type PillarId } from "@/lib/site";
+import { depositFor, isPayInFull, peopleFromAnswer } from "@/lib/deposits";
 
 /* ------------------------------------------------------------------ */
 /* Data passed from the server (prices and deposits include dashboard  */
@@ -29,6 +30,7 @@ export interface BookingService {
   priceGuide: string;
   duration: string;
   depositAmount: number;
+  basePrice?: number;
   image: string;
 }
 
@@ -176,6 +178,27 @@ function questionsFor(service: BookingService): Question[] {
           placeholder: "e.g. ceremony times, colours, the look you have in mind…",
         },
       ];
+    case "training":
+      return [
+        {
+          kind: "choice",
+          id: "experience",
+          label: "Experience",
+          title: "How much experience do you have?",
+          options: [
+            { value: "Complete beginner" },
+            { value: "Some experience", hint: "I practise on myself, friends or family" },
+            { value: "Working professional", hint: "I want to build my skills further" },
+          ],
+        },
+        {
+          kind: "text",
+          id: "notes",
+          label: "Notes",
+          title: "What would you like to achieve from the course?",
+          placeholder: "e.g. start my own business, learn bridal makeup, care for my own hair…",
+        },
+      ];
     case "skin":
       return [
         {
@@ -211,6 +234,7 @@ interface Draft {
   clientStatus: string;
   referralSource: string;
   referredBy: string;
+  referrerPhone: string;
   fullName: string;
   phone: string;
   email: string;
@@ -225,6 +249,7 @@ const EMPTY: Draft = {
   clientStatus: "",
   referralSource: "",
   referredBy: "",
+  referrerPhone: "",
   fullName: "",
   phone: "",
   email: "",
@@ -308,9 +333,18 @@ export function BookingWizard({
   const [stepIndex, setStepIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
   const [deposit, setDeposit] = useState<
-    { state: "checking" } | { state: "ok"; reference: string; amount: number; testMode: boolean } | { state: "failed"; message: string } | null
+    | { state: "checking" }
+    | {
+        state: "ok";
+        reference: string;
+        amount: number;
+        testMode: boolean;
+        accessUrl: string | null;
+        booking: { service: string; date: string | null; time: string | null; name: string } | null;
+      }
+    | { state: "failed"; message: string }
+    | null
   >(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -341,16 +375,41 @@ export function BookingWizard({
     setDeposit({ state: "checking" });
     const controller = new AbortController();
     fetch(`/api/verify-transaction?reference=${encodeURIComponent(returnReference)}`, { signal: controller.signal })
-      .then((r) => r.json() as Promise<{ verified?: boolean; reference: string; amount: number; test_mode: boolean; status?: string; error?: string }>)
+      .then(
+        (r) =>
+          r.json() as Promise<{
+            verified?: boolean;
+            reference: string;
+            amount: number;
+            test_mode: boolean;
+            status?: string;
+            error?: string;
+            access_url?: string | null;
+            booking?: { service: string; date: string | null; time: string | null; name: string } | null;
+          }>,
+      )
       .then((data) => {
-        if (data.verified) setDeposit({ state: "ok", reference: data.reference, amount: data.amount, testMode: data.test_mode });
-        else
+        if (data.verified) {
+          setDeposit({
+            state: "ok",
+            reference: data.reference,
+            amount: data.amount,
+            testMode: data.test_mode,
+            accessUrl: data.access_url ?? null,
+            booking: data.booking ?? null,
+          });
+          try {
+            sessionStorage.removeItem(DRAFT_KEY);
+          } catch {
+            // ignore
+          }
+        } else
           setDeposit({
             state: "failed",
             message:
               data.error ||
               (data.status === "abandoned"
-                ? "The deposit was not completed. You can try again or send your booking on WhatsApp."
+                ? "The payment was not completed, so your booking is not confirmed yet. You can try again below."
                 : "We could not confirm this deposit. If you were charged, send your reference to the front desk on WhatsApp."),
           });
       })
@@ -407,71 +466,45 @@ export function BookingWizard({
       .filter((a) => a.value);
     const notes = draft.answers.notes ?? "";
     // The dashboard stores one notes field: answers first, then the client's own words.
-    const combinedNotes = [...answers.map((a) => `${a.label}: ${a.value}`), notes].filter(Boolean).join(" · ");
-    const payload: WhatsAppFormPayload = {
-      fullName: draft.fullName.trim(),
-      phone: draft.phone.trim(),
-      email: draft.email.trim(),
-      preferredDate: draft.date,
-      preferredTime: draft.time,
-      serviceNeeded: service?.name ?? "",
-      hairType: draft.answers.hairType ?? "",
-      hairLength: draft.answers.hairLength ?? "",
-      preferredStyle: notes,
-      clientStatus: draft.clientStatus,
-      referralSource: draft.referralSource,
-      referredBy: draft.referredBy.trim(),
-      category: service?.category,
-      answers,
-    };
-    return { payload, combinedNotes };
+    return [...answers.map((a) => `${a.label}: ${a.value}`), notes].filter(Boolean).join(" · ");
   }
 
-  function sendOnWhatsApp(depositReference?: string) {
-    const { payload, combinedNotes } = bookingDetails();
-    const message = { ...payload, preferredDate: prettyDate(payload.preferredDate) || payload.preferredDate, depositReference };
-    // Open WhatsApp first (synchronously, so popup blockers allow it).
-    window.open(generateWhatsAppBookingUrl(message, intlDigits(contact.whatsapp)), "_blank");
-    if (!depositReference) {
-      // Copy the request into the studio dashboard in the background.
-      fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, preferredStyle: combinedNotes }),
-        keepalive: true,
-      }).catch(() => {});
-      setSent(true);
-    }
-  }
+  /** What the client pays now (the server works this out the same way). */
+  const amountDue = service
+    ? depositFor(service, {
+        tier: draft.answers.tier,
+        people: service.slug === "bridal-party" ? peopleFromAnswer(draft.answers.party) : 1,
+      })
+    : 0;
+  const payInFull = service ? isPayInFull(service.slug) : false;
 
   async function payDeposit() {
     if (!service) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-      setError("Please add your email address (in Your details) so Paystack can send your receipt.");
-      return;
-    }
     setError(null);
     setSubmitting(true);
-    const { payload, combinedNotes } = bookingDetails();
     saveDraft(draft);
     try {
       const res = await fetch("/api/initialize-transaction", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: payload.email,
+          email: draft.email.trim(),
           service: service.slug,
           details: {
-            fullName: payload.fullName,
-            phone: payload.phone,
-            preferredDate: payload.preferredDate,
-            preferredTime: payload.preferredTime,
-            hairType: payload.hairType,
-            hairLength: payload.hairLength,
-            preferredStyle: combinedNotes,
-            clientStatus: payload.clientStatus,
-            referralSource: payload.referralSource,
-            referredBy: payload.referredBy,
+            fullName: draft.fullName.trim(),
+            phone: draft.phone.trim(),
+            preferredDate: draft.date,
+            preferredTime: draft.time,
+            hairType: draft.answers.hairType ?? "",
+            hairLength: draft.answers.hairLength ?? "",
+            preferredStyle: bookingDetails(),
+            clientStatus: draft.clientStatus,
+            referralSource: draft.referralSource,
+            referredBy: draft.referredBy.trim(),
+            referrerName: draft.referralSource === "Friend / Referral" ? draft.referredBy.trim() : "",
+            referrerPhone: draft.referralSource === "Friend / Referral" ? draft.referrerPhone.trim() : "",
+            tier: draft.answers.tier ?? "",
+            party: draft.answers.party ?? "",
           },
         }),
       });
@@ -505,44 +538,37 @@ export function BookingWizard({
               <CheckIcon width={28} height={28} strokeWidth={2.2} />
             </span>
             <h2 className="mt-4 text-[28px] leading-tight">
-              GHS {deposit.amount.toFixed(2)} deposit received{deposit.testMode ? " (test mode)" : ""}
+              {deposit.accessUrl ? "Payment received!" : "You're booked!"}
             </h2>
+            {deposit.booking && (
+              <p className="mx-auto mt-3 max-w-md text-[16px] font-semibold text-forest-deep">
+                {deposit.booking.service}
+                {deposit.booking.date && ` · ${prettyDate(deposit.booking.date)}`}
+                {deposit.booking.time && ` · ${deposit.booking.time}`}
+              </p>
+            )}
             <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-ink/80">
-              Thank you{draft.fullName ? `, ${draft.fullName.split(" ")[0]}` : ""}. Your slot is held. Send your booking to our front desk
-              on WhatsApp so we can confirm your time.
+              We received GHS {deposit.amount.toFixed(2)}{deposit.testMode ? " (test mode)" : ""}. A confirmation is on its way to your phone
+              {draft.email ? " and email" : ""}, and we will remind you an hour before your appointment.
             </p>
-            <p className="mt-3 text-[13px] text-ink/65">
+            {deposit.accessUrl && (
+              <a href={deposit.accessUrl} className="btn-primary mt-6 inline-flex px-8 py-3.5">
+                Fill Your Consultation Form &amp; Get Your Guides
+              </a>
+            )}
+            <p className="mt-4 text-[13px] text-ink/65">
               Reference: <span className="font-mono font-semibold text-forest">{deposit.reference}</span>
             </p>
-            <button type="button" onClick={() => sendOnWhatsApp(deposit.reference)} className="btn-primary mt-6 px-8 py-3.5">
-              <WhatsAppIcon /> Send My Booking On WhatsApp
-            </button>
+            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+              <Link href="/" className="btn-light border border-forest/30 px-6 py-3">
+                Back To Home
+              </Link>
+              <a href={whatsappHref(contact, "Hello Lovely Fobie, I have a question about my booking.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-3 text-[14px] font-bold text-forest hover:underline">
+                <WhatsAppIcon width={16} height={16} /> Questions? Chat with us
+              </a>
+            </div>
           </div>
         )}
-      </Shell>
-    );
-  }
-
-  if (sent && service) {
-    return (
-      <Shell>
-        <div className="py-4 text-center">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-forest text-white">
-            <CheckIcon width={28} height={28} strokeWidth={2.2} />
-          </span>
-          <h2 className="mt-4 text-[28px] leading-tight">Almost done!</h2>
-          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-ink/80">
-            WhatsApp has opened with your {service.name} booking. Press send, and our front desk will confirm your appointment.
-          </p>
-          <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <button type="button" onClick={() => sendOnWhatsApp()} className="btn-primary px-6 py-3">
-              <WhatsAppIcon /> Open WhatsApp Again
-            </button>
-            <Link href="/" className="btn-light border border-forest/30 px-6 py-3">
-              Back To Home
-            </Link>
-          </div>
-        </div>
       </Shell>
     );
   }
@@ -624,7 +650,7 @@ export function BookingWizard({
             <StepTitle
               ref={headingRef}
               title={category ? `Which ${category.title.toLowerCase()} service?` : "Which service?"}
-              help="Pick one; you can add more when we chat on WhatsApp."
+              help="Pick one. You can book another service afterwards."
             />
             <div className="grid gap-3">
               {services
@@ -688,6 +714,13 @@ export function BookingWizard({
               className="w-full rounded-md border border-line bg-white px-4 py-3.5 text-[17px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25 sm:max-w-xs"
             />
             {draft.date && <p className="mt-2 text-[15px] font-semibold text-forest">{prettyDate(draft.date)}</p>}
+            <p className="mt-4 text-[14px] text-ink/75">
+              Not sure of your day or time?{" "}
+              <Link href={`/book/waitlist${service ? `?service=${service.slug}` : ""}`} className="font-bold text-forest underline-offset-4 hover:underline">
+                Join the waiting list
+              </Link>{" "}
+              and we&apos;ll text you when a slot opens.
+            </p>
             <NavRow
               onBack={stepIndex > 0 ? back : undefined}
               onNext={() => {
@@ -747,16 +780,31 @@ export function BookingWizard({
               }}
             />
             {draft.referralSource === "Friend / Referral" && (
-              <label className="mt-4 block">
-                <span className="mb-1.5 block text-[14px] font-semibold">Who referred you? (optional)</span>
-                <input
-                  value={draft.referredBy}
-                  onChange={(e) => update({ referredBy: e.target.value })}
-                  maxLength={120}
-                  placeholder="Your friend's name"
-                  className="w-full rounded-md border border-line bg-white px-4 py-3 text-[16px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25"
-                />
-              </label>
+              <div className="mt-4 grid gap-3 rounded-lg bg-mist p-4 sm:grid-cols-2">
+                <p className="text-[14px] leading-snug text-ink/80 sm:col-span-2">
+                  Your friend earns a star when you complete your visit; 10 stars earn them a free Aphogee Protein treatment.
+                </p>
+                <label className="block">
+                  <span className="mb-1.5 block text-[14px] font-semibold">Friend&apos;s name</span>
+                  <input
+                    value={draft.referredBy}
+                    onChange={(e) => update({ referredBy: e.target.value })}
+                    maxLength={120}
+                    className="w-full rounded-md border border-line bg-white px-4 py-3 text-[16px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-[14px] font-semibold">Friend&apos;s phone number</span>
+                  <input
+                    value={draft.referrerPhone}
+                    onChange={(e) => update({ referrerPhone: e.target.value })}
+                    type="tel"
+                    maxLength={40}
+                    placeholder="024 123 4567"
+                    className="w-full rounded-md border border-line bg-white px-4 py-3 text-[16px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25"
+                  />
+                </label>
+              </div>
             )}
             <NavRow onBack={stepIndex > 0 ? back : undefined} onNext={next} nextLabel={draft.referralSource ? "Continue" : "Skip"} />
           </>
@@ -772,7 +820,7 @@ export function BookingWizard({
               <Field label="Phone / WhatsApp number" required>
                 <input value={draft.phone} onChange={(e) => update({ phone: e.target.value })} type="tel" autoComplete="tel" maxLength={40} placeholder="e.g. 024 123 4567" className={fieldClass} />
               </Field>
-              <Field label="Email" hint="Optional. Needed only if you pay a deposit online, for your receipt.">
+              <Field label="Email" hint="Optional. For your payment receipt and an email copy of your confirmation.">
                 <input value={draft.email} onChange={(e) => update({ email: e.target.value })} type="email" autoComplete="email" maxLength={254} placeholder="e.g. ama@example.com" className={fieldClass} />
               </Field>
             </div>
@@ -791,7 +839,7 @@ export function BookingWizard({
 
         {step.id === "review" && service && (
           <>
-            <StepTitle ref={headingRef} title="Review your booking" help="Check the details, then send them to our front desk." />
+            <StepTitle ref={headingRef} title="Review & pay" help="Check your details, then pay to confirm your booking." />
             <dl className="divide-y divide-line rounded-lg border border-line">
               <ReviewRow label="Service" value={service.name} onEdit={lockedService ? undefined : () => goTo("service")} />
               {questionsFor(service).map((q) =>
@@ -804,22 +852,29 @@ export function BookingWizard({
               {draft.email && <ReviewRow label="Email" value={draft.email} onEdit={() => goTo("contact")} />}
             </dl>
 
-            <div className="mt-6 grid gap-3">
-              <button type="button" onClick={() => sendOnWhatsApp()} className="btn-primary w-full py-4 text-[16px]">
-                <WhatsAppIcon /> Send Booking On WhatsApp
-              </button>
-              <button
-                type="button"
-                onClick={payDeposit}
-                disabled={submitting}
-                className="w-full rounded-[4px] border-2 border-forest bg-white py-3.5 text-[15px] font-bold text-forest transition-colors hover:bg-mist disabled:opacity-60"
-              >
-                {submitting ? "Opening secure checkout…" : `Secure My Slot With A GHS ${service.depositAmount} Deposit`}
+            <div className="mt-6 rounded-lg bg-mist p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <span className="text-[14px] font-bold text-ink/75">{payInFull ? "Pay now (full price)" : "Pay now to secure your booking (50%)"}</span>
+                <span className="whitespace-nowrap text-[24px] font-semibold text-forest-deep">GHS {amountDue}</span>
+              </div>
+              {!payInFull && <p className="mt-1 text-[13px] text-ink/65">The balance is paid at the studio after your service.</p>}
+            </div>
+            <div className="mt-4 grid gap-3">
+              <button type="button" onClick={payDeposit} disabled={submitting} className="btn-primary w-full py-4 text-[16px] disabled:opacity-60">
+                {submitting ? "Opening secure checkout…" : `Pay GHS ${amountDue} & Confirm Booking`}
               </button>
               <p className="text-center text-[13px] leading-relaxed text-ink/65">
-                Deposits are paid securely through Paystack (card or Mobile Money) and count toward your bill.
-                {isBridal && " Bridal bookings are confirmed with a 50% deposit; the front desk will confirm the balance."}
+                Paid securely through Paystack by Mobile Money or card. Your booking is confirmed as soon as payment goes through
+                {payInFull ? ", and your consultation form and guides open straight away." : "."}
               </p>
+              <a
+                href={whatsappHref(contact, "Hello Lovely Fobie, I need help with booking.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mx-auto inline-flex items-center gap-2 text-[14px] font-bold text-forest hover:underline"
+              >
+                <WhatsAppIcon width={16} height={16} /> Need help? Chat with us on WhatsApp
+              </a>
             </div>
             <NavRow onBack={stepIndex > 0 ? back : undefined} />
           </>

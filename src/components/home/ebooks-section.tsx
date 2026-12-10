@@ -21,7 +21,7 @@ export async function EbooksSection({ className = "bg-white", heading = true }: 
         <h2 className="section-title mt-2">Take Our Care Home With You</h2>
         <p className="mx-auto mt-4 max-w-[640px] text-[17px] leading-[26px]">
           Our own illustrated guides turn what we do in the studio into simple routines you can follow at home, with
-          space to track your progress. All three come with an online hair consultation.
+          space to track your progress. All three come with our online hair consultation.
         </p>
       </Reveal>
       )}
@@ -30,7 +30,7 @@ export async function EbooksSection({ className = "bg-white", heading = true }: 
           <li key={book.slug}>
             <Reveal order={i} className="flex h-full flex-col items-center text-center">
               <Link
-                href="/guides"
+                href="/online-consultation"
                 className="group relative block w-[230px] transition-transform duration-300 hover:-translate-y-1.5"
                 aria-label={`About ${book.title}`}
               >
@@ -67,11 +67,12 @@ export async function EbooksSection({ className = "bg-white", heading = true }: 
         <p className="eyebrow">How to get the guides</p>
         <h3 className="mt-2 text-[26px] leading-tight sm:text-[30px]">Book An Online Hair Consultation</h3>
         <p className="mx-auto mt-3 max-w-[560px] text-[16px] leading-relaxed text-ink/85">
-          Talk to our team by WhatsApp video, Google Meet or phone about your hair. After your consultation we send you
-          a private link to all three guides{consultation ? ` (${consultation.priceGuide})` : ""}.
+          Pay for your consultation{consultation ? ` (${consultation.priceGuide.split("·")[0].trim()})` : ""} and your private page opens
+          straight away: fill in your consultation form and read all three guides. Then we arrange your call by WhatsApp video,
+          Google Meet or phone.
         </p>
         <Link href={`/book/hair/${CONSULTATION_SLUG}`} className="btn-primary mt-6 w-full max-w-[320px] py-3.5">
-          Book A Consultation
+          Book & Pay For A Consultation
         </Link>
       </Reveal>
     </section>

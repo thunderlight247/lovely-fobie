@@ -3,6 +3,7 @@ import { PageTitle, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
 import { AnnouncementForm, ContactForm, GuidesTextForm, HoursForm, PoliciesForm } from "./content-forms";
+import { messagingStatus } from "@/lib/server/notify";
 
 export default async function SiteContentPage() {
   await requireStaff("owner");
@@ -27,6 +28,26 @@ export default async function SiteContentPage() {
       />
       <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="space-y-5">
+          <Panel title="Booking messages (SMS & email)">
+            {(() => {
+              const m = messagingStatus();
+              return (
+                <ul className="space-y-2 text-[14px]">
+                  <li>
+                    <b>SMS:</b>{" "}
+                    {m.sms ? <span className="text-forest">connected (sender “{m.smsSender}”)</span> : <span className="text-red-700">not set up yet</span>}
+                  </li>
+                  <li>
+                    <b>Email:</b> {m.email ? <span className="text-forest">connected ({m.emailFrom})</span> : <span className="text-red-700">not set up yet</span>}
+                  </li>
+                  <li className="text-[13px] text-ink/65">
+                    Clients get three messages: a confirmation when they pay, a reminder an hour before, and a thank-you (with your review link) when you mark the visit completed. Until a service is connected, each message
+                    is listed as “Not sent” on the booking.
+                  </li>
+                </ul>
+              );
+            })()}
+          </Panel>
           <Panel title="Contact & payment details">
             <p className="mb-4 text-[13px] text-ink/65">Header, footer, contact page, WhatsApp buttons and every booking message.</p>
             <ContactForm v={settings.contact} />

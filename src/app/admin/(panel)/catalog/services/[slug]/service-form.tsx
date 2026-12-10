@@ -12,6 +12,8 @@ export interface ServiceFormValues {
   duration: string;
   priceGuide: string;
   depositAmount: number;
+  basePrice?: number;
+  payInFull: boolean;
   benefits: readonly string[];
   steps: readonly string[];
   suitableFor: string;
@@ -50,10 +52,14 @@ export function ServiceForm({ v }: { v: ServiceFormValues }) {
         <Field id="duration" label="Duration" hint="optional">
           <input id="duration" name="duration" maxLength={60} defaultValue={v.duration} placeholder="e.g. 90 mins" className={inputClass} />
         </Field>
-        <Field id="deposit" label="Deposit (GHS)">
-          <input id="deposit" name="deposit" type="number" min={1} max={5000} step={1} required defaultValue={v.depositAmount} className={inputClass} />
+        <Field id="basePrice" label="Price for deposit" hint="optional">
+          <input id="basePrice" name="basePrice" inputMode="decimal" defaultValue={v.basePrice ?? ""} placeholder="from price text" className={inputClass} />
         </Field>
       </div>
+      <p className="-mt-2 rounded-md bg-mist px-3 py-2 text-[13px] text-ink/75">
+        Clients pay <b>GHS {v.depositAmount}</b> when booking online ({v.payInFull ? "the full price" : "50% of the price"}). It is worked out from the
+        first GHS amount in “Price shown”, or from “Price for deposit” if you fill it in.
+      </p>
       <Field id="benefits" label="What's included" hint="one per line">
         <textarea id="benefits" name="benefits" rows={4} defaultValue={v.benefits.join("\n")} className={inputClass} />
       </Field>

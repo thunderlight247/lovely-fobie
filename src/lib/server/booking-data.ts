@@ -5,7 +5,10 @@ import { getCatalog } from "./catalog";
 export async function bookingData(): Promise<{ categories: BookingCategory[]; services: BookingService[] }> {
   const { pillars, treatments } = await getCatalog();
   return {
-    categories: pillars.map((p) => ({ id: p.id, title: p.title, subtitle: p.subtitle, image: p.images[1] })),
+    // Only areas with something bookable (e.g. Training before courses are added is left out).
+    categories: pillars
+      .filter((p) => treatments.some((t) => t.category === p.id))
+      .map((p) => ({ id: p.id, title: p.title, subtitle: p.subtitle, image: p.images[1] })),
     services: treatments.map((t) => ({
       slug: t.slug,
       name: t.name,
@@ -14,6 +17,7 @@ export async function bookingData(): Promise<{ categories: BookingCategory[]; se
       priceGuide: t.priceGuide,
       duration: t.duration,
       depositAmount: t.depositAmount,
+      basePrice: t.basePrice,
       image: t.image,
     })),
   };

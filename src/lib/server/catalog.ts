@@ -23,6 +23,7 @@ import {
   serviceSlotId,
 } from "@/lib/image-slots";
 import { getDb } from "./db";
+import { depositFor } from "@/lib/deposits";
 import { DEFAULT_SETTINGS, SETTING_KEYS, type SiteSettings } from "@/lib/site-settings";
 import type { ImageSlot } from "@/lib/image-slots";
 
@@ -95,6 +96,7 @@ interface ServiceSetting {
   is_custom: number;
   category: string | null;
   created_at: string | null;
+  base_price_ghs: number | null;
 }
 interface SettingRow {
   key: string;
@@ -187,9 +189,12 @@ function build(
       suitableFor: row.suitable_for ?? t.suitableFor,
       priceGuide: row.price_guide ?? t.priceGuide,
       depositAmount: row.deposit_ghs ?? t.depositAmount,
+      basePrice: row.base_price_ghs ?? undefined,
       hidden: row.hidden === 1,
     };
   };
+  // Website bookings are secured with 50% of the price (see deposits.ts).
+  const withDeposit = (t: Treatment): Treatment => ({ ...t, depositAmount: depositFor(t) });
   const customServices = services
     .filter((r) => r.is_custom === 1 && r.name && PILLARS.some((pl) => pl.id === r.category))
     .sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))
@@ -214,7 +219,7 @@ function build(
         r,
       ),
     );
-  const allTreatments = [...TREATMENTS.map((t) => applyService(t, s.get(t.slug))), ...customServices];
+  const allTreatments = [...TREATMENTS.map((t) => applyService(t, s.get(t.slug))), ...customServices].map(withDeposit);
   const treatments = allTreatments.filter((t) => !t.hidden);
 
   // Photo entries for dashboard-added items (the static slot list cannot know them).

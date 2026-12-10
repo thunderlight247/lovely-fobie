@@ -76,7 +76,8 @@ export function whatsappHref(contact: Pick<ContactSettings, "whatsapp">, text?: 
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
-export const DEFAULT_BOOKING_TEXT = "Hello Lovely Fobie Glam, I would like to book an appointment.";
+/** Opening line for WhatsApp support chats (bookings are made on the website). */
+export const DEFAULT_BOOKING_TEXT = "Hello Lovely Fobie, I have a question.";
 
 export function socialLinks(c: ContactSettings) {
   return [

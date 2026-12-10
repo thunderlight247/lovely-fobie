@@ -69,8 +69,8 @@ export default async function PricingPage() {
             <Reveal stagger className="text-center md:text-left">
               <h2 className="text-[34px] leading-tight sm:text-[40px]">Ready To Book?</h2>
               <p className="mt-4 text-[17px] leading-[26px] text-white/90">
-                Book on WhatsApp, or secure your slot with a deposit online by card or Mobile Money. You can also pay
-                by Mobile Money directly:
+                Book on our website and pay 50% by Mobile Money or card to secure your appointment. The balance is paid at
+                the studio, by cash or Mobile Money:
               </p>
               <p className="mt-4 inline-block border border-white/30 bg-white/10 px-5 py-3 text-left">
                 <span className="block text-[12px] font-bold uppercase tracking-[0.08em] text-white/75">Mobile Money</span>

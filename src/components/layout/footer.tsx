@@ -39,7 +39,9 @@ export async function Footer() {
             <li><Link href="/#guides" className="hover:text-gold">Hair Care Guides</Link></li>
             <li><Link href="/#policy" className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
             <li><Link href="/book" className="hover:text-gold">Book An Appointment</Link></li>
-            <li><Link href="/guides" className="hover:text-gold">Hair Care Guides</Link></li>
+            <li><Link href="/online-consultation" className="hover:text-gold">Online Consultation</Link></li>
+            <li><Link href="/services/training" className="hover:text-gold">Training</Link></li>
+            <li><Link href="/how-to-book" className="hover:text-gold">How To Book</Link></li>
             <li><Link href="/contact" className="hover:text-gold">Contact &amp; Location</Link></li>
             <li>
               <a href={contact.googleReviewUrl} target="_blank" rel="noopener noreferrer" className="hover:text-gold">

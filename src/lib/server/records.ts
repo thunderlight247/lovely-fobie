@@ -24,6 +24,8 @@ export interface BookingInput {
   status?: BookingStatus;
   ipHash?: string | null;
   createdBy?: number;
+  referrerPhone?: string;
+  referrerName?: string;
 }
 
 export interface BookingRow {
@@ -44,6 +46,9 @@ export interface BookingRow {
   created_at: string;
   updated_at: string;
   updated_by: number | null;
+  postponed_from?: string | null;
+  referrer_phone?: string | null;
+  referrer_name?: string | null;
   /** joined: total paid deposits in pesewas */
   deposit_paid?: number | null;
 }
@@ -104,8 +109,8 @@ export async function createBooking(db: D1Database, input: BookingInput): Promis
   const row = await db
     .prepare(
       `INSERT INTO bookings (client_name, phone, email, service_slug, service_name, preferred_date, preferred_time,
-         hair_type, hair_length, client_notes, source, status, ip_hash, created_at, updated_at, updated_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         hair_type, hair_length, client_notes, source, status, ip_hash, created_at, updated_at, updated_by, referrer_phone, referrer_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       input.clientName,
@@ -124,6 +129,8 @@ export async function createBooking(db: D1Database, input: BookingInput): Promis
       now,
       now,
       input.createdBy ?? null,
+      input.referrerPhone || null,
+      input.referrerName || null,
     )
     .first<{ id: number }>();
   if (!row) throw new Error("Booking insert returned no id.");

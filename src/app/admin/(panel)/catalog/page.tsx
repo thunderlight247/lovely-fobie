@@ -128,8 +128,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       {tab === "services" && (
         <div className="space-y-5">
           <p className="text-[14px] text-ink/75">
-            Quick-edit the price and online deposit here, or open a service to change its name, description, what&apos;s
-            included, photo, or to hide it.
+            Quick-edit the price here; clients pay 50% of it when they book online (the online consultation is paid in full).
+            Open a service to change its name, description, what&apos;s included, photo, or to hide it.
           </p>
           {PILLARS.map((pillar) => {
             const list = catalog.allTreatments.filter((t) => t.category === pillar.id);
@@ -155,7 +155,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                           Edit details →
                         </Link>
                       </div>
-                      <ActionForm action={saveServiceAction} className="grid gap-3 sm:grid-cols-[1fr_140px_auto] sm:items-end">
+                      <ActionForm action={saveServiceAction} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                         <input type="hidden" name="slug" value={t.slug} />
                         <div>
                           <label htmlFor={`pg-${t.slug}`} className={labelClass}>
@@ -163,23 +163,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                           </label>
                           <input id={`pg-${t.slug}`} name="priceGuide" maxLength={120} defaultValue={t.priceGuide} className={inputClass} />
                         </div>
-                        <div>
-                          <label htmlFor={`dep-${t.slug}`} className={labelClass}>
-                            Deposit (GHS)
-                          </label>
-                          <input
-                            id={`dep-${t.slug}`}
-                            name="deposit"
-                            type="number"
-                            min={1}
-                            max={5000}
-                            step={1}
-                            defaultValue={t.depositAmount}
-                            className={inputClass}
-                          />
-                        </div>
+                        <input type="hidden" name="basePrice" value={t.basePrice ?? ""} />
                         <SubmitButton>Save</SubmitButton>
                       </ActionForm>
+                      <p className="mt-1.5 text-[12px] text-ink/60">Clients pay GHS {t.depositAmount} when booking online (50%).</p>
                     </li>
                   ))}
                 </ul>

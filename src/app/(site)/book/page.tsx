@@ -14,7 +14,7 @@ export default async function BookPage() {
   return (
     <>
       <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Book" }]} title="Book An Appointment">
-        A few quick questions and your booking goes straight to our front desk on WhatsApp.
+        Choose your service, answer a few quick questions, and pay 50% to secure your appointment.
       </PageHeader>
       <section className="px-5 pb-16 lg:px-10">
         <Suspense fallback={<p className="text-center text-sm text-forest">Loading…</p>}>

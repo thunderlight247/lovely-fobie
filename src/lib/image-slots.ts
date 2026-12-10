@@ -32,8 +32,8 @@ export const SITE_IMAGE_SLOTS: readonly ImageSlot[] = [
   { id: "home-video-cover", group: "Home page", label: "Client video cover", src: "/videos/client-story.jpg", alt: "", hint: "Shown before the client video plays. Wide (landscape) photo." },
   { id: "home-treatments-1", group: "Home page", label: "Treatments block, left photo", src: "/images/lf/eb-green-afro.jpg", alt: "", hint: "Portrait (tall) photo." },
   { id: "home-treatments-2", group: "Home page", label: "Treatments block, right photo", src: "/images/lf/eb-twists.jpg", alt: "", hint: "Portrait (tall) photo." },
-  { id: "home-booking-whatsapp", group: "Home page", label: "“Book On WhatsApp” card", src: "/images/lf/eb-group-green.jpg", alt: "", hint: "Wide (landscape) photo." },
-  { id: "home-booking-deposit", group: "Home page", label: "“Secure With A Deposit” card", src: "/images/lf/eb-celebrate.jpg", alt: "", hint: "Wide (landscape) photo." },
+  { id: "home-booking-whatsapp", group: "Home page", label: "“Book Online In Minutes” card", src: "/images/lf/eb-group-green.jpg", alt: "", hint: "Wide (landscape) photo." },
+  { id: "home-booking-deposit", group: "Home page", label: "“Online Hair Consultation” card", src: "/images/lf/eb-celebrate.jpg", alt: "", hint: "Wide (landscape) photo." },
   { id: "home-story", group: "Home page", label: "“Beauty That Starts With Health” portrait", src: "/images/lf/feature-portrait.png", alt: "A client's finished silk press, side profile", hint: CUTOUT_HINT, cutout: true },
 
   // Gallery ("Inside The Studio")

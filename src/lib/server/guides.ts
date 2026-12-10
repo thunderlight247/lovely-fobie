@@ -4,7 +4,7 @@
  * token is stored, and links can be revoked.
  */
 import { nowIso } from "./db";
-import { randomToken, sha256Hex } from "./crypto";
+import { hmacSha512Hex, randomToken, sha256Hex } from "./crypto";
 
 export interface GuideGrant {
   id: number;
@@ -63,4 +63,27 @@ export async function listGuideGrants(db: D1Database, bookingId?: number): Promi
 
 export async function revokeGuideGrant(db: D1Database, id: number): Promise<void> {
   await db.prepare("UPDATE guide_access SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(nowIso(), id).run();
+}
+
+/**
+ * The private consultation link for a paid online consultation. Derived from
+ * the payment reference with a server secret, so the webhook and the return
+ * page produce the same link without storing it (only its hash is kept).
+ */
+export async function consultationToken(reference: string, secret: string): Promise<string> {
+  return (await hmacSha512Hex(secret, `consultation:${reference}`)).slice(0, 48);
+}
+
+/** Creates the consultation/guides access for a paid booking (once). */
+export async function ensurePaidConsultationGrant(
+  db: D1Database,
+  p: { token: string; clientName: string; phone: string | null; bookingId: number | null; reference: string },
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO guide_access (token_hash, client_name, phone, booking_id, created_at, created_by, payment_reference)
+       VALUES (?, ?, ?, ?, ?, NULL, ?)`,
+    )
+    .bind(await sha256Hex(p.token), p.clientName, p.phone, p.bookingId, nowIso(), p.reference)
+    .run();
 }
