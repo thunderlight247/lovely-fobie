@@ -59,7 +59,13 @@ function SearchForm({ className = "" }: { className?: string }) {
 }
 
 export async function Header() {
-  const { contact } = (await getCatalog()).settings;
+  const catalog = await getCatalog();
+  const { contact } = catalog.settings;
+  const menuServices = NAV_LINKS.filter((l) => l.href.startsWith("/services/")).map((l) => ({
+    href: l.href,
+    label: l.label,
+    image: catalog.pillars.find((p) => `/services/${p.id}` === l.href)?.images[1] ?? "/images/lf/logo-mark.png",
+  }));
   const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`;
   const iconLink = "relative p-1 text-ink transition-colors hover:text-forest";
   return (
@@ -117,22 +123,18 @@ export async function Header() {
       </nav>
 
       {/* Mobile: hamburger · search · logo · phone · book */}
-      <div className="flex items-center justify-between px-3 py-2.5 lg:hidden">
-        <div className="flex items-center">
-          <MobileNav />
-          <Link href="/services" aria-label="Search treatments" className="p-2">
-            <SearchIcon width={22} height={22} />
-          </Link>
+      <div className="grid grid-cols-[44px_1fr_44px] items-center gap-2 px-3 py-2 lg:hidden">
+        <MobileNav services={menuServices} />
+        <div className="flex justify-center">
+          <Logo size="sm" />
         </div>
-        <Logo size="sm" />
-        <div className="flex items-center">
-          <a href={telHref(contact.phoneDisplay)} aria-label={`Call ${contact.phoneDisplay}`} className="p-2">
-            <PhoneIcon width={22} height={22} />
-          </a>
-          <Link href="/book" aria-label="Book an appointment" className="p-2">
-            <CalendarIcon width={22} height={22} />
-          </Link>
-        </div>
+        <a
+          href={telHref(contact.phoneDisplay)}
+          aria-label={`Call ${contact.phoneDisplay}`}
+          className="lf-btn grid size-11 place-items-center rounded-full text-forest"
+        >
+          <PhoneIcon width={22} height={22} />
+        </a>
       </div>
     </header>
   );

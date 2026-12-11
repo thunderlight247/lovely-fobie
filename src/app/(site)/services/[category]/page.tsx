@@ -37,8 +37,8 @@ export default async function CategoryPage({ params }: PageProps) {
     <>
       {/* Plum hero with word texture, image right */}
       <section className="relative overflow-hidden bg-forest text-white">
-        <WordTexture className="text-white/[0.07]" />
-        <div className="relative mx-auto grid max-w-[1300px] items-center gap-10 px-5 pb-6 pt-12 lg:grid-cols-2 lg:px-10 lg:pt-16">
+        <WordTexture className="absolute inset-0 text-white/[0.07]" />
+        <div className="relative mx-auto grid max-w-[1300px] items-center gap-6 px-5 pb-4 pt-5 lg:grid-cols-2 lg:gap-10 lg:px-10 lg:pb-6 lg:pt-16">
           <Reveal className="text-center">
             <nav aria-label="Breadcrumb" className="text-sm text-white/70">
               <Link href="/" className="hover:text-white">Home</Link>
@@ -47,16 +47,17 @@ export default async function CategoryPage({ params }: PageProps) {
               <span aria-hidden> / </span>
               <span aria-current="page" className="text-white">{pillar.title}</span>
             </nav>
-            <h1 className="section-title mt-5">{pillar.title}</h1>
+            <h1 className="section-title mt-3 lg:mt-5">{pillar.title}</h1>
             <p className="mt-2 text-lg font-bold text-white/90">{pillar.subtitle}</p>
             <p className="mx-auto mt-4 max-w-lg leading-relaxed text-white/85">{pillar.blurb}</p>
             {pillar.treatments.length > 0 && (
-              <Link href={`/book/${pillar.id}`} className="btn-primary mt-8 w-full max-w-[300px]">
+              <Link href={`/book/${pillar.id}`} className="btn-primary mt-6 w-full max-w-[300px] lg:mt-8">
                 {pillar.id === "training" ? "Register For A Course" : `Book A ${pillar.id === "skin" ? "Consultation" : "Session"}`}
               </Link>
             )}
           </Reveal>
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] bg-white p-3 shadow-2xl">
+          {/* On phones the photo comes first: an instant overview of the service */}
+          <div className="relative order-first mx-auto aspect-[16/10] w-full max-w-[560px] bg-white p-2 shadow-2xl lg:order-none lg:aspect-[4/3] lg:p-3">
             <div className="relative h-full w-full overflow-hidden">
               <Image src={pillar.images[1]} alt="" fill priority sizes="(min-width:1024px) 560px, 90vw" className="object-cover" />
             </div>

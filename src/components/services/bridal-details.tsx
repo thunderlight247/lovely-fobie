@@ -4,7 +4,7 @@ import { getCatalog } from "@/lib/server/catalog";
 
 function BridalTierTable({ title, rows }: { title: string; rows: readonly BridalTierRow[] }) {
   return (
-    <div className="bg-white p-6 shadow-[0_6px_26px_rgb(61_90_77/0.10)] sm:p-8">
+    <div className="min-w-0 bg-white p-5 shadow-[0_6px_26px_rgb(61_90_77/0.10)] sm:p-8">
       <div className="border-b-2 border-forest pb-3">
         <h3 className="text-[24px] leading-tight text-forest sm:text-[26px]">{title}</h3>
         <p className="mt-1 text-xs uppercase tracking-[0.08em] text-ink/60">
@@ -12,7 +12,30 @@ function BridalTierTable({ title, rows }: { title: string; rows: readonly Bridal
         </p>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
+      {/* Phones: one card per service */}
+      <ul className="mt-4 divide-y divide-tint sm:hidden">
+        {rows.map((row) => (
+          <li key={row.service} className="py-3">
+            <p className="font-medium text-ink">
+              {row.service}
+              {row.duration && (
+                <span className="ml-2 inline-block rounded-[3px] bg-mist px-1.5 py-0.5 text-[11px] font-semibold text-ink/70">{row.duration}</span>
+              )}
+            </p>
+            <dl className="mt-2 grid grid-cols-2 gap-2 text-[14px]">
+              <div className="rounded-md bg-mist px-3 py-2">
+                <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink/60">Regular</dt>
+                <dd className="font-semibold text-forest">{row.regular}</dd>
+              </div>
+              <div className="rounded-md bg-mist px-3 py-2">
+                <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink/60">High End</dt>
+                <dd className="font-semibold text-ink">{row.highEnd}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[460px] text-left text-[15px]">
           <thead>
             <tr className="border-b border-line text-xs uppercase tracking-[0.08em] text-ink/65">
@@ -64,7 +87,7 @@ export async function BridalDetails() {
         </div>
 
         {/* 3 & 4: Packages + Additional Services */}
-        <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
+        <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr] [&>*]:min-w-0">
           <div className="bg-white p-6 shadow-[0_6px_26px_rgb(61_90_77/0.10)] sm:p-8">
             <div className="border-b-2 border-forest pb-3">
               <h3 className="text-[24px] leading-tight text-forest sm:text-[26px]">3. Bridal Makeup Packages</h3>

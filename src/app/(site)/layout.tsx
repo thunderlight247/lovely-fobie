@@ -3,6 +3,7 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { FloatingUI } from "@/components/layout/floating-ui";
+import { TabBar } from "@/components/layout/tab-bar";
 import { BUSINESS } from "@/lib/site";
 import { DEFAULT_BOOKING_TEXT, intlDigits, socialLinks, whatsappHref } from "@/lib/site-settings";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
@@ -34,6 +35,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <main id="main">{children}</main>
       <Footer />
       <FloatingUI />
+      <TabBar />
+      <div aria-hidden className="h-[calc(62px+env(safe-area-inset-bottom))] lg:hidden" />
     </SiteSettingsProvider>
   );
 }

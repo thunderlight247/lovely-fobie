@@ -55,7 +55,7 @@ export function FloatingUI() {
       )}
 
       {!pillHidden && (
-        <div style={{ "--d": "1.3s" } as React.CSSProperties} className="intro fixed bottom-5 left-5 z-30 flex items-center rounded-[4px] bg-forest text-white shadow-lg">
+        <div style={{ "--d": "1.3s" } as React.CSSProperties} className="intro fixed bottom-5 left-5 z-30 hidden items-center rounded-[4px] bg-forest text-white shadow-lg lg:flex">
           <Link href="/products" className="py-3 pl-[18px] pr-2 text-[16px] font-medium sm:text-[17px]">
             Shop Our Products
           </Link>
@@ -71,7 +71,7 @@ export function FloatingUI() {
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"
         style={{ "--d": "1.4s" } as React.CSSProperties}
-        className="intro fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-[18px] bg-[#23352c] px-[18px] py-3 text-[16px] text-white shadow-lg transition-colors hover:bg-forest"
+        className="intro fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-30 inline-flex items-center gap-2 rounded-full bg-[#23352c] px-4 py-3 text-[15px] text-white shadow-lg transition-colors hover:bg-forest lg:bottom-5 lg:right-5 lg:rounded-[18px] lg:px-[18px] lg:text-[16px]"
       >
         <WhatsAppIcon width={18} height={18} />
         <span>Chat</span>

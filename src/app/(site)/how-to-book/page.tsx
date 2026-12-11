@@ -102,11 +102,11 @@ export default async function HowToBookPage() {
               one). We remind you an hour before your appointment, and after your visit we send a thank-you. Here are the three messages:
             </p>
           </Reveal>
-          <ul className="mt-10 grid gap-5 md:grid-cols-3">
+          <ul className="mt-10 grid gap-5 md:grid-cols-3 [&>*]:min-w-0">
             {messages.map((m) => (
               <li key={m.when} className="rounded-[18px] bg-white p-4 shadow-sm">
                 <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-forest">{m.when}</p>
-                <p className="mt-3 whitespace-pre-line rounded-2xl rounded-tl-sm bg-tint px-4 py-3 text-[14px] leading-relaxed text-ink">{m.text}</p>
+                <p className="mt-3 whitespace-pre-line rounded-2xl rounded-tl-sm bg-tint px-4 py-3 text-[14px] leading-relaxed text-ink [overflow-wrap:anywhere]">{m.text}</p>
               </li>
             ))}
           </ul>

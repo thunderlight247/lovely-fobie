@@ -23,7 +23,7 @@ export function VerifyForm() {
             maxLength={7}
             required
             autoFocus
-            className={`${inputClass} text-center text-[24px] tracking-[0.4em]`}
+            className={`lf-big ${inputClass} text-center text-[24px] tracking-[0.4em]`}
           />
         </div>
         <SubmitButton pendingText="Checking…" className="w-full">
