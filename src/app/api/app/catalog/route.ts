@@ -15,11 +15,23 @@ import { BUSINESS } from "@/lib/site";
  * keep the app (src/lib/api.ts) in step.
  */
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
+/**
+ * CORS: native apps ignore it, so this only decides which websites may read
+ * the response: this site itself and localhost (Expo web during development).
+ */
+const ALLOWED = [/^https:\/\/(www\.)?lovelyfobieghc\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/];
+
+function cors(request: Request): Record<string, string> {
+  const origin = request.headers.get("origin");
+  const headers: Record<string, string> = { Vary: "Origin" };
+  if (origin && ALLOWED.some((re) => re.test(origin))) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = "GET, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type";
+    headers["Access-Control-Max-Age"] = "600";
+  }
+  return headers;
+}
 
 function siteUrl(request: Request): string {
   return (process.env.SITE_URL ?? "").trim().replace(/\/$/, "") || new URL(request.url).origin;
@@ -29,7 +41,7 @@ export async function GET(request: Request) {
   const base = siteUrl(request);
   const abs = (path: string) => (/^https?:\/\//.test(path) ? path : `${base}${path.startsWith("/") ? "" : "/"}${path}`);
   const [catalog, reviews] = await Promise.all([getCatalog(), publishedReviews(6)]);
-  const { settings, pillars, products } = catalog;
+  const { settings, pillars, products, images } = catalog;
 
   const body = {
     version: 1,
@@ -47,6 +59,11 @@ export async function GET(request: Request) {
       googleProfileUrl: settings.contact.googleProfileUrl,
     },
     announcement: settings.announcement.show ? settings.announcement.text : null,
+    announcementButton: settings.announcement.show ? settings.announcement.buttonLabel || null : null,
+    /** Owner-editable photo slots (Studio Desk → Photos), e.g. logo, home-hero, gallery-1 */
+    images: Object.fromEntries(
+      Object.entries(images).map(([id, img]) => [id, { src: abs(img.src), alt: img.alt, width: img.width ?? null, height: img.height ?? null }]),
+    ),
     hours: settings.hours,
     policies: settings.policies,
     pillars: pillars.map((p) => ({
@@ -86,10 +103,10 @@ export async function GET(request: Request) {
   };
 
   return NextResponse.json(body, {
-    headers: { ...CORS, "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600" },
+    headers: { ...cors(request), "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600" },
   });
 }
 
-export function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS });
+export function OPTIONS(request: Request) {
+  return new Response(null, { status: 204, headers: cors(request) });
 }

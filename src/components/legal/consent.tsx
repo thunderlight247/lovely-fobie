@@ -39,6 +39,4 @@ export function LegalLink({ href, children }: { href: string; children: ReactNod
   );
 }
 
-/** Shown next to every Paystack amount: the customer pays Paystack's fee on top. */
-export const PAYSTACK_FEE_NOTE =
-  "Paystack adds a small processing fee (1.95%) when you pay. Your booking or product price stays the same.";
+export { PAYSTACK_FEE_NOTE } from "@/lib/legal";

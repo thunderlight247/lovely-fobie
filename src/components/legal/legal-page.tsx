@@ -4,16 +4,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getCatalog } from "@/lib/server/catalog";
 import { BUSINESS } from "@/lib/site";
 import { whatsappHref, type ContactSettings } from "@/lib/site-settings";
+import { LEGAL_LINKS, LEGAL_UPDATED } from "@/lib/legal";
 
-export const LEGAL_UPDATED = "11 December 2026";
-
-export const LEGAL_LINKS = [
-  { href: "/privacy", label: "Privacy Policy" },
-  { href: "/terms", label: "Terms & Conditions" },
-  { href: "/refunds", label: "Refund Policy" },
-  { href: "/cookies", label: "Cookies" },
-  { href: "/accessibility", label: "Accessibility" },
-] as const;
+export { LEGAL_LINKS, LEGAL_UPDATED };
 
 /** Shared layout for the legal pages: readable column, contents, contact box. */
 export async function LegalPage({
