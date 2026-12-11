@@ -121,6 +121,7 @@ export async function Footer() {
           © {new Date().getFullYear()} {BUSINESS.name}. All rights reserved. Photos of our work belong to us; product photos and brand names
           belong to their owners.
         </p>
+        <p className="mt-2 text-[13px] text-white/70">Developed by Light</p>
       </div>
     </footer>
   );

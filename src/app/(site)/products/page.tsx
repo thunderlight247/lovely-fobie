@@ -16,8 +16,8 @@ export default async function ProductsPage() {
   return (
     <>
       <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Products" }]} title="Shop Our Products">
-        Moisture and styling essentials chosen by our team. Pay securely online with card or Mobile Money, or order on
-        WhatsApp and the front desk will confirm availability.
+        Moisture and styling essentials chosen by our team. Tap Buy Now and pay securely online with card or Mobile
+        Money, then collect at the studio or arrange delivery.
       </PageHeader>
       <section className="px-6 pb-20 lg:px-10">
         <Suspense fallback={null}>

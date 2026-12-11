@@ -44,7 +44,7 @@ export function OrderReturn() {
         } else {
           setMessage(
             data.status === "abandoned"
-              ? "The payment was not completed. You can try again or order on WhatsApp."
+              ? "The payment was not completed. You can try again with Buy Now."
               : data.error || "We could not confirm this payment. If you were charged, send your reference to the front desk on WhatsApp.",
           );
           setState("failed");
