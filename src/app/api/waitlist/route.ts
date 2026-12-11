@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { getCatalog } from "@/lib/server/catalog";
 import { getDb, nowIso } from "@/lib/server/db";
 import { cleanText, ipHash } from "@/lib/server/records";
+import { FORBIDDEN_ORIGIN, sameOrigin } from "@/lib/server/request-guard";
 
 /** Adds a client to the waiting list (told by SMS when a slot frees up). */
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return NextResponse.json(FORBIDDEN_ORIGIN, { status: 403 });
   const db = getDb();
   if (!db) return NextResponse.json({ error: "Please try again shortly." }, { status: 503 });
   let body: Record<string, unknown>;
@@ -13,6 +15,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
+  if (body.consent !== true) return NextResponse.json({ error: "Please tick the box to agree to be contacted." }, { status: 400 });
   const name = cleanText(body.name, 120);
   const phone = cleanText(body.phone, 40);
   if (name.length < 2) return NextResponse.json({ error: "Please enter your name." }, { status: 400 });

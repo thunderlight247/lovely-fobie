@@ -3,6 +3,7 @@ import { cleanConsultationAnswers } from "@/lib/consultation-form";
 import { getDb, nowIso } from "@/lib/server/db";
 import { findGuideGrant } from "@/lib/server/guides";
 import { overLimit } from "@/lib/server/rate-limit";
+import { FORBIDDEN_ORIGIN, sameOrigin } from "@/lib/server/request-guard";
 
 /**
  * Saves the client consultation form. Only holders of a valid private link
@@ -10,9 +11,10 @@ import { overLimit } from "@/lib/server/rate-limit";
  * updates the answers.
  */
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return NextResponse.json(FORBIDDEN_ORIGIN, { status: 403 });
   const db = getDb();
   if (!db) return NextResponse.json({ error: "Please try again shortly." }, { status: 503 });
-  let body: { token?: unknown; answers?: unknown };
+  let body: { token?: unknown; answers?: unknown; consent?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -20,6 +22,9 @@ export async function POST(request: Request) {
   }
   const grant = typeof body.token === "string" ? await findGuideGrant(db, body.token) : null;
   if (!grant) return NextResponse.json({ error: "This link is no longer active." }, { status: 403 });
+  if (body.consent !== true) {
+    return NextResponse.json({ error: "Please tick the box to agree to us using your answers for your consultation." }, { status: 400 });
+  }
   if (await overLimit(db, `consult-form:${grant.id}`, 30, 3_600_000)) {
     return NextResponse.json({ error: "Too many saves. Please wait a little and try again." }, { status: 429 });
   }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LEGAL_LINKS } from "@/components/legal/legal-page";
 import { BUSINESS, PILLARS } from "@/lib/site";
 import { DEFAULT_BOOKING_TEXT, socialLinks, telHref, whatsappHref } from "@/lib/site-settings";
 import { getCatalog } from "@/lib/server/catalog";
@@ -108,8 +109,18 @@ export async function Footer() {
         </p>
         <p className="mt-1">In partnership with {BUSINESS.partner}.</p>
       </div>
-      <div className="bg-ink px-6 py-4 text-center text-[14px] text-white/85">
-        {BUSINESS.shortName}™, All Rights Reserved. © {new Date().getFullYear()}
+      <div className="bg-ink px-6 py-5 text-center text-[14px] text-white/85">
+        <nav aria-label="Policies" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          {LEGAL_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="hover:text-gold hover:underline">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mt-3">
+          © {new Date().getFullYear()} {BUSINESS.name}. All rights reserved. Photos of our work belong to us; product photos and brand names
+          belong to their owners.
+        </p>
       </div>
     </footer>
   );

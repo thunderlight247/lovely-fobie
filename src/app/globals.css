@@ -238,3 +238,197 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Button states (website + Studio Desk). Unlayered on purpose so the  */
+/* state always wins over a button's own colours.                     */
+/*   default · hover · focus · pressed · disabled · loading · success  */
+/*   error · selected · expanded · current · dragged                   */
+/* ------------------------------------------------------------------ */
+.btn-primary,
+.btn-light,
+.lf-btn {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.25s var(--ease-theme),
+    color 0.25s var(--ease-theme),
+    border-color 0.25s var(--ease-theme),
+    box-shadow 0.25s var(--ease-theme),
+    transform 0.12s ease-out;
+}
+/* focus: a clear keyboard ring */
+:is(.btn-primary, .btn-light, .lf-btn, .lf-choice):focus-visible {
+  outline: 3px solid var(--color-forest);
+  outline-offset: 3px;
+}
+/* pressed */
+:is(.btn-primary, .btn-light, .lf-btn, .lf-choice):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+  transform: translateY(1px) scale(0.98);
+}
+/* disabled */
+:is(.btn-primary, .btn-light, .lf-btn, .lf-choice):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+/* loading */
+:is(.btn-primary, .btn-light, .lf-btn)[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.9;
+}
+:is(.btn-primary, .btn-light, .lf-btn)[aria-busy="true"]::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: lf-spin 0.7s linear infinite;
+}
+/* success */
+:is(.btn-primary, .btn-light, .lf-btn)[data-state="success"] {
+  background-color: #157347;
+  border-color: #157347;
+  color: #fff;
+}
+:is(.btn-primary, .btn-light, .lf-btn)[data-state="success"]::before {
+  content: "✓";
+  font-weight: 800;
+}
+/* error */
+:is(.btn-primary, .btn-light, .lf-btn)[data-state="error"] {
+  border-color: #b42318;
+  box-shadow: 0 0 0 3px rgb(180 35 24 / 0.25);
+  animation: lf-shake 0.4s ease-in-out;
+}
+/* selected (choice chips, toggles, tabs) */
+:is(.lf-btn, .lf-choice):is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) {
+  box-shadow: inset 0 0 0 2px var(--color-forest);
+}
+/* expanded (menus, accordions): chevrons turn */
+[aria-expanded="true"] .lf-chevron {
+  transform: rotate(180deg);
+}
+.lf-chevron {
+  transition: transform 0.25s var(--ease-theme);
+}
+:is(.lf-btn)[aria-expanded="true"] {
+  background-color: var(--color-tint);
+  color: var(--color-forest-deep);
+}
+/* current page */
+.lf-btn[aria-current="page"] {
+  background-color: var(--color-forest);
+  color: #fff;
+}
+/* dragged: drop zones light up, dragged items lift */
+.lf-drop[data-dragging] {
+  border-color: var(--color-forest);
+  background-color: var(--color-tint);
+  transform: scale(1.01);
+}
+.lf-drop {
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+[data-dragged="true"],
+[aria-grabbed="true"] {
+  cursor: grabbing;
+  opacity: 0.92;
+  transform: rotate(1.5deg) scale(1.02);
+  box-shadow: 0 14px 30px rgb(15 59 39 / 0.25);
+}
+
+/* Phone tab bar: the raised pill springs to the chosen tab */
+.lf-tab-pill {
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.lf-tab-pill > span {
+  animation: lf-pill-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.lf-tab-item > .lf-tab-lift {
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.2s;
+}
+
+@keyframes lf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lf-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+@keyframes lf-pill-pop {
+  0% {
+    transform: translate(-50%, -2px) scale(0.85, 0.8);
+  }
+  60% {
+    transform: translate(-50%, -14px) scale(1.06, 1.04);
+  }
+  100% {
+    transform: translate(-50%, -10px) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-tab-pill,
+  .lf-tab-pill > span,
+  .lf-tab-item > .lf-tab-lift,
+  .lf-chevron,
+  .lf-drop,
+  :is(.btn-primary, .btn-light, .lf-btn)[data-state="error"] {
+    animation: none !important;
+    transition: none !important;
+  }
+  :is(.btn-primary, .btn-light, .lf-btn)[aria-busy="true"]::before {
+    animation-duration: 2s;
+  }
+}
+
+/* Legal pages */
+.legal h2 {
+  margin-top: 2.25rem;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  color: var(--color-forest-deep);
+}
+.legal h3 {
+  margin-top: 1.25rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.legal p,
+.legal ul {
+  margin-top: 0.75rem;
+}
+.legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.legal li + li {
+  margin-top: 0.35rem;
+}
+.legal a {
+  color: var(--color-forest);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

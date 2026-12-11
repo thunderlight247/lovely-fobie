@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ConsentBox, LegalLink } from "@/components/legal/consent";
+
 import { CheckIcon } from "@/components/ui/icons";
 
 const input =
@@ -14,6 +16,7 @@ export function WaitlistForm({ services, initialService }: { services: { slug: s
   const [time, setTime] = useState("Any time");
   const [state, setState] = useState<"idle" | "saving" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
   const groups = [...new Set(services.map((s) => s.group))];
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -24,7 +27,7 @@ export function WaitlistForm({ services, initialService }: { services: { slug: s
     const res = await fetch("/api/waitlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: f.get("name"), phone: f.get("phone"), service, days, time, notes: f.get("notes") }),
+      body: JSON.stringify({ consent: agreed, name: f.get("name"), phone: f.get("phone"), service, days, time, notes: f.get("notes") }),
     }).catch(() => null);
     const data = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : { error: "Network error. Please try again." };
     if (!res?.ok) {
@@ -120,7 +123,17 @@ export function WaitlistForm({ services, initialService }: { services: { slug: s
         <textarea name="notes" rows={2} maxLength={400} className={input} />
       </label>
       {error && <p role="alert" className="rounded-md bg-[#fceeee] px-4 py-3 text-[14px] text-[#a12626]">{error}</p>}
-      <button type="submit" disabled={state === "saving"} className="btn-primary w-full py-4 disabled:opacity-60">
+      <ConsentBox id="waitlist-consent" checked={agreed} onChange={setAgreed}>
+        I agree that Lovely Fobie may text me about a free slot and keep my details for this, as explained in the{" "}
+        <LegalLink href="/privacy">Privacy Policy</LegalLink>.
+      </ConsentBox>
+      <button
+        type="submit"
+        disabled={state === "saving" || !agreed}
+        aria-busy={state === "saving" || undefined}
+        data-state={error ? "error" : undefined}
+        className="btn-primary w-full py-4"
+      >
         {state === "saving" ? "Saving…" : "Join The Waiting List"}
       </button>
     </form>

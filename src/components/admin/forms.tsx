@@ -1,10 +1,28 @@
 "use client";
 
-import { useActionState, useEffect, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/admin/actions";
 export { inputClass, labelClass } from "./styles";
 
+
+/** The latest result of the surrounding ActionForm (drives success/error states). */
+const FormResult = createContext<FormState | null>(null);
+
+function useResultFlash(): "success" | "error" | undefined {
+  const state = useContext(FormResult);
+  const first = useRef(state);
+  const [flash, setFlash] = useState<"success" | "error" | undefined>();
+  useEffect(() => {
+    if (!state || state === first.current || state.next) return;
+    const kind = state.error ? "error" : state.message || state.secret ? "success" : undefined;
+    if (!kind) return;
+    setFlash(kind);
+    const t = setTimeout(() => setFlash(undefined), 2200);
+    return () => clearTimeout(t);
+  }, [state]);
+  return flash;
+}
 
 export function SubmitButton({
   children,
@@ -22,6 +40,7 @@ export function SubmitButton({
   value?: string;
 }) {
   const { pending } = useFormStatus();
+  const flash = useResultFlash();
   const tone =
     variant === "primary"
       ? "bg-forest text-white hover:bg-forest-deep"
@@ -34,7 +53,9 @@ export function SubmitButton({
       name={name}
       value={value}
       disabled={pending}
-      className={`inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[14px] font-bold transition-colors disabled:opacity-60 ${tone} ${className}`}
+      aria-busy={pending || undefined}
+      data-state={pending ? undefined : flash}
+      className={`lf-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[14px] font-bold ${tone} ${className}`}
     >
       {pending ? pendingText : children}
     </button>
@@ -56,10 +77,12 @@ export function ActionForm({
     if (state.next) window.location.assign(state.next);
   }, [state.next]);
   return (
-    <form action={formAction} className={className}>
-      {children}
-      <FormMessages state={state} />
-    </form>
+    <FormResult.Provider value={state}>
+      <form action={formAction} className={className}>
+        {children}
+        <FormMessages state={state} />
+      </form>
+    </FormResult.Provider>
   );
 }
 

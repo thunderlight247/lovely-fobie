@@ -51,6 +51,7 @@ export function ContactForm({ v }: { v: ContactSettings }) {
         <Text name="tiktok" label="TikTok" hint="handle" value={v.tiktok} maxLength={60} />
       </div>
       <Text name="googleReviewUrl" label="Google review link" value={v.googleReviewUrl} maxLength={300} type="url" />
+      <Text name="googleProfileUrl" label="Google profile link (where all reviews can be read)" value={v.googleProfileUrl} maxLength={300} type="url" />
       <SubmitButton>Save Contact Details</SubmitButton>
     </ActionForm>
   );

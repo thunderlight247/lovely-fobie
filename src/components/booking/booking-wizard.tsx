@@ -1,5 +1,6 @@
 "use client";
 
+import { ConsentBox, LegalLink, PAYSTACK_FEE_NOTE } from "@/components/legal/consent";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -333,6 +334,7 @@ export function BookingWizard({
   const [stepIndex, setStepIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [deposit, setDeposit] = useState<
     | { state: "checking" }
     | {
@@ -488,6 +490,7 @@ export function BookingWizard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          consent: agreed,
           email: draft.email.trim(),
           service: service.slug,
           details: {
@@ -858,9 +861,27 @@ export function BookingWizard({
                 <span className="whitespace-nowrap text-[24px] font-semibold text-forest-deep">GHS {amountDue}</span>
               </div>
               {!payInFull && <p className="mt-1 text-[13px] text-ink/65">The balance is paid at the studio after your service.</p>}
+              <p className="mt-2 flex gap-1.5 text-[12px] leading-snug text-ink/65">
+                <span aria-hidden>ⓘ</span>
+                {PAYSTACK_FEE_NOTE}
+              </p>
+            </div>
+            <div className="mt-4">
+              <ConsentBox id="booking-consent" checked={agreed} onChange={setAgreed}>
+                I agree to the <LegalLink href="/terms">Terms</LegalLink> and <LegalLink href="/privacy">Privacy Policy</LegalLink>, and to
+                receive booking messages by SMS and email. I understand the {payInFull ? "payment" : "deposit"} is{" "}
+                <LegalLink href="/refunds">not refunded</LegalLink>, but can be moved to a new date if I tell the salon at least 24 hours before.
+              </ConsentBox>
             </div>
             <div className="mt-4 grid gap-3">
-              <button type="button" onClick={payDeposit} disabled={submitting} className="btn-primary w-full py-4 text-[16px] disabled:opacity-60">
+              <button
+                type="button"
+                onClick={payDeposit}
+                disabled={submitting || !agreed}
+                aria-busy={submitting || undefined}
+                data-state={error ? "error" : undefined}
+                className="btn-primary w-full py-4 text-[16px]"
+              >
                 {submitting ? "Opening secure checkout…" : `Pay GHS ${amountDue} & Confirm Booking`}
               </button>
               <p className="text-center text-[13px] leading-relaxed text-ink/65">

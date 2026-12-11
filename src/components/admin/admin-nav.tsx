@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-type IconName = "home" | "calendar" | "cash" | "tag" | "photo" | "book" | "team" | "user" | "people" | "page" | "clock";
+type IconName = "home" | "calendar" | "cash" | "tag" | "photo" | "book" | "team" | "user" | "people" | "page" | "clock" | "star";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />,
   calendar: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -172,7 +173,7 @@ const PRIMARY = ["/admin", "/admin/bookings", "/admin/clients", "/admin/payments
 
 const GROUPS: { title: string; hrefs: string[] }[] = [
   { title: "Daily work", hrefs: ["/admin", "/admin/bookings", "/admin/waitlist", "/admin/clients", "/admin/payments", "/admin/guides"] },
-  { title: "Shop & website", hrefs: ["/admin/catalog", "/admin/images", "/admin/content"] },
+  { title: "Shop & website", hrefs: ["/admin/catalog", "/admin/images", "/admin/reviews", "/admin/content"] },
   { title: "Admin", hrefs: ["/admin/activity", "/admin/team", "/admin/account"] },
 ];
 
@@ -202,6 +203,8 @@ export function MobileNav({
   const panelRef = useRef<HTMLDivElement>(null);
   const current = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => isActive(pathname, i.href));
   const primary = PRIMARY.map((h) => items.find((i) => i.href === h)).filter(Boolean) as NavItem[];
+  const primaryIndex = primary.findIndex((i) => current?.href === i.href);
+  const tabIndex = open || primaryIndex < 0 ? 4 : primaryIndex;
   const moreCount = items.filter((i) => !PRIMARY.includes(i.href)).reduce((n, i) => n + (i.count ?? 0), 0);
 
   // Close on navigation and on Escape; lock page scroll while open.
@@ -241,25 +244,38 @@ export function MobileNav({
 
       <nav
         aria-label="Dashboard"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(15_59_39/0.06)] lg:hidden"
       >
-        {primary.map((item) => {
-          const active = isActive(pathname, item.href);
+        {/* The raised pill: slides with a spring to the chosen tab */}
+        <span
+          aria-hidden
+          className="lf-tab-pill pointer-events-none absolute inset-y-0 left-0 w-1/5"
+          style={{ transform: `translateX(${tabIndex * 100}%)` }}
+        >
+          <span
+            key={tabIndex}
+            className="absolute left-1/2 top-1 h-[58px] w-[68px] rounded-2xl bg-forest shadow-[0_10px_20px_rgb(14_85_54/0.35)] ring-4 ring-white"
+            style={{ transform: "translate(-50%, -10px)" }}
+          />
+        </span>
+        {primary.map((item, i) => {
+          const active = i === tabIndex;
           return (
             <Link
               key={item.href}
               href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${active ? "text-forest" : "text-ink/60"}`}
+              aria-current={isActive(pathname, item.href) ? "page" : undefined}
+              className="lf-tab-item relative z-10 flex min-h-16 flex-col items-center justify-center text-[11px] font-bold"
             >
-              {active && <span className="absolute inset-x-4 top-0 h-[3px] rounded-b bg-forest" />}
-              <NavIcon name={item.icon} />
-              {item.label}
-              {!!item.count && (
-                <span className="absolute left-[calc(50%+6px)] top-2 min-w-[18px] rounded-full bg-gold px-1 text-center text-[10px] leading-[18px] text-gold-ink">
-                  {item.count > 99 ? "99+" : item.count}
-                </span>
-              )}
+              <span className={`lf-tab-lift relative flex flex-col items-center gap-0.5 ${active ? "-translate-y-2.5 text-white" : "text-ink/60"}`}>
+                <NavIcon name={item.icon} />
+                {item.label}
+                {!!item.count && (
+                  <span className="absolute -right-3 -top-1.5 min-w-[18px] rounded-full bg-gold px-1 text-center text-[10px] leading-[18px] text-gold-ink">
+                    {item.count > 99 ? "99+" : item.count}
+                  </span>
+                )}
+              </span>
             </Link>
           );
         })}
@@ -267,17 +283,18 @@ export function MobileNav({
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={open}
-          className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-            current && !PRIMARY.includes(current.href) ? "text-forest" : "text-ink/60"
-          }`}
+          aria-haspopup="dialog"
+          className="lf-tab-item relative z-10 flex min-h-16 flex-col items-center justify-center text-[11px] font-bold"
         >
-          <MenuIcon open={false} />
-          Menu
-          {moreCount > 0 && (
-            <span className="absolute left-[calc(50%+6px)] top-2 min-w-[18px] rounded-full bg-gold px-1 text-center text-[10px] leading-[18px] text-gold-ink">
-              {moreCount}
-            </span>
-          )}
+          <span className={`lf-tab-lift relative flex flex-col items-center gap-0.5 ${tabIndex === 4 ? "-translate-y-2.5 text-white" : "text-ink/60"}`}>
+            <MenuIcon open={false} />
+            Menu
+            {moreCount > 0 && (
+              <span className="absolute -right-3 -top-1.5 min-w-[18px] rounded-full bg-gold px-1 text-center text-[10px] leading-[18px] text-gold-ink">
+                {moreCount}
+              </span>
+            )}
+          </span>
         </button>
       </nav>
 

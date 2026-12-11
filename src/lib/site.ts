@@ -207,7 +207,7 @@ export const TREATMENTS: readonly Treatment[] = [
     description:
       "Potent treatment for repairing and rebuilding weak and fragile hair strands. We use hydrolysed protein activated with heat so it penetrates the hair shaft and repairs damage—especially from repeated heat and chemicals. Ideal for breakage and excessive shedding. Because clients react differently, we perform an allergy test before proceeding.",
     benefits: [
-      "Rebuilds compromised hair structure and stops breakage",
+      "Strengthens weakened hair and helps reduce breakage",
       "Significantly reduces excessive shedding and snapping",
       "Repairs damage from repeated heat or chemical use",
       "Includes a pre-service allergy patch check and balancing moisture",
@@ -646,7 +646,7 @@ export const TREATMENTS: readonly Treatment[] = [
     benefits: [
       "Evidence-based pharmaceutical skincare evaluation",
       "Identifies irritants and comedogenic ingredients in current routine",
-      "Customized AM/PM routine protocol with proven actives",
+      "Customized AM/PM routine with well-researched actives",
       "Direct access to dermatologist-grade authentic products",
     ],
     steps: [
@@ -668,9 +668,9 @@ export const TREATMENTS: readonly Treatment[] = [
     duration: "In-Store & Online",
     shortNote: "Authentic dermatological brands, cleansers, serums, and sunscreens",
     description:
-      "Carefully vetted, 100% authentic dermatological and hair care products selected by our PharmD team. From barrier-repairing ceramides and gentle chemical exfoliants to mineral sunscreens leaving zero white cast.",
+      "Carefully vetted, authentic dermatological and hair care products from trusted suppliers, selected by our PharmD team. From barrier-repairing ceramides and gentle chemical exfoliants to mineral sunscreens chosen to leave little or no white cast.",
     benefits: [
-      "100% genuine guaranteed products—no counterfeit cosmetics",
+      "Genuine products from trusted suppliers: we do not stock counterfeit cosmetics",
       "Safe formulations for melanin-rich skin",
       "PharmD on-site guidance to choose the right concentration",
       "Hair and scalp wellness supplements available",

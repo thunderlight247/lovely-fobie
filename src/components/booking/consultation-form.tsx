@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ConsentBox, LegalLink } from "@/components/legal/consent";
+
 import { CONSULTATION_INTRO, CONSULTATION_SECTIONS, type ConsultationAnswers, type FormField } from "@/lib/consultation-form";
 import { CheckIcon } from "@/components/ui/icons";
 
@@ -11,6 +13,7 @@ export function ConsultationForm({ token, initial, submitted }: { token: string;
   const [answers, setAnswers] = useState<ConsultationAnswers>(initial);
   const [state, setState] = useState<"idle" | "saving" | "saved">(submitted ? "saved" : "idle");
   const [error, setError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(submitted);
 
   const set = (id: string, value: string | string[]) => {
     setAnswers((a) => ({ ...a, [id]: value }));
@@ -25,7 +28,7 @@ export function ConsultationForm({ token, initial, submitted }: { token: string;
       const res = await fetch("/api/consultation-form", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, answers }),
+        body: JSON.stringify({ token, answers, consent: agreed }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not save. Please try again.");
@@ -114,7 +117,18 @@ export function ConsultationForm({ token, initial, submitted }: { token: string;
           {error}
         </p>
       )}
-      <button type="submit" disabled={state === "saving"} className="btn-primary w-full py-4 text-[16px] disabled:opacity-60">
+      <ConsentBox id="consult-consent" checked={agreed} onChange={setAgreed}>
+        I agree that Lovely Fobie may use these answers, including health information, only to prepare and give my consultation, as
+        explained in the <LegalLink href="/privacy">Privacy Policy</LegalLink>. The consultation is hair and beauty advice, not a medical
+        diagnosis.
+      </ConsentBox>
+      <button
+        type="submit"
+        disabled={state === "saving" || !agreed}
+        aria-busy={state === "saving" || undefined}
+        data-state={state === "saved" ? "success" : error ? "error" : undefined}
+        className="btn-primary w-full py-4 text-[16px]"
+      >
         {state === "saving" ? "Saving…" : state === "saved" ? "Update My Answers" : "Submit My Consultation Form"}
       </button>
     </form>

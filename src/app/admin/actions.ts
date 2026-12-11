@@ -26,7 +26,8 @@ import {
 } from "@/lib/server/auth";
 import { hashPassword, temporaryPassword, verifyPassword } from "@/lib/server/crypto";
 import { cleanDate, cleanText, createBooking, getBooking, updateBooking } from "@/lib/server/records";
-import { notifyBooking } from "@/lib/server/notify";
+import { notifyBooking, sendSms } from "@/lib/server/notify";
+import { overLimit } from "@/lib/server/rate-limit";
 import { notifyWaitlistOfSlot } from "@/lib/server/waitlist";
 import { REWARD_NAME, STARS_FOR_REWARD, referralSummary } from "@/lib/server/referrals";
 
@@ -831,12 +832,14 @@ export async function saveSiteContentAction(_prev: FormState, form: FormData): P
       facebook: str(form, "facebook", 60).replace(/^@/, ""),
       tiktok: str(form, "tiktok", 60).replace(/^@/, ""),
       googleReviewUrl: str(form, "googleReviewUrl", 300),
+      googleProfileUrl: str(form, "googleProfileUrl", 300),
     };
     if (!PHONE_OK(contact.phoneDisplay) || !contact.phoneDisplay) return { error: "Please enter the main phone number." };
     if (!contact.whatsapp || !PHONE_OK(contact.whatsapp)) return { error: "Please enter the WhatsApp number bookings go to." };
     if (!PHONE_OK(contact.phone2Display)) return { error: "The second phone number looks incomplete." };
     if (contact.address.length < 5) return { error: "Please enter the studio address." };
     if (contact.googleReviewUrl && !/^https:\/\//.test(contact.googleReviewUrl)) return { error: "The Google review link should start with https://" };
+    if (contact.googleProfileUrl && !/^https:\/\//.test(contact.googleProfileUrl)) return { error: "The Google profile link should start with https://" };
     await saveSetting(db, "contact", contact, staff.id);
   } else if (section === "hours") {
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -867,4 +870,68 @@ export async function saveSiteContentAction(_prev: FormState, form: FormData): P
   await logActivity(db, staff.id, "content", `${labels[section]} updated`, "/admin/content");
   refreshCatalog();
   return { message: `${labels[section]} saved. The website shows it now.` };
+}
+
+/* ------------------------------------------------------------------ */
+/* Google reviews shown on the website (owner)                         */
+/* ------------------------------------------------------------------ */
+
+export async function saveReviewAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const id = Number(form.get("id")) || null;
+  const author = str(form, "author", 80);
+  const body = str(form, "body", 1200);
+  const rating = Number(form.get("rating"));
+  const date = str(form, "reviewDate", 10);
+  const service = str(form, "service", 80) || null;
+  const visible = form.get("visible") === "on" ? 1 : 0;
+  const sort = Math.max(0, Math.min(999, Number(form.get("sortOrder")) || 0));
+  if (author.length < 2) return { error: "Please enter the reviewer's name as it appears on Google." };
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Please choose the star rating (1 to 5)." };
+  if (body.length < 5) return { error: "Please paste the review text." };
+  if (date && !/^\d{4}-\d{2}(-\d{2})?$/.test(date)) return { error: "Please choose the month of the review." };
+  if (id) {
+    await db
+      .prepare(
+        "UPDATE reviews SET author = ?, rating = ?, body = ?, review_date = ?, service = ?, visible = ?, sort_order = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+      )
+      .bind(author, rating, body, date || null, service, visible, sort, nowIso(), staff.id, id)
+      .run();
+  } else {
+    await db
+      .prepare(
+        "INSERT INTO reviews (author, rating, body, review_date, service, visible, sort_order, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(author, rating, body, date || null, service, visible, sort, nowIso(), nowIso(), staff.id)
+      .run();
+  }
+  await logActivity(db, staff.id, "content", `${id ? "Updated" : "Added"} the Google review by ${author}${visible ? "" : " (hidden)"}`);
+  revalidatePath("/", "layout");
+  return { message: id ? "Review saved." : "Review added to the website." };
+}
+
+export async function removeReviewAction(form: FormData) {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  const row = await db.prepare("SELECT author FROM reviews WHERE id = ?").bind(id).first<{ author: string }>();
+  if (!row) return;
+  await db.prepare("DELETE FROM reviews WHERE id = ?").bind(id).run();
+  await logActivity(db, staff.id, "content", `Removed the Google review by ${row.author}`);
+  revalidatePath("/", "layout");
+}
+
+/** Owner check that SMS (Arkesel) works: sends one short test text. */
+export async function sendTestSmsAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const phone = str(form, "phone", 30);
+  if (phone.replace(/\D/g, "").length < 9) return { error: "Enter the phone number to send the test to." };
+  if (await overLimit(db, `test-sms:${staff.id}`, 5, 3_600_000)) return { error: "That's 5 tests this hour. Please wait a little." };
+  const result = await sendSms(phone, "Lovely Fobie test: SMS messages from the website are working.");
+  await logActivity(db, staff.id, "team", `Sent a test SMS (${result.status})`);
+  if (result.status === "sent") return { message: "Test SMS sent. It should arrive within a minute, from LovelyFobie." };
+  if (result.status === "skipped") return { error: "SMS is not set up: the Arkesel key is missing on Cloudflare." };
+  return { error: `Arkesel did not send it: ${result.detail ?? "unknown error"}. Check the key and that the sender ID LovelyFobie is approved.` };
 }

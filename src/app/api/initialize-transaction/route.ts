@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { findProduct, productTotalPesewas } from "@/lib/products";
 import { getCatalog } from "@/lib/server/catalog";
 import { overLimit } from "@/lib/server/rate-limit";
+import { FORBIDDEN_ORIGIN, sameOrigin } from "@/lib/server/request-guard";
 import { depositFor, peopleFromAnswer } from "@/lib/deposits";
 
 /** Domain for placeholder emails when a client books with phone only. */
@@ -64,6 +65,7 @@ function siteOrigin(request: Request): string {
 }
 
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return NextResponse.json(FORBIDDEN_ORIGIN, { status: 403 });
   // Limit checkouts per visitor network so the calendar cannot be flooded.
   const limitDb = getDb();
   if (limitDb) {
@@ -80,6 +82,9 @@ export async function POST(request: Request) {
   }
   if (!isRecord(body)) {
     return NextResponse.json({ error: "Request body must be a JSON object." }, { status: 400 });
+  }
+  if (body.consent !== true) {
+    return NextResponse.json({ error: "Please tick the box to agree to the terms and privacy policy." }, { status: 400 });
   }
 
   // Paystack needs an email. Deposit bookings may leave it out (many clients use

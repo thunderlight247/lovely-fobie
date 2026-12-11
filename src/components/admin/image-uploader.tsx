@@ -39,6 +39,8 @@ async function preparePhoto(file: File, keepTransparency: boolean) {
   return { blob, width, height };
 }
 
+const MAX_ORIGINAL_BYTES = 25 * 1024 * 1024;
+
 export function ImageUploader({
   slot,
   label,
@@ -64,10 +66,26 @@ export function ImageUploader({
     if (input.current) input.current.value = "";
   }
 
+  const [dragging, setDragging] = useState(false);
+  const [saved, setSaved] = useState(false);
+
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (file) await openFile(file);
+  }
+
+  async function openFile(file: File) {
     setError(null);
+    setSaved(false);
+    // Quick checks before opening; the server checks the real file contents again.
+    if (file.type && !file.type.startsWith("image/")) {
+      setError("That is not a photo. Please choose a JPEG, PNG or WebP image.");
+      return;
+    }
+    if (file.size > MAX_ORIGINAL_BYTES) {
+      setError(`That photo is too large (${(file.size / 1048576).toFixed(0)} MB). Please choose one under 25 MB.`);
+      return;
+    }
     setBusy("reading");
     try {
       const photo = await preparePhoto(file, cutout);
@@ -94,6 +112,8 @@ export function ImageUploader({
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Upload failed.");
       reset();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
@@ -114,12 +134,31 @@ export function ImageUploader({
         aria-label={`Choose a new photo for ${label}`}
       />
       {!prepared ? (
-        <label
-          htmlFor={`file-${slot}`}
-          className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md bg-forest px-4 text-[14px] font-bold text-white hover:bg-forest-deep"
+        <div
+          data-dragging={dragging || undefined}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) void openFile(file);
+          }}
+          className="lf-drop flex flex-wrap items-center gap-3 rounded-lg border-2 border-dashed border-transparent p-1"
         >
-          {busy === "reading" ? "Opening…" : "Replace photo"}
-        </label>
+          <label
+            htmlFor={`file-${slot}`}
+            aria-busy={busy === "reading" || undefined}
+            data-state={saved ? "success" : error ? "error" : undefined}
+            className="lf-btn inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md bg-forest px-4 text-[14px] font-bold text-white hover:bg-forest-deep"
+          >
+            {busy === "reading" ? "Opening…" : saved ? "Photo saved" : "Replace photo"}
+          </label>
+          <span className="hidden text-[12px] text-ink/55 sm:inline">{dragging ? "Drop the photo here" : "or drag a photo here"}</span>
+        </div>
       ) : (
         <div className="space-y-3 rounded-lg border border-line bg-mist p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- local preview of an unsaved file */}
@@ -142,7 +181,8 @@ export function ImageUploader({
               type="button"
               onClick={upload}
               disabled={busy !== null}
-              className="inline-flex min-h-10 items-center rounded-md bg-forest px-4 text-[14px] font-bold text-white hover:bg-forest-deep disabled:opacity-60"
+              aria-busy={busy === "uploading" || undefined}
+              className="lf-btn inline-flex min-h-10 items-center rounded-md bg-forest px-4 text-[14px] font-bold text-white hover:bg-forest-deep"
             >
               {busy === "uploading" ? "Uploading…" : "Save photo"}
             </button>
@@ -150,7 +190,7 @@ export function ImageUploader({
               type="button"
               onClick={reset}
               disabled={busy !== null}
-              className="inline-flex min-h-10 items-center rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest"
+              className="lf-btn inline-flex min-h-10 items-center rounded-md border border-line bg-white px-4 text-[14px] font-bold hover:border-forest"
             >
               Cancel
             </button>

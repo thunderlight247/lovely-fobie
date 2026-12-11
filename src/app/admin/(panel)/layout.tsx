@@ -26,6 +26,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     ...(staff.role === "owner"
       ? ([
           { href: "/admin/images", label: "Photos", icon: "photo" },
+          { href: "/admin/reviews", label: "Reviews", icon: "star", desktopOnly: true },
           { href: "/admin/content", label: "Site content", icon: "home", desktopOnly: true },
           { href: "/admin/activity", label: "Activity", icon: "page", desktopOnly: true },
           { href: "/admin/team", label: "Team", icon: "team", desktopOnly: true },

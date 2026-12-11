@@ -1,5 +1,6 @@
 "use client";
 
+import { ConsentBox, LegalLink, PAYSTACK_FEE_NOTE } from "@/components/legal/consent";
 import { useRef, useState } from "react";
 import { MAX_ORDER_QUANTITY, formatGhs, type Product } from "@/lib/products";
 import { CloseIcon } from "@/components/ui/icons";
@@ -16,6 +17,7 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
   const dialog = useRef<HTMLDialogElement>(null);
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (product.price === undefined) return null;
@@ -31,6 +33,7 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          consent: agreed,
           kind: "product",
           product: product.slug,
           quantity,
@@ -130,7 +133,20 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
             </p>
           )}
 
-          <button type="submit" disabled={busy} className="btn-primary mt-6 w-full py-3 text-[16px] disabled:opacity-60">
+          <div className="mt-5">
+            <ConsentBox id={`consent-${product.slug}`} checked={agreed} onChange={setAgreed}>
+              I agree to the <LegalLink href="/terms">Terms</LegalLink>, <LegalLink href="/privacy">Privacy Policy</LegalLink> and{" "}
+              <LegalLink href="/refunds">Refund Policy</LegalLink>.
+            </ConsentBox>
+          </div>
+          <p className="mt-3 text-[12px] text-ink/65">ⓘ {PAYSTACK_FEE_NOTE}</p>
+          <button
+            type="submit"
+            disabled={busy || !agreed}
+            aria-busy={busy || undefined}
+            data-state={error ? "error" : undefined}
+            className="btn-primary mt-4 w-full py-3 text-[16px]"
+          >
             {busy ? "Connecting to Paystack…" : `Pay ${formatGhs(total)} with Paystack`}
           </button>
           <p className="mt-3 text-center text-xs text-ink/60">Card or Mobile Money. Collect at the studio or arrange delivery with the front desk.</p>

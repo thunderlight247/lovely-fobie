@@ -17,6 +17,8 @@ export interface ContactSettings {
   facebook: string;
   tiktok: string;
   googleReviewUrl: string;
+  /** Public Google Business Profile / Maps page, where all reviews can be read */
+  googleProfileUrl: string;
 }
 
 export interface AnnouncementSettings {
@@ -54,6 +56,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     facebook: BUSINESS.social.facebook.handle,
     tiktok: BUSINESS.social.tiktok.handle,
     googleReviewUrl: GOOGLE_REVIEW_URL,
+    googleProfileUrl: "https://www.google.com/maps/search/?api=1&query=Lovely%20Fobie%20Glam%20%26%20Health%20Consult%20Ho",
   },
   hours: HOURS.map((h) => ({ ...h })),
   policies: [...SALON_POLICIES],

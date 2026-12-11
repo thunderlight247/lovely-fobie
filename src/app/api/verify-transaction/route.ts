@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { overLimit } from "@/lib/server/rate-limit";
+import { ipHash } from "@/lib/server/records";
 import { PaystackConfigError, REFERENCE_PATTERN, verifyTransaction } from "@/lib/paystack";
 import { getDb } from "@/lib/server/db";
 import { applyTransaction, isVerifiedPayment, resolveExpectation } from "@/lib/server/records";
@@ -17,6 +19,10 @@ export async function GET(request: Request) {
   const reference = new URL(request.url).searchParams.get("reference") ?? "";
   if (!REFERENCE_PATTERN.test(reference)) {
     return NextResponse.json({ verified: false, error: "Invalid payment reference." }, { status: 400 });
+  }
+  const limitDb = getDb();
+  if (limitDb && (await overLimit(limitDb, `verify:${(await ipHash(request)) ?? "unknown"}`, 60, 3_600_000))) {
+    return NextResponse.json({ verified: false, error: "Too many checks. Please wait a little." }, { status: 429 });
   }
 
   try {

@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { signOutAction } from "@/app/admin/actions";
+import { sendTestSmsAction, signOutAction } from "@/app/admin/actions";
+import { ActionForm, SubmitButton } from "@/components/admin/forms";
+import { inputClass, labelClass } from "@/components/admin/styles";
+import { messagingStatus } from "@/lib/server/notify";
 import { PasswordForm } from "@/components/admin/password-form";
 import { PageTitle, Panel } from "@/components/admin/ui";
 import { ROLE_LABELS, requireStaff } from "@/lib/server/auth";
@@ -13,6 +16,23 @@ export default async function AccountPage() {
         <Panel title="Change password">
           <PasswordForm />
         </Panel>
+        {staff.role === "owner" && (
+          <Panel title="Test SMS messages">
+            <p className="mb-3 text-[14px] text-ink/70">
+              SMS is {messagingStatus().sms ? "set up" : "not set up"}. Send one test text to check that clients will get their booking
+              messages.
+            </p>
+            <ActionForm action={sendTestSmsAction} className="flex flex-wrap items-end gap-3">
+              <div className="min-w-[200px] flex-1">
+                <label htmlFor="test-phone" className={labelClass}>
+                  Phone number
+                </label>
+                <input id="test-phone" name="phone" type="tel" required placeholder="024 123 4567" className={inputClass} />
+              </div>
+              <SubmitButton pendingText="Sending…">Send test SMS</SubmitButton>
+            </ActionForm>
+          </Panel>
+        )}
         <Panel title="More">
           <ul className="divide-y divide-line">
             {[
