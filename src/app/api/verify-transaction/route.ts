@@ -60,6 +60,7 @@ export async function GET(request: Request) {
         status: tx.status,
         reference: tx.reference,
         amount: tx.amount / 100,
+        base_amount: exp.base === null ? null : exp.base / 100,
         currency: tx.currency,
         paid_at: tx.paid_at,
         kind: exp.kind,

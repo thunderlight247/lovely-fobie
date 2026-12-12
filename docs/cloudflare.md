@@ -95,6 +95,14 @@ and, when deploying, `npm run db:migrate:remote`.
 - Studio Desk → Account shows the Arkesel SMS balance, texts that failed this
   week, and a test SMS. A failed text can be sent again from the booking page.
 
+## Paystack fee
+
+The customer pays Paystack's 1.95% fee (`src/lib/fees.ts`): GHS 50 is charged as
+GHS 51, so the salon receives its full GHS 50. Keep "pass transaction fees to
+customers" **off** in the Paystack dashboard, or customers pay the fee twice.
+Payments keep both numbers: `amount_pesewas` / `paid_pesewas` (our price, used
+for revenue) and `charge_pesewas` (what Paystack must report).
+
 ## Custom domain (lovelyfobieghc.com)
 
 1. Cloudflare dashboard → Add a domain → `lovelyfobieghc.com` (Free plan).

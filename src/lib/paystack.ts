@@ -77,6 +77,8 @@ export interface VerifiedTransaction {
   status: string;
   reference: string;
   amount: number;
+  /** What we asked for, when Paystack itself added its fee on top */
+  requested_amount?: number | null;
   currency: string;
   paid_at: string | null;
   domain: "test" | "live";

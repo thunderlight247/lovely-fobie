@@ -12,4 +12,4 @@ export const LEGAL_LINKS = [
 
 /** Shown next to every Paystack amount: the customer pays Paystack's fee on top. */
 export const PAYSTACK_FEE_NOTE =
-  "Paystack adds a small processing fee (1.95%) when you pay. Your booking or product price stays the same.";
+  "Paystack's processing fee (1.95%) is added when you pay. Your booking or product price stays the same.";

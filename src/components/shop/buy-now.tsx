@@ -1,6 +1,8 @@
 "use client";
 
 import { ConsentBox, LegalLink, PAYSTACK_FEE_NOTE } from "@/components/legal/consent";
+import { FeeBreakdown } from "@/components/shop/fee-breakdown";
+import { chargeFor } from "@/lib/fees";
 import { useRef, useState } from "react";
 import { MAX_ORDER_QUANTITY, formatGhs, type Product } from "@/lib/products";
 import { CloseIcon } from "@/components/ui/icons";
@@ -139,7 +141,10 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
               <LegalLink href="/refunds">Refund Policy</LegalLink>.
             </ConsentBox>
           </div>
-          <p className="mt-3 text-[12px] text-ink/65">ⓘ {PAYSTACK_FEE_NOTE}</p>
+          <div className="mt-4 rounded-[4px] bg-mist px-4 py-3">
+            <FeeBreakdown label={quantity > 1 ? `${quantity} × ${formatGhs(product.price)}` : "Price"} base={total} />
+            <p className="mt-2 text-[12px] text-ink/65">ⓘ {PAYSTACK_FEE_NOTE}</p>
+          </div>
           <button
             type="submit"
             disabled={busy || !agreed}
@@ -147,7 +152,7 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
             data-state={error ? "error" : undefined}
             className="btn-primary mt-4 w-full py-3 text-[16px]"
           >
-            {busy ? "Connecting to Paystack…" : `Pay ${formatGhs(total)} with Paystack`}
+            {busy ? "Connecting to Paystack…" : `Pay ${formatGhs(chargeFor(total).totalPesewas / 100)} with Paystack`}
           </button>
           <p className="mt-3 text-center text-xs text-ink/60">Card or Mobile Money. Collect at the studio or arrange delivery with the front desk.</p>
         </form>

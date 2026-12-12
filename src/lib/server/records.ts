@@ -3,6 +3,7 @@
  * callers decide what to do when it is missing (see getDb).
  */
 import type { BookingStatus, PaymentStatus } from "@/lib/admin-labels";
+import { chargeFor } from "@/lib/fees";
 import { findProduct, productTotalPesewas } from "@/lib/products";
 import { getCatalog } from "./catalog";
 import type { VerifiedTransaction } from "@/lib/paystack";
@@ -60,7 +61,11 @@ export interface PaymentRow {
   item_slug: string | null;
   item_name: string;
   quantity: number;
+  /** Our price */
   amount_pesewas: number;
+  /** Price + Paystack fee: what the customer is charged (null on older payments) */
+  charge_pesewas: number | null;
+  /** Our revenue once paid (the fee excluded); what Paystack reported on a mismatch */
   paid_pesewas: number | null;
   currency: string;
   status: PaymentStatus;
@@ -145,6 +150,7 @@ export interface PendingPaymentInput {
   itemName: string;
   quantity: number;
   amountPesewas: number;
+  chargePesewas: number;
   customerName?: string;
   phone?: string;
   email: string;
@@ -155,9 +161,9 @@ export async function recordPendingPayment(db: D1Database, p: PendingPaymentInpu
   const now = nowIso();
   await db
     .prepare(
-      `INSERT OR IGNORE INTO payments (reference, kind, booking_id, item_slug, item_name, quantity, amount_pesewas,
+      `INSERT OR IGNORE INTO payments (reference, kind, booking_id, item_slug, item_name, quantity, amount_pesewas, charge_pesewas,
          status, customer_name, phone, email, test_mode, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       p.reference,
@@ -167,6 +173,7 @@ export async function recordPendingPayment(db: D1Database, p: PendingPaymentInpu
       p.itemName,
       p.quantity,
       p.amountPesewas,
+      p.chargePesewas,
       p.customerName || null,
       p.phone || null,
       p.email,
@@ -183,7 +190,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export interface Expectation {
   kind: "deposit" | "product";
+  /** Pesewas Paystack must report: our price plus the processing fee */
   expected: number | null;
+  /** Our price in pesewas: what is recorded as revenue */
+  base: number | null;
   itemName: string | null;
   itemSlug: string | null;
   quantity: number | null;
@@ -197,11 +207,12 @@ export interface Expectation {
 export async function resolveExpectation(db: D1Database | null, tx: Pick<VerifiedTransaction, "metadata" | "reference">): Promise<Expectation> {
   if (db) {
     const row = await db
-      .prepare("SELECT kind, item_slug, item_name, quantity, amount_pesewas FROM payments WHERE reference = ?")
+      .prepare("SELECT kind, item_slug, item_name, quantity, amount_pesewas, charge_pesewas FROM payments WHERE reference = ?")
       .bind(tx.reference)
-      .first<{ kind: "deposit" | "product"; item_slug: string | null; item_name: string; quantity: number; amount_pesewas: number }>();
+      .first<{ kind: "deposit" | "product"; item_slug: string | null; item_name: string; quantity: number; amount_pesewas: number; charge_pesewas: number | null }>();
     if (row && row.amount_pesewas > 0) {
-      return { kind: row.kind, expected: row.amount_pesewas, itemName: row.item_name, itemSlug: row.item_slug, quantity: row.quantity };
+      // Checkouts from before the fee was added have no charge amount.
+      return { kind: row.kind, expected: row.charge_pesewas ?? row.amount_pesewas, base: row.amount_pesewas, itemName: row.item_name, itemSlug: row.item_slug, quantity: row.quantity };
     }
   }
   const { products, treatments } = await getCatalog();
@@ -211,9 +222,11 @@ export async function resolveExpectation(db: D1Database | null, tx: Pick<Verifie
     // Paystack may hand metadata numbers back as strings ("3").
     const q = Number(meta.quantity);
     const quantity = Number.isInteger(q) ? q : null;
+    const base = product && quantity !== null ? productTotalPesewas({ ...product, inStock: true }, quantity) : null;
     return {
       kind: "product",
-      expected: product && quantity !== null ? productTotalPesewas({ ...product, inStock: true }, quantity) : null,
+      expected: base === null ? null : chargeFor(base / 100).totalPesewas,
+      base,
       itemName: product?.name ?? null,
       itemSlug: product?.slug ?? null,
       quantity,
@@ -222,7 +235,8 @@ export async function resolveExpectation(db: D1Database | null, tx: Pick<Verifie
   const treatment = treatments.find((t) => t.slug === meta.service_slug);
   return {
     kind: "deposit",
-    expected: treatment ? treatment.depositAmount * 100 : null,
+    expected: treatment ? chargeFor(treatment.depositAmount).totalPesewas : null,
+    base: treatment ? treatment.depositAmount * 100 : null,
     itemName: treatment?.name ?? null,
     itemSlug: treatment?.slug ?? null,
     quantity: 1,
@@ -230,7 +244,10 @@ export async function resolveExpectation(db: D1Database | null, tx: Pick<Verifie
 }
 
 export function isVerifiedPayment(tx: VerifiedTransaction, exp: Expectation): boolean {
-  return tx.status === "success" && tx.currency === "GHS" && exp.expected !== null && tx.amount === exp.expected;
+  if (tx.status !== "success" || tx.currency !== "GHS" || exp.expected === null) return false;
+  // Also accept Paystack adding its own fee on top of our total (a dashboard
+  // setting): it reports what we asked for in requested_amount.
+  return tx.amount === exp.expected || (tx.requested_amount === exp.expected && tx.amount > exp.expected);
 }
 
 /**
@@ -250,9 +267,9 @@ export async function applyTransaction(db: D1Database, tx: VerifiedTransaction, 
   const now = nowIso();
   await db
     .prepare(
-      `INSERT INTO payments (reference, kind, booking_id, item_slug, item_name, quantity, amount_pesewas, paid_pesewas,
+      `INSERT INTO payments (reference, kind, booking_id, item_slug, item_name, quantity, amount_pesewas, charge_pesewas, paid_pesewas,
          currency, status, email, channel, test_mode, paid_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(reference) DO UPDATE SET
          paid_pesewas = excluded.paid_pesewas,
          currency = excluded.currency,
@@ -270,8 +287,10 @@ export async function applyTransaction(db: D1Database, tx: VerifiedTransaction, 
       exp.itemSlug,
       exp.itemName ?? "Unknown item",
       exp.quantity ?? 1,
-      exp.expected ?? 0,
-      tx.amount,
+      exp.base ?? 0,
+      exp.expected,
+      // Revenue is our price; the fee part of the payment belongs to Paystack.
+      status === "paid" ? exp.base : tx.amount,
       tx.currency,
       status,
       tx.customer?.email ?? null,

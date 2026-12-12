@@ -4,6 +4,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { overLimit } from "@/lib/server/rate-limit";
 import { FORBIDDEN_ORIGIN, sameOrigin } from "@/lib/server/request-guard";
 import { depositFor, peopleFromAnswer } from "@/lib/deposits";
+import { chargeFor } from "@/lib/fees";
 import { NO_STYLE, OTHER_STYLE, bookingName, canAddStyling, styleOptions, stylePrice } from "@/lib/styling";
 
 /** Domain for placeholder emails when a client books with phone only. */
@@ -102,6 +103,7 @@ export async function POST(request: Request) {
     email = `client-${digits}@${PLACEHOLDER_EMAIL_DOMAIN}`;
   }
 
+  /** Our price in pesewas; Paystack's fee is added below. */
   let amount: number;
   let label: { display_name: string; variable_name: string; value: string }[];
   let kindMeta: Record<string, unknown>;
@@ -167,8 +169,12 @@ export async function POST(request: Request) {
   }
 
   const details = isRecord(body.details) ? body.details : {};
+  // The customer pays Paystack's fee, so we receive exactly our price.
+  const charge = chargeFor(amount / 100);
   const customFields = [
     ...label,
+    { display_name: "Price (GHS)", variable_name: "base_amount", value: (charge.basePesewas / 100).toFixed(2) },
+    { display_name: "Processing fee (GHS)", variable_name: "processing_fee", value: (charge.feePesewas / 100).toFixed(2) },
     ...DETAIL_FIELDS.map(([key, label]) => ({ display_name: label, variable_name: key, value: clean(details[key]) })).filter(
       (f) => f.value,
     ),
@@ -188,7 +194,7 @@ export async function POST(request: Request) {
   try {
     const { ok, body: result } = await initializeTransaction({
       email,
-      amount,
+      amount: charge.totalPesewas,
       reference: newReference(prefix),
       callbackUrl: `${siteOrigin(request)}${returnPath}`,
       metadata: { ...kindMeta, custom_fields: customFields },
@@ -198,7 +204,8 @@ export async function POST(request: Request) {
       await saveForDashboard(request, {
         reference: result.data.reference,
         email: EMAIL_PATTERN.test(typedEmail) ? typedEmail : "",
-        amount,
+        amount: charge.basePesewas,
+        charge: charge.totalPesewas,
         testMode,
         details,
         ...record,
@@ -206,7 +213,9 @@ export async function POST(request: Request) {
       return NextResponse.json({
         authorization_url: result.data.authorization_url,
         reference: result.data.reference,
-        amount: amount / 100,
+        amount: charge.totalPesewas / 100,
+        base_amount: charge.basePesewas / 100,
+        fee: charge.feePesewas / 100,
         test_mode: testMode,
       });
     }
@@ -229,6 +238,7 @@ async function saveForDashboard(
     reference: string;
     email: string;
     amount: number;
+    charge: number;
     testMode: boolean;
     details: Record<string, unknown>;
     kind: "deposit" | "product";
@@ -277,6 +287,7 @@ async function saveForDashboard(
       itemName: p.name,
       quantity: p.quantity,
       amountPesewas: p.amount,
+      chargePesewas: p.charge,
       customerName,
       phone,
       email: p.email,

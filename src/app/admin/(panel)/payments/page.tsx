@@ -180,7 +180,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                   </p>
                   {p.status === "mismatch" && (
                     <p className="mt-1 text-[13px] text-red-800">
-                      Paystack reports {formatPesewas(p.paid_pesewas)} but this should cost {formatPesewas(p.amount_pesewas)}. Check
+                      Paystack reports {formatPesewas(p.paid_pesewas)} but this should be {formatPesewas(p.charge_pesewas ?? p.amount_pesewas)}. Check
                       before honouring it.
                     </p>
                   )}

@@ -1,6 +1,9 @@
 "use client";
 
 import { ConsentBox, LegalLink, PAYSTACK_FEE_NOTE } from "@/components/legal/consent";
+import { FeeBreakdown } from "@/components/shop/fee-breakdown";
+import { chargeFor } from "@/lib/fees";
+import { formatGhs } from "@/lib/products";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -910,11 +913,8 @@ export function BookingWizard({
             </dl>
 
             <div className="mt-6 rounded-lg bg-mist p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <span className="text-[14px] font-bold text-ink/75">{payInFull ? "Pay now (full price)" : "Pay now to secure your booking (50%)"}</span>
-                <span className="whitespace-nowrap text-[24px] font-semibold text-forest-deep">GHS {amountDue}</span>
-              </div>
-              {!payInFull && <p className="mt-1 text-[13px] text-ink/65">The balance is paid at the studio after your service.</p>}
+              <FeeBreakdown label={payInFull ? "Full price" : "Deposit to secure your booking (50%)"} base={amountDue} />
+              {!payInFull && <p className="mt-3 text-[13px] text-ink/65">The balance is paid at the studio after your service.</p>}
               {stylingOffered && <p className="mt-2 text-[13px] font-semibold leading-snug text-ink/80">{HAIR_CHARGE_NOTE}</p>}
               <p className="mt-2 flex gap-1.5 text-[12px] leading-snug text-ink/65">
                 <span aria-hidden>ⓘ</span>
@@ -937,7 +937,7 @@ export function BookingWizard({
                 data-state={error ? "error" : undefined}
                 className="btn-primary w-full py-4 text-[16px]"
               >
-                {submitting ? "Opening secure checkout…" : `Pay GHS ${amountDue} & Confirm Booking`}
+                {submitting ? "Opening secure checkout…" : `Pay ${formatGhs(chargeFor(amountDue).totalPesewas / 100)} & Confirm Booking`}
               </button>
               <p className="text-center text-[13px] leading-relaxed text-ink/65">
                 Paid securely through Paystack by Mobile Money or card. Your booking is confirmed as soon as payment goes through
