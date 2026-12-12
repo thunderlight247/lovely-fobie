@@ -3,12 +3,16 @@
  * Update here when prices change: the /pricing page reads from this file.
  */
 
+import { HAIR_CHARGE_NOTE } from "./deposits";
+
 export interface PriceItem {
   name: string;
   /** Set by priceItemKey(); stable id used by dashboard edits */
   key?: string;
   price: string;
   note?: string;
+  /** Clients can add this style to any studio booking (see src/lib/styling.ts) */
+  style?: boolean;
 }
 
 export interface PriceGroup {
@@ -51,21 +55,27 @@ export const PRICE_GROUPS: readonly PriceGroup[] = [
   },
   {
     id: "protective-styling",
-    title: "Protective Styling & Add-ons",
-    priceLabel: "Prices start from",
+    title: "Styling & Add-ons",
     href: "/services/hair/protective-styling",
     items: [
-      { name: "Jumbo Size Twist", price: "GHS 20" },
-      { name: "Medium Size Twist with Mousse", price: "GHS 40" },
-      { name: "Mini Twist with Mousse", price: "GHS 50" },
-      { name: "Trio Combo Rich Moisture Twist", price: "GHS 70" },
-      { name: "Two Big Cornrows or Flat Twist", price: "GHS 10" },
-      { name: "Hair Styling", price: "GHS 10" },
+      { name: "Jumbo Twist", price: "From GHS 20", style: true },
+      { name: "Medium Twist with Mousse", price: "GHS 50", style: true },
+      { name: "Mini Twist with Mousse", price: "From GHS 60", style: true },
+      { name: "Trio Combo Rich Moisture Twist (Medium)", price: "From GHS 70", style: true },
+      { name: "Trio Combo Rich Moisture Twist (Mini)", price: "From GHS 80", style: true },
+      { name: "Two Big Cornrows with Products", price: "GHS 15", style: true },
+      { name: "Two Big Flat Twists with Products", price: "GHS 15", style: true },
+      { name: "Simple Bun Styling (No Products)", price: "GHS 10", style: true },
+      { name: "Intricate Styling with Products", price: "From GHS 20", style: true },
+      { name: "Flat Twist", price: "From GHS 50", style: true },
+      { name: "Flat Twist with Trio Combo", price: "From GHS 80", style: true },
+      { name: "Mini Braids", price: "From GHS 60", style: true },
+      { name: "Cornrows", price: "From GHS 25", style: true },
+      { name: "Sexy African Threading", price: "From GHS 80", style: true },
+      { name: "Flexi Rod Set", price: "From GHS 100", style: true },
       { name: "Hair Trimming", price: "GHS 15", note: "Free for first-timers" },
-      { name: "Mini Braids", price: "GHS 40" },
-      { name: "Flat Twist", price: "GHS 40" },
-      { name: "Flat Twist with Trio Combo", price: "GHS 70" },
     ],
+    footnote: HAIR_CHARGE_NOTE,
   },
   {
     id: "bundles",

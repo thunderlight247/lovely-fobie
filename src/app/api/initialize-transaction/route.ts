@@ -4,6 +4,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { overLimit } from "@/lib/server/rate-limit";
 import { FORBIDDEN_ORIGIN, sameOrigin } from "@/lib/server/request-guard";
 import { depositFor, peopleFromAnswer } from "@/lib/deposits";
+import { NO_STYLE, OTHER_STYLE, bookingName, canAddStyling, styleOptions, stylePrice } from "@/lib/styling";
 
 /** Domain for placeholder emails when a client books with phone only. */
 const PLACEHOLDER_EMAIL_DOMAIN = "clients.lovelyfobieghc.com";
@@ -18,7 +19,7 @@ import { cleanDate, cleanText, createBooking, ipHash, recordPendingPayment } fro
  * the server-side catalogue (code defaults plus Studio Desk settings), so it
  * cannot be changed client-side.
  *
- * Deposit: { kind?: "deposit", email, service: <treatment slug>, details?: {…} }
+ * Deposit: { kind?: "deposit", email, service: <treatment slug>, details?: {style?: <price list style name>, …} }
  * Product: { kind: "product", email, product: <product slug>, quantity, details?: {…} }
  */
 
@@ -108,7 +109,7 @@ export async function POST(request: Request) {
   let prefix: string;
   let record: { kind: "deposit" | "product"; slug: string; name: string; quantity: number };
 
-  const { products, treatments } = await getCatalog();
+  const { products, treatments, priceGroups } = await getCatalog();
 
   if (body.kind === "product") {
     const product = findProduct(body.product, products);
@@ -144,16 +145,25 @@ export async function POST(request: Request) {
     if (!treatment) {
       return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
     }
+    // The browser names a style; its price comes from our price list.
+    const styles = styleOptions(priceGroups);
+    const asked = canAddStyling(treatment) ? clean(detailsIn.style, 80) : "";
+    const style = asked === NO_STYLE ? "" : asked;
+    if (style && style !== OTHER_STYLE && !styles.some((s) => s.name === style)) {
+      return NextResponse.json({ error: "That style is no longer on our list. Please go back and choose your styling again." }, { status: 400 });
+    }
+    const name = bookingName(treatment, style);
     amount =
       depositFor(treatment, {
+        stylePrice: stylePrice(style, styles),
         tier: clean(detailsIn.tier, 40),
         people: treatment.slug === "bridal-party" ? peopleFromAnswer(clean(detailsIn.party, 20)) : 1,
       }) * 100;
-    label = [{ display_name: "Service", variable_name: "service", value: treatment.name }];
+    label = [{ display_name: "Service", variable_name: "service", value: name }];
     kindMeta = { kind: "deposit", service_slug: treatment.slug };
     returnPath = "/book?status=deposit_return";
     prefix = "DEP";
-    record = { kind: "deposit", slug: treatment.slug, name: treatment.name, quantity: 1 };
+    record = { kind: "deposit", slug: treatment.slug, name, quantity: 1 };
   }
 
   const details = isRecord(body.details) ? body.details : {};

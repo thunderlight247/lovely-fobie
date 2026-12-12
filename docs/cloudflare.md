@@ -92,6 +92,8 @@ and, when deploying, `npm run db:migrate:remote`.
   and set `EMAIL_FROM` (e.g. `Lovely Fobie <bookings@lovelyfobieghc.com>`) and
   `ARKESEL_SENDER_ID` (≤ 11 characters, approved by Arkesel) in `wrangler.jsonc`.
   Until then each message shows as "Not sent" on the booking.
+- Studio Desk → Account shows the Arkesel SMS balance, texts that failed this
+  week, and a test SMS. A failed text can be sent again from the booking page.
 
 ## Custom domain (lovelyfobieghc.com)
 

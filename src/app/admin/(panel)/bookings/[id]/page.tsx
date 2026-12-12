@@ -14,8 +14,8 @@ import { GuideSender } from "@/components/admin/guide-sender";
 import { GuideLinkList } from "@/components/admin/guide-link-list";
 import { listGuideGrants } from "@/lib/server/guides";
 import { StudioPaymentForm } from "@/components/admin/studio-payment-form";
-import { deleteStudioPaymentAction } from "@/app/admin/actions";
-import { SubmitButton } from "@/components/admin/forms";
+import { deleteStudioPaymentAction, resendMessagesAction } from "@/app/admin/actions";
+import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { STUDIO_METHOD_LABELS, bookingsForClient, clientKey, studioPaymentsForBooking } from "@/lib/server/studio-records";
 import { requireStaff as currentStaffOrLogin } from "@/lib/server/auth";
 import { todayInGhana } from "@/lib/server/db";
@@ -130,7 +130,7 @@ export default async function BookingPage({
               {booking.email && <Row label="Email">{booking.email}</Row>}
               <Row label="Date">{formatDay(booking.preferred_date)}</Row>
               <Row label="Time">{booking.preferred_time || "—"}</Row>
-              {booking.hair_type && <Row label="Hair">{[booking.hair_type, booking.hair_length].filter(Boolean).join(", ")}</Row>}
+              {(booking.hair_type || booking.hair_length) && <Row label="Hair">{[booking.hair_type, booking.hair_length].filter(Boolean).join(", ")}</Row>}
               {booking.client_notes && <Row label="Client notes">{booking.client_notes}</Row>}
               <Row label="Came from">{BOOKING_SOURCE_LABELS[booking.source] ?? booking.source}</Row>
               <Row label="Received">{formatDateTime(booking.created_at)}</Row>
@@ -162,6 +162,12 @@ export default async function BookingPage({
               </ul>
             ) : (
               <Empty>Nothing sent yet. Confirmation when the client pays, a reminder an hour before, and a thank-you when you mark the visit completed.</Empty>
+            )}
+            {notifications.some((n) => n.status === "failed" || n.detail?.endsWith("is not set up yet")) && (
+              <ActionForm action={resendMessagesAction} className="mt-3 border-t border-line pt-3">
+                <input type="hidden" name="id" value={booking.id} />
+                <SubmitButton pendingText="Sending…">Send Again</SubmitButton>
+              </ActionForm>
             )}
           </Panel>
 

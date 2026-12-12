@@ -8,8 +8,9 @@ import Image from "@/components/ui/image";
 import { CheckIcon, ChevronIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { useSiteSettings } from "@/components/site-settings-provider";
 import { whatsappHref } from "@/lib/site-settings";
-import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_TYPES, type PillarId } from "@/lib/site";
-import { depositFor, isPayInFull, peopleFromAnswer } from "@/lib/deposits";
+import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_THICKNESS, HAIR_TYPES, type PillarId } from "@/lib/site";
+import { HAIR_CHARGE_NOTE, STYLING_SERVICE, depositFor, isPayInFull, peopleFromAnswer } from "@/lib/deposits";
+import { NO_STYLE, OTHER_STYLE, canAddStyling, stylePrice, type StyleOption } from "@/lib/styling";
 
 /* ------------------------------------------------------------------ */
 /* Data passed from the server (prices and deposits include dashboard  */
@@ -78,7 +79,47 @@ const HAIR_LENGTH_Q: ChoiceQuestion = {
   ],
 };
 
-function questionsFor(service: BookingService): Question[] {
+const HAIR_THICKNESS_Q: ChoiceQuestion = {
+  kind: "choice",
+  id: "hairThickness",
+  label: "Hair thickness",
+  title: "How thick is your hair?",
+  help: "This helps us plan your time and price.",
+  options: opts(...HAIR_THICKNESS),
+};
+
+/** Every studio booking can add a style; for the styling service it is the main choice. */
+function styleQuestion(service: BookingService, styles: readonly StyleOption[]): ChoiceQuestion {
+  const required = service.slug === STYLING_SERVICE;
+  return {
+    kind: "choice",
+    id: "style",
+    label: "Styling",
+    title: required ? "Which style would you like?" : "Would you like to add hair styling?",
+    help: HAIR_CHARGE_NOTE,
+    options: [
+      ...(required ? [] : [{ value: NO_STYLE, hint: `Just my ${service.name}` }]),
+      ...styles.map((s) => ({ value: s.name, hint: s.price })),
+      { value: OTHER_STYLE, hint: "Tell us what you want; priced at the studio" },
+    ],
+  };
+}
+
+/** The questions for a service, with styling (and what we need to know for it) before the notes. */
+function questionsFor(service: BookingService, answers: Record<string, string>, styles: readonly StyleOption[]): Question[] {
+  const base = baseQuestions(service);
+  if (!canAddStyling(service)) return base;
+  const styled = !!answers.style && answers.style !== NO_STYLE;
+  const extra: Question[] = [styleQuestion(service, styles)];
+  if (service.category !== "hair" && styled) extra.push(HAIR_LENGTH_Q, HAIR_THICKNESS_Q);
+  return base.flatMap((q) => {
+    if (q.id !== "notes") return [q];
+    const notes = answers.style === OTHER_STYLE ? { ...q, title: "Which style would you like?", help: "Describe the style, and anything else we should know." } : q;
+    return [...extra, notes];
+  });
+}
+
+function baseQuestions(service: BookingService): Question[] {
   if (service.slug === "online-hair-consultation") {
     return [
       {
@@ -104,6 +145,7 @@ function questionsFor(service: BookingService): Question[] {
       return [
         HAIR_TYPE_Q,
         HAIR_LENGTH_Q,
+        HAIR_THICKNESS_Q,
         {
           kind: "text",
           id: "notes",
@@ -287,6 +329,12 @@ function prettyDate(iso: string): string {
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+/** "Jumbo Twist (From GHS 20)" */
+function styleLabel(name: string, styles: readonly StyleOption[]): string {
+  const style = styles.find((s) => s.name === name);
+  return style ? `${name} (${style.price})` : name;
+}
+
 /** True when the studio is closed that day (from the opening hours set in the Studio Desk). */
 function isClosedDay(iso: string, closedDays: string[]): boolean {
   return closedDays.includes(WEEKDAYS[new Date(`${iso}T12:00:00`).getDay()]);
@@ -308,11 +356,13 @@ type Step =
 export function BookingWizard({
   categories,
   services,
+  styles,
   initialCategory,
   initialService,
 }: {
   categories: BookingCategory[];
   services: BookingService[];
+  styles: StyleOption[];
   initialCategory?: PillarId;
   initialService?: string;
 }) {
@@ -359,11 +409,11 @@ export function BookingWizard({
     if (!lockedCategory) list.push({ id: "category" });
     if (!lockedService) list.push({ id: "service" });
     if (service) {
-      for (const q of questionsFor(service)) list.push({ id: `q:${q.id}`, question: q });
+      for (const q of questionsFor(service, draft.answers, styles)) list.push({ id: `q:${q.id}`, question: q });
       list.push({ id: "date" }, { id: "time" }, { id: "visit" }, { id: "referral" }, { id: "contact" }, { id: "review" });
     }
     return list;
-  }, [lockedCategory, lockedService, service]);
+  }, [lockedCategory, lockedService, service, draft.answers, styles]);
 
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isBridal = service?.category === "bridal";
@@ -461,9 +511,9 @@ export function BookingWizard({
   /* ---------- building the booking ---------- */
 
   function bookingDetails() {
-    const qs = service ? questionsFor(service) : [];
+    const qs = service ? questionsFor(service, draft.answers, styles) : [];
     const answers = qs
-      .filter((q) => q.id !== "notes" && q.id !== "hairType" && q.id !== "hairLength")
+      .filter((q) => q.id !== "notes" && q.id !== "hairType" && q.id !== "hairLength" && q.id !== "style")
       .map((q) => ({ label: q.label, value: draft.answers[q.id] ?? "" }))
       .filter((a) => a.value);
     const notes = draft.answers.notes ?? "";
@@ -472,8 +522,11 @@ export function BookingWizard({
   }
 
   /** What the client pays now (the server works this out the same way). */
+  const stylingOffered = !!service && canAddStyling(service);
+  const addedStylePrice = stylingOffered ? stylePrice(draft.answers.style, styles) : undefined;
   const amountDue = service
     ? depositFor(service, {
+        stylePrice: addedStylePrice,
         tier: draft.answers.tier,
         people: service.slug === "bridal-party" ? peopleFromAnswer(draft.answers.party) : 1,
       })
@@ -500,6 +553,7 @@ export function BookingWizard({
             preferredTime: draft.time,
             hairType: draft.answers.hairType ?? "",
             hairLength: draft.answers.hairLength ?? "",
+            style: draft.answers.style ?? "",
             preferredStyle: bookingDetails(),
             clientStatus: draft.clientStatus,
             referralSource: draft.referralSource,
@@ -845,8 +899,8 @@ export function BookingWizard({
             <StepTitle ref={headingRef} title="Review & pay" help="Check your details, then pay to confirm your booking." />
             <dl className="divide-y divide-line rounded-lg border border-line">
               <ReviewRow label="Service" value={service.name} onEdit={lockedService ? undefined : () => goTo("service")} />
-              {questionsFor(service).map((q) =>
-                draft.answers[q.id] ? <ReviewRow key={q.id} label={q.label} value={draft.answers[q.id]} onEdit={() => goTo(`q:${q.id}`)} /> : null,
+              {questionsFor(service, draft.answers, styles).map((q) =>
+                draft.answers[q.id] ? <ReviewRow key={q.id} label={q.label} value={q.id === "style" ? styleLabel(draft.answers.style, styles) : draft.answers[q.id]} onEdit={() => goTo(`q:${q.id}`)} /> : null,
               )}
               <ReviewRow label="Date" value={prettyDate(draft.date)} onEdit={() => goTo("date")} />
               <ReviewRow label="Time" value={draft.time} onEdit={() => goTo("time")} />
@@ -861,6 +915,7 @@ export function BookingWizard({
                 <span className="whitespace-nowrap text-[24px] font-semibold text-forest-deep">GHS {amountDue}</span>
               </div>
               {!payInFull && <p className="mt-1 text-[13px] text-ink/65">The balance is paid at the studio after your service.</p>}
+              {stylingOffered && <p className="mt-2 text-[13px] font-semibold leading-snug text-ink/80">{HAIR_CHARGE_NOTE}</p>}
               <p className="mt-2 flex gap-1.5 text-[12px] leading-snug text-ink/65">
                 <span aria-hidden>ⓘ</span>
                 {PAYSTACK_FEE_NOTE}

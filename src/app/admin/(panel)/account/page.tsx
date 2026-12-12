@@ -2,13 +2,20 @@ import Link from "next/link";
 import { sendTestSmsAction, signOutAction } from "@/app/admin/actions";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { inputClass, labelClass } from "@/components/admin/styles";
-import { messagingStatus } from "@/lib/server/notify";
+import { messagingStatus, recentSmsFailures, smsBalance } from "@/lib/server/notify";
+import { getDb } from "@/lib/server/db";
 import { PasswordForm } from "@/components/admin/password-form";
 import { PageTitle, Panel } from "@/components/admin/ui";
 import { ROLE_LABELS, requireStaff } from "@/lib/server/auth";
 
+/** Warn the owner at or below this many SMS. */
+const LOW_SMS = 30;
+
 export default async function AccountPage() {
   const staff = await requireStaff();
+  const db = getDb();
+  const [balance, failures] =
+    staff.role === "owner" ? await Promise.all([smsBalance(), db ? recentSmsFailures(db).catch(() => []) : []]) : [null, []];
   return (
     <>
       <PageTitle title="Account" subtitle={`${staff.name} · ${ROLE_LABELS[staff.role]} · ${staff.email}`} />
@@ -22,6 +29,30 @@ export default async function AccountPage() {
               SMS is {messagingStatus().sms ? "set up" : "not set up"}. Send one test text to check that clients will get their booking
               messages.
             </p>
+            {balance && (
+              <p className={`mb-3 rounded-md px-3 py-2 text-[14px] ${balance.ok && (balance.units ?? 1) > LOW_SMS ? "bg-tint text-forest-deep" : "bg-red-50 text-red-800"}`}>
+                {!balance.ok
+                  ? `Arkesel: ${balance.detail}`
+                  : balance.units === undefined
+                    ? "Arkesel is connected."
+                    : `Arkesel is connected. ${balance.units.toLocaleString("en-GH")} SMS left.${balance.units <= LOW_SMS ? " Please top up soon so clients keep getting their messages." : ""}`}
+              </p>
+            )}
+            {failures.length > 0 && (
+              <div className="mb-3 text-[14px]">
+                <p className="font-bold">Texts that failed this week (open to send again):</p>
+                <ul className="mt-1 space-y-1">
+                  {failures.map((f) => (
+                    <li key={f.id}>
+                      <Link href={`/admin/bookings/${f.id}`} className="font-bold text-forest hover:underline">
+                        {f.client_name}
+                      </Link>
+                      {f.detail && <span className="text-ink/65"> · {f.detail}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <ActionForm action={sendTestSmsAction} className="flex flex-wrap items-end gap-3">
               <div className="min-w-[200px] flex-1">
                 <label htmlFor="test-phone" className={labelClass}>

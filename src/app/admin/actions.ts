@@ -26,7 +26,8 @@ import {
 } from "@/lib/server/auth";
 import { hashPassword, temporaryPassword, verifyPassword } from "@/lib/server/crypto";
 import { cleanDate, cleanText, createBooking, getBooking, updateBooking } from "@/lib/server/records";
-import { notifyBooking, sendSms } from "@/lib/server/notify";
+import { appointmentStart, notifyBooking, sendSms, unsentKinds } from "@/lib/server/notify";
+import { afterBookingPaid } from "@/lib/server/booking-payments";
 import { overLimit } from "@/lib/server/rate-limit";
 import { notifyWaitlistOfSlot } from "@/lib/server/waitlist";
 import { REWARD_NAME, STARS_FOR_REWARD, referralSummary } from "@/lib/server/referrals";
@@ -173,7 +174,8 @@ async function afterStatusChange(db: D1Database, id: number, status: string) {
       db,
       {
         serviceSlug: booking.service_slug,
-        serviceName: booking.service_name,
+        // The service alone: this client's own styling is not part of the free slot.
+        serviceName: allTreatments.find((t) => t.slug === booking.service_slug)?.name ?? booking.service_name,
         category: categoryOf(booking.service_slug),
         date: booking.preferred_date,
         time: booking.preferred_time,
@@ -923,6 +925,39 @@ export async function removeReviewAction(form: FormData) {
 }
 
 /** Owner check that SMS (Arkesel) works: sends one short test text. */
+/** Tries again the booking messages that failed (e.g. while the SMS balance was empty). */
+export async function resendMessagesAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id < 1) return { error: "Booking not found." };
+  if (await overLimit(db, `resend:${staff.id}`, 30, 3_600_000)) return { error: "Too many tries. Please wait a little." };
+  const booking = await getBooking(db, id);
+  if (!booking) return { error: "Booking not found." };
+  const { settings } = await getCatalog();
+  const start = appointmentStart(booking.preferred_date, booking.preferred_time);
+  const past = !!start && start.getTime() < Date.now();
+  const active = booking.status === "confirmed" && !past;
+  let tried = 0;
+  for (const kind of await unsentKinds(db, id)) {
+    // No "see you in an hour" after the visit, or confirmation of a cancelled one.
+    if (kind === "thank_you" ? booking.status !== "completed" : !active) continue;
+    tried++;
+    const paid =
+      kind === "confirmation"
+        ? await db.prepare("SELECT reference FROM payments WHERE booking_id = ? AND kind = 'deposit' AND status = 'paid' LIMIT 1").bind(id).first<{ reference: string }>()
+        : null;
+    // Goes through the payment step so a consultation gets its private link again.
+    if (paid) await afterBookingPaid(db, paid.reference);
+    else await notifyBooking(db, booking, kind, settings.contact);
+  }
+  revalidatePath(`/admin/bookings/${id}`);
+  if (!tried) return { error: "Nothing to resend: these messages no longer apply to this booking." };
+  await logActivity(db, staff.id, "booking", `Resent messages to ${booking.client_name}`, `/admin/bookings/${id}`);
+  const left = await unsentKinds(db, id);
+  return left.length ? { error: "Some messages still could not be sent. The reason is shown next to each one." } : { message: "Done. The result is shown next to each message." };
+}
+
 export async function sendTestSmsAction(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff("owner");
   const db = requireDb();

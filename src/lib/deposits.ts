@@ -1,6 +1,6 @@
 /**
  * Booking payments. Every website booking is secured with at least 50% of
- * the service price; the online consultation is paid in full (payment unlocks
+ * the service price (plus any styling added); the online consultation is paid in full (payment unlocks
  * the consultation form and the hair care guides).
  *
  * The price comes from the owner's number in the Studio Desk when set, else
@@ -10,6 +10,13 @@
  */
 
 export const DEPOSIT_SHARE = 0.5;
+
+/** Shown on every studio booking: the final price depends on the client's hair. */
+export const HAIR_CHARGE_NOTE =
+  "Extra charges may apply depending on the length and thickness of your hair. We will tell you the final price before we start.";
+
+/** The service that IS styling: the chosen style's price replaces the service price. */
+export const STYLING_SERVICE = "protective-styling";
 
 /** Services paid in full when booking. */
 export const PAY_IN_FULL = new Set(["online-hair-consultation"]);
@@ -28,6 +35,8 @@ export interface DepositOptions {
   tier?: string;
   /** Number of people (bridal party) */
   people?: number;
+  /** Starting price (GHS) of the style added to the booking */
+  stylePrice?: number;
 }
 
 function amount(text: string): number | null {
@@ -66,7 +75,10 @@ export function servicePrice(s: DepositInput, opts: DepositOptions = {}): number
 
 /** Whole cedis to pay online when booking. */
 export function depositFor(s: DepositInput, opts: DepositOptions = {}): number {
+  if (isPayInFull(s.slug)) return Math.ceil(servicePrice(s, opts) ?? s.depositAmount);
+  const style = opts.stylePrice ?? 0;
+  if (s.slug === STYLING_SERVICE && style > 0) return Math.ceil(style * DEPOSIT_SHARE);
   const price = servicePrice(s, opts);
-  if (price === null) return s.depositAmount;
-  return isPayInFull(s.slug) ? Math.ceil(price) : Math.ceil(price * DEPOSIT_SHARE);
+  if (price === null) return s.depositAmount + Math.ceil(style * DEPOSIT_SHARE);
+  return Math.ceil((price + style) * DEPOSIT_SHARE);
 }

@@ -28,12 +28,14 @@ export const BOOKING_TIMES = ["9:00 AM", "12:00 PM", "3:00 PM"] as const;
 
 export const HAIR_TYPES = ["Natural", "Relaxed", "Locs", "Colored"] as const;
 export const HAIR_LENGTHS = ["Short", "Medium", "Long"] as const;
+export const HAIR_THICKNESS = ["Fine", "Medium", "Thick"] as const;
 
 export const SALON_POLICIES = [
   "Please come on time for your scheduled appointment",
   "Book on our website: a 50% deposit secures your appointment",
   "Please unbraid and partially detangle your hair with leave-in conditioner before coming",
   "Detangling beyond 30 minutes attracts GHS 10 for every extra 30 minutes",
+  "Extra charges may apply depending on the length and thickness of your hair",
   "Late arrivals beyond 30 minutes may be rescheduled",
 ] as const;
 
@@ -307,9 +309,9 @@ export const TREATMENTS: readonly Treatment[] = [
     category: "hair",
     categoryTitle: "Hair Care & Styling",
     duration: "",
-    shortNote: "Twists, flat twists, cornrows and mini braids",
+    shortNote: "Twists, cornrows, braids, threading and flexi rod sets",
     description:
-      "Low-manipulation styles that protect your ends and help you retain length: jumbo, medium and mini twists (with mousse), our Trio Combo rich moisture twists, flat twists, cornrows and mini braids. Trimming is free for first-time clients.",
+      "Low-manipulation styles that protect your ends and help you retain length: jumbo, medium and mini twists (with mousse), our Trio Combo rich moisture twists, flat twists, cornrows, mini braids, African threading and flexi rod sets. Trimming is free for first-time clients.",
     benefits: [
       "Protects ends and retains length",
       "Less daily manipulation",
@@ -323,8 +325,8 @@ export const TREATMENTS: readonly Treatment[] = [
     ],
     suitableFor: "Natural hair of all lengths.",
     image: "/images/lf/eb-twists.jpg",
-    priceGuide: "From GHS 50 (see the full price list)",
-    depositAmount: 20,
+    priceGuide: "From GHS 10, depending on the style",
+    depositAmount: 5,
   },
   /**{
     slug: "locs-care",
