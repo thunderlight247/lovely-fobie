@@ -81,7 +81,7 @@ and, when deploying, `npm run db:migrate:remote`.
   (answers show on the booking) and the three guides.
 - Reminders: a cron trigger runs every 15 minutes (`custom-worker.ts` →
   `/api/cron/reminders`) and sends a reminder an hour before. Marking a visit
-  completed sends a thank-you (book again + review link). Cancelled and no-show
+  completed lets staff approve a thank-you (book again + Google review link); nothing is sent without approval. Cancelled and no-show
   bookings text up to 5 people on the waiting list.
 - Messages go by SMS (Arkesel) and email (Resend). Set them up once:
   ```bash

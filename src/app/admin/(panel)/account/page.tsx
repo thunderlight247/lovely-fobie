@@ -14,6 +14,11 @@ const LOW_SMS = 30;
 export default async function AccountPage() {
   const staff = await requireStaff();
   const db = getDb();
+  const beat = staff.role === "owner" && db
+    ? await db.prepare("SELECT value FROM site_settings WHERE key = 'cron_heartbeat'").first<{ value: string }>().catch(() => null)
+    : null;
+  const lastRun = beat ? (JSON.parse(beat.value) as { at: string }).at : null;
+  const reminderJobOk = !!lastRun && Date.now() - new Date(lastRun).getTime() < 40 * 60_000;
   const [balance, failures] =
     staff.role === "owner" ? await Promise.all([smsBalance(), db ? recentSmsFailures(db).catch(() => []) : []]) : [null, []];
   return (
@@ -38,6 +43,11 @@ export default async function AccountPage() {
                     : `Arkesel is connected. ${balance.units.toLocaleString("en-GH")} SMS left.${balance.units <= LOW_SMS ? " Please top up soon so clients keep getting their messages." : ""}`}
               </p>
             )}
+            <p className={`mb-3 text-[13px] ${reminderJobOk ? "text-ink/70" : "font-bold text-red-700"}`}>
+              {lastRun
+                ? `Reminder check last ran ${new Date(lastRun).toLocaleString("en-GB", { timeZone: "Africa/Accra", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${reminderJobOk ? " (runs every 15 minutes)." : ". It should run every 15 minutes: please tell your developer."}`
+                : "The reminder check has not reported yet (it runs every 15 minutes)."}
+            </p>
             {failures.length > 0 && (
               <div className="mb-3 text-[14px]">
                 <p className="font-bold">Texts that failed this week (open to send again):</p>

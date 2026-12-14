@@ -1,6 +1,6 @@
 /**
  * Client notifications (three per booking): confirmation, a reminder an hour
- * before, and a thank-you after the visit. (Older bookings may also show a
+ * before, and a thank-you after the visit, sent only when staff approve it. (Older bookings may also show a
  * day-before reminder.) Sent
  * before the appointment, by SMS (Arkesel) and email (Resend).
  *
@@ -161,12 +161,8 @@ export function composeMessage(
     };
   }
   if (kind === "thank_you") {
-    // Our own review page when the booking has a link, else the Google profile.
-    const review = extra.manageUrl
-      ? `\nTell us how it went: ${extra.manageUrl}`
-      : contact.googleReviewUrl
-        ? `\nPlease leave us a quick review: ${contact.googleReviewUrl}`
-        : "";
+    // Sent only when staff approve it (see sendThankYouAction): book again + Google review.
+    const review = contact.googleReviewUrl ? `\nPlease leave us a quick review on Google: ${contact.googleReviewUrl}` : "";
     return {
       subject: `Thank you for visiting Lovely Fobie`,
       text: `Thank you for visiting Lovely Fobie, ${first}! We hope you love your ${b.service_name}. Book your next appointment: ${siteUrl()}/book${review}`,
@@ -254,6 +250,21 @@ export async function recentSmsFailures(db: D1Database): Promise<{ id: number; c
     )
     .bind(since)
     .all<{ id: number; client_name: string; detail: string | null }>();
+  return results;
+}
+
+/** Completed visits (last 30 days) whose thank-you has not been approved and sent yet. */
+export async function thankYouPending(db: D1Database, limit = 20): Promise<BookingRow[]> {
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM bookings b WHERE b.status = 'completed' AND (b.phone != '' OR b.email IS NOT NULL)
+         AND COALESCE(b.preferred_date, substr(b.updated_at, 1, 10)) >= ?
+         AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.booking_id = b.id AND n.kind = 'thank_you' AND n.status = 'sent')
+       ORDER BY b.updated_at DESC LIMIT ?`,
+    )
+    .bind(since, limit)
+    .all<BookingRow>();
   return results;
 }
 

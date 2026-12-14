@@ -8,13 +8,15 @@ import { closeExpiredBookings } from "@/lib/server/booking-manage";
 
 /**
  * Appointment reminders, run every 15 minutes by the Cloudflare cron trigger
- * (custom-worker.ts). Sends the reminder about an hour before the appointment,
+ * (custom-worker.ts). Sends the reminder an hour before the appointment,
  * once (see notifyBooking). Clients get three messages in all: confirmation,
  * this reminder, and a thank-you when the visit is marked completed.
  * Protected by CRON_SECRET so it cannot be triggered from outside.
  */
 
 const HOUR = 3_600_000;
+/** The reminder goes on the run that falls an hour before (e.g. 8:00 for 9:00). Runs are 15 minutes apart. */
+const REMIND_WITHIN = 62 * 60_000;
 
 
 export async function POST(request: Request) {
@@ -43,7 +45,8 @@ export async function POST(request: Request) {
     const bookedAt = new Date(b.created_at).getTime();
     const msToStart = start.getTime() - now;
 
-    if (exact && msToStart <= 75 * 60_000 && msToStart > 0 && start.getTime() - bookedAt > 2 * HOUR) {
+    // Skip only bookings made inside the last hour: their confirmation just told them the time.
+    if (msToStart <= REMIND_WITHIN && msToStart > 0 && bookedAt < start.getTime() - REMIND_WITHIN) {
       await notifyBooking(db, b, "reminder_hour", settings.contact);
       sent++;
     }
@@ -59,6 +62,12 @@ export async function POST(request: Request) {
     )
     .bind(new Date().toISOString(), cutoff)
     .run();
+  // Heartbeat, shown in the Studio Desk, so a stopped reminder job is noticed.
+  await db
+    .prepare("INSERT INTO site_settings (key, value, updated_at) VALUES ('cron_heartbeat', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+    .bind(JSON.stringify({ at: new Date(now).toISOString(), reminders: sent }), new Date(now).toISOString())
+    .run()
+    .catch(() => undefined);
   // Bookings whose appointment day has passed close for client changes (recorded once).
   const closed = await closeExpiredBookings(db, today);
   return NextResponse.json({ checked: results.length, attempted: sent, unpaidCancelled: expired.meta.changes ?? 0, closedForChanges: closed });

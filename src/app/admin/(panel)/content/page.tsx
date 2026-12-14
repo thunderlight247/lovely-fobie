@@ -41,7 +41,7 @@ export default async function SiteContentPage() {
                     <b>Email:</b> {m.email ? <span className="text-forest">connected ({m.emailFrom})</span> : <span className="text-red-700">not set up yet</span>}
                   </li>
                   <li className="text-[13px] text-ink/65">
-                    Clients get three messages: a confirmation when they pay, a reminder an hour before, and a thank-you (with your review link) when you mark the visit completed. Until a service is connected, each message
+                    Clients get three messages: a confirmation when they pay, a reminder an hour before, and a thank-you (book-again and Google review links) after the visit, only when you approve it on the booking or the Today page. Until a service is connected, each message
                     is listed as “Not sent” on the booking.
                   </li>
                 </ul>

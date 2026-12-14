@@ -8,6 +8,9 @@ import { requireStaff } from "@/lib/server/auth";
 import { getDb, todayInGhana } from "@/lib/server/db";
 import { listBookings, listPayments, paidTotalSince, type BookingRow, type PaymentRow } from "@/lib/server/records";
 import { studioTotalSince } from "@/lib/server/studio-records";
+import { thankYouPending } from "@/lib/server/notify";
+import { sendThankYouAction } from "@/app/admin/actions";
+import { ActionForm, SubmitButton } from "@/components/admin/forms";
 
 function Stat({ label, value, href, note }: { label: string; value: string | number; href?: string; note?: string }) {
   const money = typeof value === "string";
@@ -61,6 +64,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   ]);
   const newCount = await db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'new'").first<{ n: number }>();
   const upcoming = upcomingRows.results;
+  const thanks = await thankYouPending(db);
 
   return (
     <>
@@ -107,6 +111,27 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </Panel>
 
         <div className="space-y-5">
+          {thanks.length > 0 && (
+            <Panel title="Thank-you messages to approve">
+              <p className="mb-2 text-[13px] text-ink/70">Completed visits. Each thank-you (book-again and Google review links) is sent only when you approve it.</p>
+              <ul className="divide-y divide-line">
+                {thanks.map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <Link href={`/admin/bookings/${b.id}`} className="min-w-0 flex-1 hover:text-forest">
+                      <span className="block font-semibold">{b.client_name}</span>
+                      <span className="block truncate text-[13px] text-ink/70">
+                        {b.service_name} · {formatDay(b.preferred_date)}
+                      </span>
+                    </Link>
+                    <ActionForm action={sendThankYouAction}>
+                      <input type="hidden" name="id" value={b.id} />
+                      <SubmitButton pendingText="Sending…" className="min-h-10 px-3.5">Approve &amp; Send</SubmitButton>
+                    </ActionForm>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
           <Panel title="Today's appointments">
             {todays.length ? (
               <div className="space-y-3">

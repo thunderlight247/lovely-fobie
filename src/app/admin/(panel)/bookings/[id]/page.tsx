@@ -14,12 +14,13 @@ import { GuideSender } from "@/components/admin/guide-sender";
 import { GuideLinkList } from "@/components/admin/guide-link-list";
 import { listGuideGrants } from "@/lib/server/guides";
 import { StudioPaymentForm } from "@/components/admin/studio-payment-form";
-import { deleteStudioPaymentAction, newClientLinkAction, resendMessagesAction, setClientChangesAction } from "@/app/admin/actions";
+import { deleteStudioPaymentAction, newClientLinkAction, resendMessagesAction, sendThankYouAction, setClientChangesAction } from "@/app/admin/actions";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { STUDIO_METHOD_LABELS, bookingsForClient, clientKey, studioPaymentsForBooking } from "@/lib/server/studio-records";
 import { requireStaff as currentStaffOrLogin } from "@/lib/server/auth";
 import { todayInGhana } from "@/lib/server/db";
-import { NOTIFICATION_LABELS, notificationsForBooking } from "@/lib/server/notify";
+import { NOTIFICATION_LABELS, composeMessage, notificationsForBooking } from "@/lib/server/notify";
+import { getCatalog } from "@/lib/server/catalog";
 import { CONSULTATION_SECTIONS } from "@/lib/consultation-form";
 import { PostponeForm } from "@/components/admin/postpone-form";
 import { BOOKING_TIMES } from "@/lib/site";
@@ -245,6 +246,19 @@ export default async function BookingPage({
             )}
           </Panel>
 
+          {booking.status === "completed" && !notifications.some((n) => n.kind === "thank_you" && n.status === "sent") && (
+            <Panel title="Thank-you message">
+              <p className="mb-2 text-[14px] text-ink/75">Nothing is sent until you approve it. The client will get this by SMS{booking.email ? " and email" : ""}:</p>
+              <p className="whitespace-pre-line rounded-md bg-mist p-3 text-[14px]">
+                {composeMessage("thank_you", booking, (await getCatalog()).settings.contact).text}
+              </p>
+              <ActionForm action={sendThankYouAction} className="mt-3">
+                <input type="hidden" name="id" value={booking.id} />
+                <SubmitButton pendingText="Sending…">Approve &amp; Send Thank-You</SubmitButton>
+              </ActionForm>
+            </Panel>
+          )}
+
           <Panel title="Messages sent to the client">
             {notifications.length ? (
               <ul className="divide-y divide-line text-[14px]">
@@ -263,7 +277,7 @@ export default async function BookingPage({
                 ))}
               </ul>
             ) : (
-              <Empty>Nothing sent yet. Confirmation when the client pays, a reminder an hour before, and a thank-you when you mark the visit completed.</Empty>
+              <Empty>Nothing sent yet. Confirmation when the client pays, a reminder an hour before, and a thank-you after the visit, once you approve it.</Empty>
             )}
             {notifications.some((n) => n.status === "failed" || n.detail?.endsWith("is not set up yet")) && (
               <ActionForm action={resendMessagesAction} className="mt-3 border-t border-line pt-3">

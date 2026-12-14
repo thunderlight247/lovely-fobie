@@ -168,20 +168,13 @@ export async function setBookingStatusAction(form: FormData) {
 }
 
 /**
- * Completed → thank-you message (with review and book-again links).
+ * Completed → nothing is sent: staff approve the thank-you (sendThankYouAction).
  * Cancelled / no-show → the freed slot goes to the waiting list.
  */
 async function afterStatusChange(db: D1Database, id: number, status: string) {
   const booking = await getBooking(db, id);
   if (!booking) return;
   const { settings, allTreatments } = await getCatalog();
-  if (status === "completed" && booking.phone) {
-    // The thank-you links to the booking page, where the client can now leave a review.
-    const token = await ensureManageToken(db, id);
-    await notifyBooking(db, booking, "thank_you", settings.contact, { manageUrl: token ? manageUrl(token) : undefined }).catch((e) =>
-      console.error("Thank-you message failed.", e),
-    );
-  }
   if (status === "cancelled" || status === "no_show") {
     const categoryOf = (slug: string | null) => allTreatments.find((t) => t.slug === slug)?.category ?? null;
     const told = await notifyWaitlistOfSlot(
@@ -944,6 +937,27 @@ export async function removeReviewAction(form: FormData) {
 }
 
 /** Owner check that SMS (Arkesel) works: sends one short test text. */
+/** Staff approve the thank-you for a completed visit; only then is it sent (SMS + email). */
+export async function sendThankYouAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id < 1) return { error: "Booking not found." };
+  if (await overLimit(db, `thanks:${staff.id}`, 60, 3_600_000)) return { error: "Too many in a short time. Please wait a little." };
+  const booking = await getBooking(db, id);
+  if (!booking) return { error: "Booking not found." };
+  if (booking.status !== "completed") return { error: "Mark the visit completed first." };
+  const { settings } = await getCatalog();
+  await notifyBooking(db, booking, "thank_you", settings.contact);
+  await logActivity(db, staff.id, "booking", `Approved the thank-you message to ${booking.client_name}`, `/admin/bookings/${id}`);
+  revalidatePath("/admin", "layout");
+  const sent = await db
+    .prepare("SELECT COUNT(*) AS n FROM notifications WHERE booking_id = ? AND kind = 'thank_you' AND status = 'sent'")
+    .bind(id)
+    .first<{ n: number }>();
+  return sent?.n ? { message: "Thank-you sent." } : { error: "It could not be sent. The reason is shown under Messages on the booking." };
+}
+
 /** Tries again the booking messages that failed (e.g. while the SMS balance was empty). */
 export async function resendMessagesAction(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff();
