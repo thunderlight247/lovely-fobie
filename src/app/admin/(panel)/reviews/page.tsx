@@ -1,4 +1,5 @@
-import { removeReviewAction, saveReviewAction } from "@/app/admin/actions";
+import Link from "next/link";
+import { removeReviewAction, saveReviewAction, setReviewVisibleAction } from "@/app/admin/actions";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { inputClass, labelClass } from "@/components/admin/styles";
 import { Empty, PageTitle, Panel } from "@/components/admin/ui";
@@ -76,30 +77,91 @@ function ReviewFields({ review }: { review?: ReviewRow }) {
   );
 }
 
+/** A review a client left on the website: the owner approves or hides it, but never edits the words. */
+function ClientReviewItem({ review: r }: { review: ReviewRow }) {
+  return (
+    <li className={`py-3 ${r.visible ? "" : "bg-gold/10"}`}>
+      <div className="flex flex-wrap items-start gap-3 p-2">
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">
+            {r.author} <Stars n={r.rating} />
+            <span className="ml-2 rounded bg-tint px-1.5 text-[11px] font-bold uppercase text-forest-deep">Client review</span>
+            {!r.visible && <span className="ml-2 rounded bg-mist px-1.5 text-[11px] font-bold uppercase text-ink/60">Not shown</span>}
+          </span>
+          <span className="block text-[14px] text-ink/80">“{r.body}”</span>
+          <span className="block text-[12px] text-ink/55">
+            {[reviewMonth(r.review_date), r.service].filter(Boolean).join(" · ")}
+            {r.booking_id && (
+              <>
+                {" · "}
+                <Link href={`/admin/bookings/${r.booking_id}`} className="font-bold text-forest hover:underline">
+                  Booking #{r.booking_id}
+                </Link>
+              </>
+            )}
+          </span>
+        </span>
+        <div className="flex shrink-0 gap-2">
+          <form action={setReviewVisibleAction}>
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="visible" value={r.visible ? "0" : "1"} />
+            <SubmitButton variant={r.visible ? "quiet" : undefined} pendingText="…" className="min-h-9 px-3 text-[13px]">
+              {r.visible ? "Hide" : "Approve & Show"}
+            </SubmitButton>
+          </form>
+          <form action={removeReviewAction}>
+            <input type="hidden" name="id" value={r.id} />
+            <SubmitButton variant="danger" pendingText="…" className="min-h-9 px-3 text-[13px]">
+              Remove
+            </SubmitButton>
+          </form>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export default async function ReviewsAdminPage() {
   await requireStaff("owner");
   const [rows, { settings }] = await Promise.all([listReviews(getDb()!), getCatalog()]);
   const shown = rows.filter((r) => r.visible === 1).length;
+  const waiting = rows.filter((r) => r.source === "client" && r.visible !== 1);
+  const listed = rows.filter((r) => !(r.source === "client" && r.visible !== 1));
   return (
     <>
       <PageTitle
-        title="Google reviews"
+        title="Reviews"
         subtitle={
           <>
-            Copy real reviews from the salon&apos;s Google profile to show on the home page ({shown} showing, up to 6 appear).{" "}
+            Clients can review their visit from their booking link once you mark it completed; approve the ones to show. You can also copy
+            real reviews from the salon&apos;s Google profile ({shown} showing, up to 6 appear on the home page).{" "}
             <a href={settings.contact.googleProfileUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-forest hover:underline">
               Open the Google profile
             </a>
           </>
         }
       />
-      <Panel title="Add a review">
+      <Panel title={`Client reviews waiting for approval (${waiting.length})`}>
+        {waiting.length ? (
+          <ul className="divide-y divide-line">
+            {waiting.map((r) => (
+              <ClientReviewItem key={r.id} review={r} />
+            ))}
+          </ul>
+        ) : (
+          <Empty>No client reviews waiting. Clients can leave one from their booking link after you mark the visit completed.</Empty>
+        )}
+      </Panel>
+      <Panel title="Add a Google review">
         <ReviewFields />
       </Panel>
       <Panel title="Reviews">
-        {rows.length ? (
+        {listed.length ? (
           <ul className="divide-y divide-line">
-            {rows.map((r) => (
+            {listed.map((r) =>
+              r.source === "client" ? (
+                <ClientReviewItem key={r.id} review={r} />
+              ) : (
               <li key={r.id} className={`py-3 ${r.visible ? "" : "opacity-70"}`}>
                 <details className="group">
                   <summary className="lf-btn flex cursor-pointer list-none items-start gap-3 rounded-md p-2 [&::-webkit-details-marker]:hidden">
@@ -126,7 +188,8 @@ export default async function ReviewsAdminPage() {
                   </div>
                 </details>
               </li>
-            ))}
+              ),
+            )}
           </ul>
         ) : (
           <Empty>No reviews yet. Add your favourite Google reviews above and they appear on the home page.</Empty>

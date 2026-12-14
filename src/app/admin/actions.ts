@@ -31,6 +31,7 @@ import { afterBookingPaid } from "@/lib/server/booking-payments";
 import { overLimit } from "@/lib/server/rate-limit";
 import { notifyWaitlistOfSlot } from "@/lib/server/waitlist";
 import { REWARD_NAME, STARS_FOR_REWARD, referralSummary } from "@/lib/server/referrals";
+import { ensureManageToken, manageUrl, recordChange, replaceManageToken, setEditClosed } from "@/lib/server/booking-manage";
 
 export interface FormState {
   error?: string;
@@ -138,6 +139,14 @@ export async function updateBookingAction(_prev: FormState, form: FormData): Pro
   await updateBooking(db, id, staff.id, fields);
   if (fields.status && fields.status !== before?.status) await afterStatusChange(db, id, fields.status);
   const changed = [fields.status && `status → ${fields.status}`, fields.preferredDate !== undefined && "date/time", fields.staffNotes !== undefined && "notes"].filter(Boolean).join(", ");
+  const was = [before?.preferred_date, before?.preferred_time].filter(Boolean).join(" ");
+  const now = [fields.preferredDate ?? before?.preferred_date, fields.preferredTime ?? before?.preferred_time].filter(Boolean).join(" ");
+  if (before && (fields.preferredDate !== undefined || fields.preferredTime !== undefined) && was !== now) {
+    await recordChange(db, { bookingId: id, actor: "staff", staffId: staff.id, summary: "Studio changed the date or time", before: was || null, after: now || null });
+  }
+  if (before && fields.status && fields.status !== before.status) {
+    await recordChange(db, { bookingId: id, actor: "staff", staffId: staff.id, summary: `Studio marked the booking ${BOOKING_STATUS_LABELS[fields.status].toLowerCase()}` });
+  }
   await logActivity(db, staff.id, "booking", `Booking #${id} updated (${changed})`, `/admin/bookings/${id}`);
   revalidatePath("/admin", "layout");
   return { message: "Saved." };
@@ -151,6 +160,7 @@ export async function setBookingStatusAction(form: FormData) {
   const status = form.get("status");
   if (!Number.isInteger(id) || !isBookingStatus(status)) return;
   await updateBooking(db, id, staff.id, { status });
+  await recordChange(db, { bookingId: id, actor: "staff", staffId: staff.id, summary: `Studio marked the booking ${BOOKING_STATUS_LABELS[status].toLowerCase()}` });
   const who = await db.prepare("SELECT client_name, service_name FROM bookings WHERE id = ?").bind(id).first<{ client_name: string; service_name: string }>();
   await logActivity(db, staff.id, "booking", `${who?.client_name ?? `Booking #${id}`} (${who?.service_name ?? ""}) marked ${BOOKING_STATUS_LABELS[status].toLowerCase()}`, `/admin/bookings/${id}`);
   await afterStatusChange(db, id, status);
@@ -166,7 +176,11 @@ async function afterStatusChange(db: D1Database, id: number, status: string) {
   if (!booking) return;
   const { settings, allTreatments } = await getCatalog();
   if (status === "completed" && booking.phone) {
-    await notifyBooking(db, booking, "thank_you", settings.contact).catch((e) => console.error("Thank-you message failed.", e));
+    // The thank-you links to the booking page, where the client can now leave a review.
+    const token = await ensureManageToken(db, id);
+    await notifyBooking(db, booking, "thank_you", settings.contact, { manageUrl: token ? manageUrl(token) : undefined }).catch((e) =>
+      console.error("Thank-you message failed.", e),
+    );
   }
   if (status === "cancelled" || status === "no_show") {
     const categoryOf = (slug: string | null) => allTreatments.find((t) => t.slug === slug)?.category ?? null;
@@ -205,6 +219,9 @@ export async function postponeBookingAction(_prev: FormState, form: FormData): P
     db.prepare("DELETE FROM notifications WHERE booking_id = ? AND kind = 'reminder_hour'").bind(id),
   ]);
   await logActivity(db, staff.id, "booking", `${booking.client_name}'s ${booking.service_name} postponed from ${was || "no date"} to ${date} ${time}`, `/admin/bookings/${id}`);
+  await recordChange(db, { bookingId: id, actor: "staff", staffId: staff.id, summary: "Studio postponed the booking", before: was || null, after: `${date} ${time}`.trim() });
+  // A new date reopens client changes if they closed after the old date (needs migration 0011).
+  await db.prepare("UPDATE bookings SET edit_closed_at = NULL WHERE id = ?").bind(id).run().catch(() => {});
   revalidatePath("/admin", "layout");
   return { message: "Booking postponed. Let the client know the new date and time." };
 }
@@ -265,6 +282,8 @@ export async function createBookingAction(_prev: FormState, form: FormData): Pro
     createdBy: staff.id,
   });
   await logActivity(db, staff.id, "booking", `Added booking for ${clientName} (${serviceName})`, `/admin/bookings/${id}`);
+  // A private link the studio can send, so the client can change services too.
+  await ensureManageToken(db, id);
   revalidatePath("/admin", "layout");
   redirect(`/admin/bookings/${id}?created=1`);
 }
@@ -920,7 +939,7 @@ export async function removeReviewAction(form: FormData) {
   const row = await db.prepare("SELECT author FROM reviews WHERE id = ?").bind(id).first<{ author: string }>();
   if (!row) return;
   await db.prepare("DELETE FROM reviews WHERE id = ?").bind(id).run();
-  await logActivity(db, staff.id, "content", `Removed the Google review by ${row.author}`);
+  await logActivity(db, staff.id, "content", `Removed the review by ${row.author}`);
   revalidatePath("/", "layout");
 }
 
@@ -949,7 +968,10 @@ export async function resendMessagesAction(_prev: FormState, form: FormData): Pr
         : null;
     // Goes through the payment step so a consultation gets its private link again.
     if (paid) await afterBookingPaid(db, paid.reference);
-    else await notifyBooking(db, booking, kind, settings.contact);
+    else {
+      const token = await ensureManageToken(db, id);
+      await notifyBooking(db, booking, kind, settings.contact, { manageUrl: token ? manageUrl(token) : undefined });
+    }
   }
   revalidatePath(`/admin/bookings/${id}`);
   if (!tried) return { error: "Nothing to resend: these messages no longer apply to this booking." };
@@ -969,4 +991,49 @@ export async function sendTestSmsAction(_prev: FormState, form: FormData): Promi
   if (result.status === "sent") return { message: "Test SMS sent. It should arrive within a minute, from LovelyFobie." };
   if (result.status === "skipped") return { error: "SMS is not set up: the Arkesel key is missing on Cloudflare." };
   return { error: `Arkesel did not send it: ${result.detail ?? "unknown error"}. Check the key and that the sender ID LovelyFobie is approved.` };
+}
+
+/* ------------------------------------------------------------------ */
+/* The client's private booking link                                   */
+/* ------------------------------------------------------------------ */
+
+/** Makes a new private link (the old one stops working). */
+export async function newClientLinkAction(form: FormData) {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id < 1) return;
+  const token = await replaceManageToken(db, id);
+  if (!token) return;
+  await recordChange(db, { bookingId: id, actor: "staff", staffId: staff.id, summary: "Studio made a new client link (the old link no longer works)" });
+  await logActivity(db, staff.id, "booking", `New client link for booking #${id}`, `/admin/bookings/${id}`);
+  revalidatePath(`/admin/bookings/${id}`);
+}
+
+/** Closes or reopens client changes on a booking. */
+export async function setClientChangesAction(form: FormData) {
+  const staff = await requireStaff();
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id < 1) return;
+  const close = form.get("close") === "1";
+  if (!(await setEditClosed(db, id, close, staff.id))) return;
+  await logActivity(db, staff.id, "booking", `Client changes ${close ? "closed" : "reopened"} for booking #${id}`, `/admin/bookings/${id}`);
+  revalidatePath(`/admin/bookings/${id}`);
+}
+
+/** Approves (shows) or hides a review a client left on the website. */
+export async function setReviewVisibleAction(form: FormData) {
+  const staff = await requireStaff("owner");
+  const db = requireDb();
+  const id = Number(form.get("id"));
+  const visible = form.get("visible") === "1" ? 1 : 0;
+  const row = await db.prepare("SELECT author, booking_id FROM reviews WHERE id = ?").bind(id).first<{ author: string; booking_id: number | null }>();
+  if (!row) return;
+  await db.prepare("UPDATE reviews SET visible = ?, updated_at = ?, updated_by = ? WHERE id = ?").bind(visible, nowIso(), staff.id, id).run();
+  await logActivity(db, staff.id, "content", `${visible ? "Approved" : "Hid"} the client review by ${row.author}`, "/admin/reviews");
+  if (row.booking_id) {
+    await recordChange(db, { bookingId: row.booking_id, actor: "staff", staffId: staff.id, summary: visible ? "Studio approved the client's review for the website" : "Studio hid the client's review" });
+  }
+  revalidatePath("/", "layout");
 }

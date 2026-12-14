@@ -135,12 +135,19 @@ function prettyDate(iso: string | null): string {
   return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Accra" });
 }
 
+export interface MessageExtras {
+  /** Paid online consultation: the form-and-guides page */
+  accessUrl?: string;
+  /** The client's private booking page (change services, review the visit) */
+  manageUrl?: string;
+}
+
 /** The words of each message. Short enough for one or two SMS. */
 export function composeMessage(
   kind: NotificationKind,
   b: Pick<BookingRow, "client_name" | "service_name" | "preferred_date" | "preferred_time">,
   contact: ContactSettings,
-  extra: { accessUrl?: string } = {},
+  extra: MessageExtras = {},
 ): { subject: string; text: string } {
   const first = b.client_name.split(" ")[0] || "there";
   const when = `${prettyDate(b.preferred_date)}${b.preferred_time ? `, ${b.preferred_time}` : ""}`;
@@ -150,11 +157,16 @@ export function composeMessage(
       subject: `Booking confirmed: ${b.service_name}`,
       text: `Hi ${first}, your ${b.service_name} with Lovely Fobie is confirmed for ${when}. Your payment is received.${
         extra.accessUrl ? `\nFill your consultation form and read your guides: ${extra.accessUrl}` : ` See you at ${contact.address}.`
-      }\n${help}`,
+      }${extra.manageUrl && !extra.accessUrl ? `\nChange or add services before your visit: ${extra.manageUrl}` : ""}\n${help}`,
     };
   }
   if (kind === "thank_you") {
-    const review = contact.googleReviewUrl ? `\nPlease leave us a quick review: ${contact.googleReviewUrl}` : "";
+    // Our own review page when the booking has a link, else the Google profile.
+    const review = extra.manageUrl
+      ? `\nTell us how it went: ${extra.manageUrl}`
+      : contact.googleReviewUrl
+        ? `\nPlease leave us a quick review: ${contact.googleReviewUrl}`
+        : "";
     return {
       subject: `Thank you for visiting Lovely Fobie`,
       text: `Thank you for visiting Lovely Fobie, ${first}! We hope you love your ${b.service_name}. Book your next appointment: ${siteUrl()}/book${review}`,
@@ -186,7 +198,7 @@ export async function notifyBooking(
   booking: BookingRow,
   kind: NotificationKind,
   contact: ContactSettings,
-  extra: { accessUrl?: string } = {},
+  extra: MessageExtras = {},
 ): Promise<void> {
   const { subject, text } = composeMessage(kind, booking, contact, extra);
   const channels: { channel: Channel; to: string; send: () => Promise<SendResult> }[] = [

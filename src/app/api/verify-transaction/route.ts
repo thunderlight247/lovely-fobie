@@ -41,11 +41,14 @@ export async function GET(request: Request) {
     // Keep the dashboard in step (the webhook does the same; both are idempotent),
     // then confirm the booking, send the confirmation, unlock a paid consultation.
     let accessUrl: string | undefined;
+    let manageUrl: string | undefined;
     let booking: { service: string; date: string | null; time: string | null; name: string } | null = null;
     if (db) {
       await applyTransaction(db, tx, exp).catch((error) => console.error("Could not record payment.", error));
       if (verified && exp.kind === "deposit") {
-        accessUrl = (await afterBookingPaid(db, tx.reference).catch(() => ({}) as { accessUrl?: string })).accessUrl;
+        const after = await afterBookingPaid(db, tx.reference).catch(() => ({}) as { accessUrl?: string; manageUrl?: string });
+        accessUrl = after.accessUrl;
+        manageUrl = after.manageUrl;
         const row = await db
           .prepare("SELECT b.service_name, b.preferred_date, b.preferred_time, b.client_name FROM payments p JOIN bookings b ON b.id = p.booking_id WHERE p.reference = ?")
           .bind(tx.reference)
@@ -68,6 +71,7 @@ export async function GET(request: Request) {
         product: exp.kind === "product" ? exp.itemName : null,
         quantity: exp.quantity,
         access_url: accessUrl ?? null,
+        manage_url: manageUrl ?? null,
         booking,
         test_mode: tx.domain === "test",
       },

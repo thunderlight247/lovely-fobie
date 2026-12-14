@@ -46,6 +46,14 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/guides/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // A client's private booking page: never indexed or cached.
+      {
+        source: "/my-booking/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
     ];
   },
   async redirects() {

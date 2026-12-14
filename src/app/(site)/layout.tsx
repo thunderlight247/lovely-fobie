@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { PromoBanner } from "@/components/layout/promo-banner";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { FloatingUI } from "@/components/layout/floating-ui";
@@ -30,6 +31,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <SiteSettingsProvider settings={settings}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+      <PromoBanner />
       <AnnouncementBar announcement={settings.announcement} />
       <Header />
       <main id="main">{children}</main>

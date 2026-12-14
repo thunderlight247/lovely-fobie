@@ -4,6 +4,7 @@ import { hexEqual, sha256Hex } from "@/lib/server/crypto";
 import { getDb, todayInGhana } from "@/lib/server/db";
 import { appointmentStart, notifyBooking } from "@/lib/server/notify";
 import type { BookingRow } from "@/lib/server/records";
+import { closeExpiredBookings } from "@/lib/server/booking-manage";
 
 /**
  * Appointment reminders, run every 15 minutes by the Cloudflare cron trigger
@@ -58,5 +59,7 @@ export async function POST(request: Request) {
     )
     .bind(new Date().toISOString(), cutoff)
     .run();
-  return NextResponse.json({ checked: results.length, attempted: sent, unpaidCancelled: expired.meta.changes ?? 0 });
+  // Bookings whose appointment day has passed close for client changes (recorded once).
+  const closed = await closeExpiredBookings(db, today);
+  return NextResponse.json({ checked: results.length, attempted: sent, unpaidCancelled: expired.meta.changes ?? 0, closedForChanges: closed });
 }

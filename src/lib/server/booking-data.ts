@@ -1,11 +1,14 @@
 import type { BookingCategory, BookingService } from "@/components/booking/booking-wizard";
 import { styleOptions, type StyleOption } from "@/lib/styling";
+import { activePromo, type Promo } from "@/lib/promo";
 import { getCatalog } from "./catalog";
 
 /** What the booking steps need: categories and services with live prices and deposits. */
-export async function bookingData(): Promise<{ categories: BookingCategory[]; services: BookingService[]; styles: StyleOption[] }> {
+export async function bookingData(): Promise<{ categories: BookingCategory[]; services: BookingService[]; styles: StyleOption[]; promo: Promo | null }> {
   const { pillars, treatments, priceGroups } = await getCatalog();
   return {
+    // Decided on the server per request; the checkout charges by the same rule.
+    promo: activePromo(),
     styles: styleOptions(priceGroups),
     // Only areas with something bookable (e.g. Training before courses are added is left out).
     categories: pillars

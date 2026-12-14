@@ -21,7 +21,7 @@ export async function ReviewsBand() {
       <Reveal className="mx-auto max-w-[1100px] border border-line bg-white p-8 text-center shadow-[0_6px_26px_rgb(61_90_77/0.09)] sm:p-12">
         <p className="eyebrow text-forest">Client Reviews</p>
         <h2 id="reviews-title" className="section-title mt-3">
-          {reviews.length ? "What Clients Say On Google" : "Loved By Clients Across Ho"}
+          {!reviews.length ? "Loved By Clients Across Ho" : reviews.every((r) => r.source !== "client") ? "What Clients Say On Google" : "What Our Clients Say"}
         </h2>
         {reviews.length > 0 ? (
           <ul className="mt-8 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
@@ -36,10 +36,12 @@ export async function ReviewsBand() {
                     <p className="line-clamp-[8]">“{r.body}”</p>
                   </blockquote>
                   <figcaption className="mt-4 flex items-center gap-2 text-[13px]">
-                    <GoogleMark />
+                    {r.source === "client" ? <span aria-hidden className="text-[16px] text-forest">✓</span> : <GoogleMark />}
                     <span>
                       <span className="font-bold text-ink">{r.author}</span>
-                      <span className="block text-ink/60">{["Google review", reviewMonth(r.review_date), r.service].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-ink/60">
+                        {[r.source === "client" ? "Verified client" : "Google review", reviewMonth(r.review_date), r.service].filter(Boolean).join(" · ")}
+                      </span>
                     </span>
                   </figcaption>
                 </figure>
@@ -63,7 +65,10 @@ export async function ReviewsBand() {
           </a>
         </div>
         {reviews.length > 0 && (
-          <p className="mt-4 text-[12px] text-ink/55">Reviews are copied word for word from our Google Business Profile with the reviewers&apos; public names.</p>
+          <p className="mt-4 text-[12px] text-ink/55">
+            Google reviews are copied word for word from our Google Business Profile with the reviewers&apos; public names. Verified client
+            reviews come from clients after a completed visit.
+          </p>
         )}
       </Reveal>
     </section>

@@ -37,6 +37,8 @@ export interface DepositOptions {
   people?: number;
   /** Starting price (GHS) of the style added to the booking */
   stylePrice?: number;
+  /** Promotion: % off the service price (see promo.ts) */
+  discountPercent?: number;
 }
 
 function amount(text: string): number | null {
@@ -73,12 +75,15 @@ export function servicePrice(s: DepositInput, opts: DepositOptions = {}): number
   return unit * (opts.people ?? 1);
 }
 
-/** Whole cedis to pay online when booking. */
+/** Whole cedis to pay online when booking (after any promotion discount). */
 export function depositFor(s: DepositInput, opts: DepositOptions = {}): number {
-  if (isPayInFull(s.slug)) return Math.ceil(servicePrice(s, opts) ?? s.depositAmount);
+  const keep = (100 - (opts.discountPercent ?? 0)) / 100;
+  // Rounded to the pesewa first, so 19.000000002 does not become 20.
+  const cedis = (ghs: number) => Math.ceil(Math.round(ghs * keep * 100) / 100);
+  if (isPayInFull(s.slug)) return cedis(servicePrice(s, opts) ?? s.depositAmount);
   const style = opts.stylePrice ?? 0;
-  if (s.slug === STYLING_SERVICE && style > 0) return Math.ceil(style * DEPOSIT_SHARE);
+  if (s.slug === STYLING_SERVICE && style > 0) return cedis(style * DEPOSIT_SHARE);
   const price = servicePrice(s, opts);
-  if (price === null) return s.depositAmount + Math.ceil(style * DEPOSIT_SHARE);
-  return Math.ceil((price + style) * DEPOSIT_SHARE);
+  if (price === null) return cedis(s.depositAmount + Math.ceil(style * DEPOSIT_SHARE));
+  return cedis((price + style) * DEPOSIT_SHARE);
 }

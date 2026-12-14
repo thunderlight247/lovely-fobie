@@ -11,10 +11,11 @@ import { nowIso } from "./db";
 import { consultationToken, ensurePaidConsultationGrant } from "./guides";
 import { notifyBooking, siteUrl } from "./notify";
 import { getBooking } from "./records";
+import { ensureManageToken, manageUrl } from "./booking-manage";
 import { logActivity } from "./studio-records";
 
 /** Returns the consultation access URL when the payment unlocked one. */
-export async function afterBookingPaid(db: D1Database, reference: string): Promise<{ accessUrl?: string }> {
+export async function afterBookingPaid(db: D1Database, reference: string): Promise<{ accessUrl?: string; manageUrl?: string }> {
   const payment = await db
     .prepare("SELECT kind, status, booking_id, item_slug FROM payments WHERE reference = ?")
     .bind(reference)
@@ -45,9 +46,13 @@ export async function afterBookingPaid(db: D1Database, reference: string): Promi
     accessUrl = `${siteUrl()}/guides/access/${token}`;
   }
 
+  // The private page to change services (and review later); none before migration 0011.
+  const token = accessUrl ? null : await ensureManageToken(db, booking.id);
+  const link = token ? manageUrl(token) : undefined;
+
   const { settings } = await getCatalog();
-  await notifyBooking(db, { ...booking, status: "confirmed" }, "confirmation", settings.contact, { accessUrl }).catch((error) =>
+  await notifyBooking(db, { ...booking, status: "confirmed" }, "confirmation", settings.contact, { accessUrl, manageUrl: link }).catch((error) =>
     console.error("Could not send the booking confirmation.", error),
   );
-  return { accessUrl };
+  return { accessUrl, manageUrl: link };
 }

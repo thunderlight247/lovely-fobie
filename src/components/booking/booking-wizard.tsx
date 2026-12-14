@@ -14,6 +14,7 @@ import { whatsappHref } from "@/lib/site-settings";
 import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_THICKNESS, HAIR_TYPES, type PillarId } from "@/lib/site";
 import { HAIR_CHARGE_NOTE, STYLING_SERVICE, depositFor, isPayInFull, peopleFromAnswer } from "@/lib/deposits";
 import { NO_STYLE, OTHER_STYLE, canAddStyling, stylePrice, type StyleOption } from "@/lib/styling";
+import type { Promo } from "@/lib/promo";
 
 /* ------------------------------------------------------------------ */
 /* Data passed from the server (prices and deposits include dashboard  */
@@ -362,12 +363,15 @@ export function BookingWizard({
   styles,
   initialCategory,
   initialService,
+  promo = null,
 }: {
   categories: BookingCategory[];
   services: BookingService[];
   styles: StyleOption[];
   initialCategory?: PillarId;
   initialService?: string;
+  /** Promotion running today (decided by the server) */
+  promo?: Promo | null;
 }) {
   const params = useSearchParams();
   const { contact, hours } = useSiteSettings();
@@ -396,6 +400,7 @@ export function BookingWizard({
         amount: number;
         testMode: boolean;
         accessUrl: string | null;
+        manageUrl: string | null;
         booking: { service: string; date: string | null; time: string | null; name: string } | null;
       }
     | { state: "failed"; message: string }
@@ -440,6 +445,7 @@ export function BookingWizard({
             status?: string;
             error?: string;
             access_url?: string | null;
+            manage_url?: string | null;
             booking?: { service: string; date: string | null; time: string | null; name: string } | null;
           }>,
       )
@@ -451,6 +457,7 @@ export function BookingWizard({
             amount: data.amount,
             testMode: data.test_mode,
             accessUrl: data.access_url ?? null,
+            manageUrl: data.manage_url ?? null,
             booking: data.booking ?? null,
           });
           try {
@@ -527,11 +534,13 @@ export function BookingWizard({
   /** What the client pays now (the server works this out the same way). */
   const stylingOffered = !!service && canAddStyling(service);
   const addedStylePrice = stylingOffered ? stylePrice(draft.answers.style, styles) : undefined;
+  const discountPercent = promo?.servicePercent ?? 0;
   const amountDue = service
     ? depositFor(service, {
         stylePrice: addedStylePrice,
         tier: draft.answers.tier,
         people: service.slug === "bridal-party" ? peopleFromAnswer(draft.answers.party) : 1,
+        discountPercent,
       })
     : 0;
   const payInFull = service ? isPayInFull(service.slug) : false;
@@ -615,6 +624,17 @@ export function BookingWizard({
               <a href={deposit.accessUrl} className="btn-primary mt-6 inline-flex px-8 py-3.5">
                 Fill Your Consultation Form &amp; Get Your Guides
               </a>
+            )}
+            {deposit.manageUrl && (
+              <div className="mx-auto mt-6 max-w-md rounded-lg bg-mist p-4 text-[14px] leading-relaxed text-ink/80">
+                <p>
+                  Want to change or add a service before your visit? Use your private booking page. The link is also in your
+                  confirmation message, so keep it safe.
+                </p>
+                <a href={deposit.manageUrl} className="mt-2 inline-block font-bold text-forest underline-offset-4 hover:underline">
+                  Open My Booking →
+                </a>
+              </div>
             )}
             <p className="mt-4 text-[13px] text-ink/65">
               Reference: <span className="font-mono font-semibold text-forest">{deposit.reference}</span>
@@ -913,7 +933,19 @@ export function BookingWizard({
             </dl>
 
             <div className="mt-6 rounded-lg bg-mist p-4">
-              <FeeBreakdown label={payInFull ? "Full price" : "Deposit to secure your booking (50%)"} base={amountDue} />
+              {discountPercent > 0 && promo && (
+                <p className="mb-3 rounded-md bg-gold/20 px-3 py-2 text-[14px] font-semibold text-gold-ink">
+                  🎉 {promo.name}: {discountPercent}% off this booking. It stays on any services you add later.
+                </p>
+              )}
+              <FeeBreakdown
+                label={
+                  payInFull
+                    ? `Full price${discountPercent ? ` (${discountPercent}% off)` : ""}`
+                    : `Deposit to secure your booking (50%${discountPercent ? `, ${discountPercent}% off` : ""})`
+                }
+                base={amountDue}
+              />
               {!payInFull && <p className="mt-3 text-[13px] text-ink/65">The balance is paid at the studio after your service.</p>}
               {stylingOffered && <p className="mt-2 text-[13px] font-semibold leading-snug text-ink/80">{HAIR_CHARGE_NOTE}</p>}
               <p className="mt-2 flex gap-1.5 text-[12px] leading-snug text-ink/65">

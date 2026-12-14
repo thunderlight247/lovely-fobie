@@ -5,6 +5,9 @@
 import type { BookingStatus, PaymentStatus } from "@/lib/admin-labels";
 import { chargeFor } from "@/lib/fees";
 import { findProduct, productTotalPesewas } from "@/lib/products";
+import { depositFor, peopleFromAnswer } from "@/lib/deposits";
+import { discountPesewas } from "@/lib/promo";
+import { styleOptions, stylePrice } from "@/lib/styling";
 import { getCatalog } from "./catalog";
 import type { VerifiedTransaction } from "@/lib/paystack";
 import { nowIso } from "./db";
@@ -215,14 +218,17 @@ export async function resolveExpectation(db: D1Database | null, tx: Pick<Verifie
       return { kind: row.kind, expected: row.charge_pesewas ?? row.amount_pesewas, base: row.amount_pesewas, itemName: row.item_name, itemSlug: row.item_slug, quantity: row.quantity };
     }
   }
-  const { products, treatments } = await getCatalog();
+  const { products, treatments, priceGroups } = await getCatalog();
   const meta = isRecord(tx.metadata) ? tx.metadata : {};
+  // Set by our own checkout (initialize-transaction); clamp anyway.
+  const off = Math.max(0, Math.min(50, Math.trunc(Number(meta.discount_percent)) || 0));
   if (meta.kind === "product") {
     const product = findProduct(meta.product_slug, products);
     // Paystack may hand metadata numbers back as strings ("3").
     const q = Number(meta.quantity);
     const quantity = Number.isInteger(q) ? q : null;
-    const base = product && quantity !== null ? productTotalPesewas({ ...product, inStock: true }, quantity) : null;
+    const full = product && quantity !== null ? productTotalPesewas({ ...product, inStock: true }, quantity) : null;
+    const base = full === null ? null : discountPesewas(full, off);
     return {
       kind: "product",
       expected: base === null ? null : chargeFor(base / 100).totalPesewas,
@@ -233,10 +239,25 @@ export async function resolveExpectation(db: D1Database | null, tx: Pick<Verifie
     };
   }
   const treatment = treatments.find((t) => t.slug === meta.service_slug);
+  // Same sum as the checkout: bridal tier and party size (custom fields), the
+  // added style and any promotion change the deposit.
+  const field = (name: string, max: number): string => {
+    const fields: unknown[] = Array.isArray(meta.custom_fields) ? meta.custom_fields : [];
+    const hit = fields.find((f): f is Record<string, unknown> => isRecord(f) && f.variable_name === name);
+    return typeof hit?.value === "string" ? hit.value.trim().slice(0, max) : "";
+  };
+  const deposit = treatment
+    ? depositFor(treatment, {
+        tier: field("tier", 40),
+        people: treatment.slug === "bridal-party" ? peopleFromAnswer(field("party", 20)) : 1,
+        stylePrice: typeof meta.style === "string" ? stylePrice(meta.style, styleOptions(priceGroups)) : undefined,
+        discountPercent: off,
+      })
+    : null;
   return {
     kind: "deposit",
-    expected: treatment ? chargeFor(treatment.depositAmount).totalPesewas : null,
-    base: treatment ? treatment.depositAmount * 100 : null,
+    expected: deposit === null ? null : chargeFor(deposit).totalPesewas,
+    base: deposit === null ? null : deposit * 100,
     itemName: treatment?.name ?? null,
     itemSlug: treatment?.slug ?? null,
     quantity: 1,

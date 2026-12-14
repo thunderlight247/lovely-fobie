@@ -14,7 +14,7 @@ import { GuideSender } from "@/components/admin/guide-sender";
 import { GuideLinkList } from "@/components/admin/guide-link-list";
 import { listGuideGrants } from "@/lib/server/guides";
 import { StudioPaymentForm } from "@/components/admin/studio-payment-form";
-import { deleteStudioPaymentAction, resendMessagesAction } from "@/app/admin/actions";
+import { deleteStudioPaymentAction, newClientLinkAction, resendMessagesAction, setClientChangesAction } from "@/app/admin/actions";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { STUDIO_METHOD_LABELS, bookingsForClient, clientKey, studioPaymentsForBooking } from "@/lib/server/studio-records";
 import { requireStaff as currentStaffOrLogin } from "@/lib/server/auth";
@@ -24,6 +24,8 @@ import { CONSULTATION_SECTIONS } from "@/lib/consultation-form";
 import { PostponeForm } from "@/components/admin/postpone-form";
 import { BOOKING_TIMES } from "@/lib/site";
 import { STARS_FOR_REWARD, referralSummary } from "@/lib/server/referrals";
+import { clientReviewFor, editState, getManagedBooking, listChanges, manageUrl } from "@/lib/server/booking-manage";
+import { findPromo } from "@/lib/promo";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -45,13 +47,17 @@ export default async function BookingPage({
   const db = getDb()!;
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-  const [booking, payments, guideLinks, studioPayments, notifications, form] = await Promise.all([
+  const [booking, payments, guideLinks, studioPayments, notifications, form, managed, changes, clientReview] = await Promise.all([
     getBooking(db, id),
     paymentsForBooking(db, id),
     listGuideGrants(db, id),
     studioPaymentsForBooking(db, id),
     notificationsForBooking(db, id),
     db.prepare("SELECT answers, updated_at FROM consultation_forms WHERE booking_id = ? ORDER BY updated_at DESC LIMIT 1").bind(id).first<{ answers: string; updated_at: string }>(),
+    // Client link, change history and review: null/empty until migration 0011 has run.
+    getManagedBooking(db, id),
+    listChanges(db, id),
+    clientReviewFor(db, id),
   ]);
   let formAnswers: Record<string, string | string[]> | null = null;
   try {
@@ -79,6 +85,12 @@ export default async function BookingPage({
     when ? ` on ${when}` : ""
   } is confirmed. We are at Dave Junction, Ho. See you soon!`;
   const deposit = depositLine(booking);
+  const clientLink = managed?.manage_token ? manageUrl(managed.manage_token) : null;
+  const clientEdit = managed ? editState(managed) : null;
+  const promo = findPromo(managed?.promo);
+  const linkText = clientLink
+    ? `Hello ${firstName}, here is your Lovely Fobie booking page. You can change or add services there before your visit, and review it afterwards: ${clientLink}`
+    : "";
 
   return (
     <>
@@ -104,6 +116,62 @@ export default async function BookingPage({
                 Send confirmation on WhatsApp →
               </a>
             </div>
+          </Panel>
+
+          <Panel title="Client's booking page">
+            {!managed ? (
+              <p className="text-[14px] text-ink/75">Client links start working once the database update (migration 0011) has run.</p>
+            ) : (
+              <>
+                <p className="mb-3 text-[14px] text-ink/75">
+                  {clientEdit?.open
+                    ? `The client can change or add services until the end of ${formatDay(clientEdit.closesOn)}.`
+                    : `Client changes are closed: ${clientEdit?.reason ?? ""}`}{" "}
+                  {booking.status === "completed" ? "They can review the visit from this link." : "After you mark the visit completed, they can review it from this link."}
+                </p>
+                {clientLink ? (
+                  <>
+                    <input readOnly value={clientLink} aria-label="Client link" className="w-full rounded-md border border-line bg-mist px-3 py-2 font-mono text-[12px]" />
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      {booking.phone && (
+                        <a href={whatsappLink(booking.phone, linkText)} target="_blank" rel="noreferrer" className="text-[14px] font-bold text-forest hover:underline">
+                          Send link on WhatsApp →
+                        </a>
+                      )}
+                      <form action={newClientLinkAction}>
+                        <input type="hidden" name="id" value={booking.id} />
+                        <SubmitButton variant="quiet" pendingText="…" className="min-h-9 px-3 text-[12px]">
+                          New link
+                        </SubmitButton>
+                      </form>
+                      {(booking.status === "new" || booking.status === "confirmed") && (
+                        <form action={setClientChangesAction}>
+                          <input type="hidden" name="id" value={booking.id} />
+                          <input type="hidden" name="close" value={managed.edit_closed_at ? "0" : "1"} />
+                          <SubmitButton variant="quiet" pendingText="…" className="min-h-9 px-3 text-[12px]">
+                            {managed.edit_closed_at ? "Reopen changes" : "Close changes now"}
+                          </SubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <form action={newClientLinkAction}>
+                    <input type="hidden" name="id" value={booking.id} />
+                    <SubmitButton pendingText="…">Make client link</SubmitButton>
+                  </form>
+                )}
+                {clientReview && (
+                  <p className="mt-3 border-t border-line pt-3 text-[14px]">
+                    <span className="text-gold">{"★".repeat(clientReview.rating)}</span> “{clientReview.body}”{" "}
+                    <span className="text-ink/60">· {clientReview.visible ? "shown on the website" : "waiting for approval"}</span>{" "}
+                    <Link href="/admin/reviews" className="font-bold text-forest hover:underline">
+                      Reviews →
+                    </Link>
+                  </p>
+                )}
+              </>
+            )}
           </Panel>
 
           {(booking.status === "confirmed" || booking.status === "new") && (
@@ -140,7 +208,41 @@ export default async function BookingPage({
                 </Row>
               )}
               {deposit && <Row label="Deposit">{deposit}</Row>}
+              {managed && (managed.discount_percent ?? 0) > 0 && (
+                <Row label="Promo">
+                  {promo?.name ?? managed.promo ?? "Promotion"}: {managed.discount_percent}% off services (booked on the promo day; it applies to services added later too)
+                </Row>
+              )}
             </dl>
+          </Panel>
+
+          <Panel title="Changes to this booking">
+            {changes === null ? (
+              <p className="text-[14px] text-ink/75">The change history starts once the database update (migration 0011) has run.</p>
+            ) : changes.length ? (
+              <ul className="divide-y divide-line text-[14px]">
+                {changes.map((c) => (
+                  <li key={c.id} className="py-2">
+                    <p>
+                      <span className="font-semibold">{c.summary}</span>
+                      <span className="block text-[12px] text-ink/60">
+                        {formatDateTime(c.created_at)} ·{" "}
+                        {c.actor === "client" ? "by the client (booking link)" : c.actor === "system" ? "automatic" : `by ${c.staff_name ?? "staff"}`}
+                      </span>
+                    </p>
+                    {(c.before_value || c.after_value) && (
+                      <p className="mt-1 text-[13px] text-ink/80">
+                        {c.before_value && <s className="text-ink/50">{c.before_value}</s>}
+                        {c.before_value && c.after_value && " → "}
+                        {c.after_value}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>No changes since the booking was made.</Empty>
+            )}
           </Panel>
 
           <Panel title="Messages sent to the client">

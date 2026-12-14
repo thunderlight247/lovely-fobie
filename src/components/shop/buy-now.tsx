@@ -6,6 +6,7 @@ import { chargeFor } from "@/lib/fees";
 import { useRef, useState } from "react";
 import { MAX_ORDER_QUANTITY, formatGhs, type Product } from "@/lib/products";
 import { CloseIcon } from "@/components/ui/icons";
+import { discountPesewas, promoDate } from "@/lib/promo";
 
 const fieldClass =
   "w-full rounded-[4px] border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink/40 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest";
@@ -15,7 +16,16 @@ const labelClass = "mb-1 block text-left text-[12px] font-bold uppercase trackin
  * "Buy Now" for a priced product: a small checkout dialog that hands off to
  * Paystack. The server sets the amount; the total shown here is a preview.
  */
-export function BuyNow({ product, className = "" }: { product: Product; className?: string }) {
+export function BuyNow({
+  product,
+  className = "",
+  promo = null,
+}: {
+  product: Product;
+  className?: string;
+  /** Promotion running today (decided by the server, which also charges it) */
+  promo?: { name: string; percent: number; deliveryFrom: string | null } | null;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -23,7 +33,8 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
   const [error, setError] = useState<string | null>(null);
 
   if (product.price === undefined) return null;
-  const total = product.price * quantity;
+  const fullTotal = product.price * quantity;
+  const total = promo ? discountPesewas(Math.round(product.price * 100) * quantity, promo.percent) / 100 : fullTotal;
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -142,7 +153,16 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
             </ConsentBox>
           </div>
           <div className="mt-4 rounded-[4px] bg-mist px-4 py-3">
-            <FeeBreakdown label={quantity > 1 ? `${quantity} × ${formatGhs(product.price)}` : "Price"} base={total} />
+            {promo && (
+              <p className="mb-2 rounded-[4px] bg-gold/25 px-3 py-2 text-left text-[13px] font-semibold leading-snug text-gold-ink">
+                🎂 {promo.name}: {promo.percent}% off ({formatGhs(fullTotal)} → {formatGhs(total)}).
+                {promo.deliveryFrom && ` Promo orders are delivered or ready for pickup from ${promoDate(promo.deliveryFrom, true)}.`}
+              </p>
+            )}
+            <FeeBreakdown
+              label={`${quantity > 1 ? `${quantity} × ${formatGhs(product.price)}` : "Price"}${promo ? ` − ${promo.percent}%` : ""}`}
+              base={total}
+            />
             <p className="mt-2 text-[12px] text-ink/65">ⓘ {PAYSTACK_FEE_NOTE}</p>
           </div>
           <button
@@ -154,7 +174,12 @@ export function BuyNow({ product, className = "" }: { product: Product; classNam
           >
             {busy ? "Connecting to Paystack…" : `Pay ${formatGhs(chargeFor(total).totalPesewas / 100)} with Paystack`}
           </button>
-          <p className="mt-3 text-center text-xs text-ink/60">Card or Mobile Money. Collect at the studio or arrange delivery with the front desk.</p>
+          <p className="mt-3 text-center text-xs text-ink/60">
+            Card or Mobile Money.{" "}
+            {promo?.deliveryFrom
+              ? `Delivery or pickup from ${promoDate(promo.deliveryFrom, true)}; the front desk will contact you to arrange it.`
+              : "Collect at the studio or arrange delivery with the front desk."}
+          </p>
         </form>
       </dialog>
     </>

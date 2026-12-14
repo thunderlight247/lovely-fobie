@@ -5,6 +5,8 @@ import { overLimit } from "@/lib/server/rate-limit";
 import { FORBIDDEN_ORIGIN, sameOrigin } from "@/lib/server/request-guard";
 import { depositFor, peopleFromAnswer } from "@/lib/deposits";
 import { chargeFor } from "@/lib/fees";
+import { activePromo, discountPesewas, promoDate } from "@/lib/promo";
+import { newManageToken, saveBookingExtras } from "@/lib/server/booking-manage";
 import { NO_STYLE, OTHER_STYLE, bookingName, canAddStyling, styleOptions, stylePrice } from "@/lib/styling";
 
 /** Domain for placeholder emails when a client books with phone only. */
@@ -110,8 +112,17 @@ export async function POST(request: Request) {
   let returnPath: string;
   let prefix: string;
   let record: { kind: "deposit" | "product"; slug: string; name: string; quantity: number };
+  /** Booking extras kept with the booking (deposits only) */
+  let bookingExtras: { style: string; discountPercent: number; promoId: string | null; promoNote: string } = {
+    style: "",
+    discountPercent: 0,
+    promoId: null,
+    promoNote: "",
+  };
 
   const { products, treatments, priceGroups } = await getCatalog();
+  // A promotion counts when the checkout starts on its day (server clock, Ghana date).
+  const promo = activePromo();
 
   if (body.kind === "product") {
     const product = findProduct(body.product, products);
@@ -133,15 +144,22 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    amount = total;
+    const off = promo?.productPercent ?? 0;
+    amount = discountPesewas(total, off);
+    const promoText =
+      promo && off
+        ? `${promo.name}: ${off}% off${promo.productDeliveryFrom ? `, delivery from ${promoDate(promo.productDeliveryFrom, true)}` : ""}`
+        : "";
     label = [
       { display_name: "Product", variable_name: "product", value: product.name },
       { display_name: "Quantity", variable_name: "quantity", value: String(quantity) },
+      ...(promoText ? [{ display_name: "Promo", variable_name: "promo", value: promoText }] : []),
     ];
-    kindMeta = { kind: "product", product_slug: product.slug, quantity };
+    kindMeta = { kind: "product", product_slug: product.slug, quantity, discount_percent: off, promo: promo && off ? promo.id : null };
     returnPath = "/products?status=order_return";
     prefix = "ORD";
-    record = { kind: "product", slug: product.slug, name: product.name, quantity };
+    // The promo travels in the item name, so staff see it on every payment screen.
+    record = { kind: "product", slug: product.slug, name: promoText ? `${product.name} (${promoText})` : product.name, quantity };
   } else {
     const treatment = treatments.find((t) => t.slug === body.service);
     if (!treatment) {
@@ -155,14 +173,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "That style is no longer on our list. Please go back and choose your styling again." }, { status: 400 });
     }
     const name = bookingName(treatment, style);
+    const off = promo?.servicePercent ?? 0;
     amount =
       depositFor(treatment, {
         stylePrice: stylePrice(style, styles),
         tier: clean(detailsIn.tier, 40),
         people: treatment.slug === "bridal-party" ? peopleFromAnswer(clean(detailsIn.party, 20)) : 1,
+        discountPercent: off,
       }) * 100;
-    label = [{ display_name: "Service", variable_name: "service", value: name }];
-    kindMeta = { kind: "deposit", service_slug: treatment.slug };
+    const promoNote = promo && off ? `${promo.name}: ${off}% off services` : "";
+    label = [
+      { display_name: "Service", variable_name: "service", value: name },
+      ...(promoNote ? [{ display_name: "Promo", variable_name: "promo", value: promoNote }] : []),
+    ];
+    // Style and discount travel too, so the payment check can redo this sum (see resolveExpectation).
+    kindMeta = { kind: "deposit", service_slug: treatment.slug, style, discount_percent: off, promo: promo && off ? promo.id : null };
+    bookingExtras = { style, discountPercent: off, promoId: promo && off ? promo.id : null, promoNote };
     returnPath = "/book?status=deposit_return";
     prefix = "DEP";
     record = { kind: "deposit", slug: treatment.slug, name, quantity: 1 };
@@ -208,6 +234,7 @@ export async function POST(request: Request) {
         charge: charge.totalPesewas,
         testMode,
         details,
+        extras: bookingExtras,
         ...record,
       });
       return NextResponse.json({
@@ -241,6 +268,7 @@ async function saveForDashboard(
     charge: number;
     testMode: boolean;
     details: Record<string, unknown>;
+    extras: { style: string; discountPercent: number; promoId: string | null; promoNote: string };
     kind: "deposit" | "product";
     slug: string;
     name: string;
@@ -255,6 +283,7 @@ async function saveForDashboard(
     let bookingId: number | null = null;
     if (p.kind === "deposit") {
       const noteParts = [
+        p.extras.promoNote,
         cleanText(p.details.preferredStyle, 600),
         cleanText(p.details.clientStatus, 60) ? `Visit: ${cleanText(p.details.clientStatus, 60)}` : "",
         cleanText(p.details.referralSource, 60) || cleanText(p.details.referredBy, 120)
@@ -277,6 +306,13 @@ async function saveForDashboard(
         ipHash: await ipHash(request),
         referrerPhone: cleanText(p.details.referrerPhone, 40),
         referrerName: cleanText(p.details.referrerName, 120),
+      });
+      // Private change/review link, services and promo (needs migration 0011; skipped quietly before it).
+      await saveBookingExtras(db, bookingId, {
+        token: newManageToken(),
+        selection: { services: [p.slug], style: p.extras.style || undefined },
+        discountPercent: p.extras.discountPercent,
+        promoId: p.extras.promoId,
       });
     }
     await recordPendingPayment(db, {
