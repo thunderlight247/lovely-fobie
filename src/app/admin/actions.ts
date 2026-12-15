@@ -13,7 +13,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { createGuideGrant, revokeGuideGrant } from "@/lib/server/guides";
 import { whatsappLink } from "@/lib/admin-format";
 import { BOOKING_STATUS_LABELS, isBookingStatus } from "@/lib/admin-labels";
-import { getDb, nowIso } from "@/lib/server/db";
+import { getDb, nowIso, todayInGhana } from "@/lib/server/db";
+import { dayOffMessage } from "@/lib/days-off";
 import {
   MIN_PASSWORD_LENGTH,
   requireStaff,
@@ -131,6 +132,8 @@ export async function updateBookingAction(_prev: FormState, form: FormData): Pro
     const raw = str(form, "preferredDate", 10);
     const date = cleanDate(raw);
     if (raw && !date) return { error: "Please pick a valid date." };
+    const closed = await holidayError(date);
+    if (closed) return { error: closed };
     fields.preferredDate = date;
   }
   if (form.has("preferredTime")) fields.preferredTime = str(form, "preferredTime", 20);
@@ -193,6 +196,14 @@ async function afterStatusChange(db: D1Database, id: number, status: string) {
   }
 }
 
+/** Staff forms refuse holiday breaks too (src/lib/days-off.ts), with the same wording. */
+async function holidayError(date: string): Promise<string | null> {
+  if (!date) return null;
+  const { settings } = await getCatalog();
+  const message = dayOffMessage(date, settings.hours.filter((h) => h.closed).map((h) => h.day), todayInGhana());
+  return message ? `The studio is closed that day (holiday). ${message.replace(/^We're closed for [^.]*\. /, "")}`.replace(/We'd love to see you on/, "Open days nearby:") : null;
+}
+
 /** Moves a booking to a new date/time; keeps the old slot on record and re-arms the 1-hour reminder. */
 export async function postponeBookingAction(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff();
@@ -203,6 +214,8 @@ export async function postponeBookingAction(_prev: FormState, form: FormData): P
   const date = cleanDate(str(form, "date", 10));
   const time = str(form, "time", 40);
   if (!date) return { error: "Please choose the new date." };
+  const closed = await holidayError(date);
+  if (closed) return { error: closed };
   if (date === booking.preferred_date && time === (booking.preferred_time ?? "")) return { error: "That is the same date and time." };
   const was = [booking.preferred_date, booking.preferred_time].filter(Boolean).join(" ");
   await db.batch([
@@ -259,6 +272,8 @@ export async function createBookingAction(_prev: FormState, form: FormData): Pro
   if (!serviceName) return { error: "Please choose a service (or type one under Other)." };
   const rawDate = str(form, "preferredDate", 10);
   if (rawDate && !cleanDate(rawDate)) return { error: "Please pick a valid date." };
+  const closed = await holidayError(cleanDate(rawDate));
+  if (closed) return { error: closed };
 
   const status = form.get("status");
   const id = await createBooking(db, {

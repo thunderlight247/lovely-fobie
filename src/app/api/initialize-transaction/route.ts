@@ -5,6 +5,7 @@ import { overLimit } from "@/lib/server/rate-limit";
 import { FORBIDDEN_ORIGIN, sameOrigin } from "@/lib/server/request-guard";
 import { depositFor, peopleFromAnswer } from "@/lib/deposits";
 import { chargeFor } from "@/lib/fees";
+import { dayOffMessage } from "@/lib/days-off";
 import { activePromo, discountPesewas, promoDate } from "@/lib/promo";
 import { newManageToken, saveBookingExtras } from "@/lib/server/booking-manage";
 import { NO_STYLE, OTHER_STYLE, bookingName, canAddStyling, styleOptions, stylePrice } from "@/lib/styling";
@@ -120,7 +121,7 @@ export async function POST(request: Request) {
     promoNote: "",
   };
 
-  const { products, treatments, priceGroups } = await getCatalog();
+  const { products, treatments, priceGroups, settings } = await getCatalog();
   // A promotion counts when the checkout starts on its day (server clock, Ghana date).
   const promo = activePromo();
 
@@ -165,6 +166,10 @@ export async function POST(request: Request) {
     if (!treatment) {
       return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
     }
+    // Holiday breaks (src/lib/days-off.ts): no bookings, with the nearest open days.
+    const today = new Date().toISOString().slice(0, 10);
+    const holiday = dayOffMessage(cleanDate(detailsIn.preferredDate), settings.hours.filter((h) => h.closed).map((h) => h.day), today);
+    if (holiday) return NextResponse.json({ error: holiday }, { status: 400 });
     // The browser names a style; its price comes from our price list.
     const styles = styleOptions(priceGroups);
     const asked = canAddStyling(treatment) ? clean(detailsIn.style, 80) : "";

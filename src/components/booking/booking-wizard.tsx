@@ -2,6 +2,7 @@
 
 import { ConsentBox, LegalLink, PAYSTACK_FEE_NOTE } from "@/components/legal/consent";
 import { FeeBreakdown } from "@/components/shop/fee-breakdown";
+import { dayOffMessage, describeDaysOff, upcomingDaysOff } from "@/lib/days-off";
 import { chargeFor } from "@/lib/fees";
 import { formatGhs } from "@/lib/products";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -794,6 +795,22 @@ export function BookingWizard({
               className="w-full rounded-md border border-line bg-white px-4 py-3.5 text-[17px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25 sm:max-w-xs"
             />
             {draft.date && <p className="mt-2 text-[15px] font-semibold text-forest">{prettyDate(draft.date)}</p>}
+            {(() => {
+              const message = draft.date ? dayOffMessage(draft.date, closedDays, localToday()) : null;
+              if (message) {
+                return (
+                  <p role="status" className="mt-3 rounded-lg border border-gold/60 bg-gold/15 px-4 py-3 text-[15px] leading-relaxed text-gold-ink">
+                    {message}
+                  </p>
+                );
+              }
+              const breaks = upcomingDaysOff(localToday());
+              return breaks.length ? (
+                <p className="mt-3 rounded-lg bg-mist px-4 py-3 text-[14px] leading-relaxed text-ink/80">
+                  Holiday hours: we&apos;re closed on {describeDaysOff(breaks)}. Every other open day is available as usual.
+                </p>
+              ) : null;
+            })()}
             <p className="mt-4 text-[14px] text-ink/75">
               Not sure of your day or time?{" "}
               <Link href={`/book/waitlist${service ? `?service=${service.slug}` : ""}`} className="font-bold text-forest underline-offset-4 hover:underline">
@@ -806,6 +823,8 @@ export function BookingWizard({
               onNext={() => {
                 if (!draft.date) return setError("Please choose a date.");
                 if (draft.date < localToday()) return setError("Please choose a date from today onwards.");
+                // The gentle holiday message is already showing under the date.
+                if (dayOffMessage(draft.date, closedDays, localToday())) return;
                 if (!isBridal && !isOnline && isClosedDay(draft.date, closedDays))
                   return setError(`We are closed on ${closedDays.map((d) => `${d}s`).join(" and ")}. Please choose another day.`);
                 next();
