@@ -62,6 +62,12 @@ export async function deleteGalleryCategoryAction(form: FormData) {
   if (!catId) return;
   const row = await db.prepare("SELECT name FROM gallery_categories WHERE id = ?").bind(catId).first<{ name: string }>();
   if (!row) return;
+  try {
+    // Videos on the Our Work page can use categories too (migration 0013).
+    await db.prepare("UPDATE site_videos SET category_id = NULL WHERE category_id = ?").bind(catId).run();
+  } catch {
+    /* table not there yet */
+  }
   await db.batch([
     db.prepare("UPDATE library_photos SET category_id = NULL WHERE category_id = ?").bind(catId),
     db.prepare("DELETE FROM gallery_categories WHERE id = ?").bind(catId),

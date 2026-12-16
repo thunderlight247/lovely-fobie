@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-type IconName = "home" | "calendar" | "cash" | "tag" | "photo" | "book" | "team" | "user" | "people" | "page" | "clock" | "star";
+type IconName = "home" | "calendar" | "cash" | "tag" | "photo" | "book" | "team" | "user" | "people" | "page" | "clock" | "star" | "video";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -19,6 +19,12 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
       <circle cx="7.5" cy="7.5" r="1.5" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="3" y="6" width="13" height="12" rx="2" />
+      <path d="m16 10 5-3v10l-5-3z" />
     </>
   ),
   photo: (
@@ -173,7 +179,7 @@ const PRIMARY = ["/admin", "/admin/bookings", "/admin/clients", "/admin/payments
 
 const GROUPS: { title: string; hrefs: string[] }[] = [
   { title: "Daily work", hrefs: ["/admin", "/admin/bookings", "/admin/waitlist", "/admin/clients", "/admin/payments", "/admin/guides"] },
-  { title: "Shop & website", hrefs: ["/admin/catalog", "/admin/images", "/admin/gallery", "/admin/reviews", "/admin/content"] },
+  { title: "Shop & website", hrefs: ["/admin/catalog", "/admin/images", "/admin/gallery", "/admin/videos", "/admin/reviews", "/admin/content"] },
   { title: "Admin", hrefs: ["/admin/activity", "/admin/team", "/admin/account"] },
 ];
 

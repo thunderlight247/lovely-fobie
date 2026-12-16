@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { TREATMENTS, getPillarById } from "@/lib/site";
 import { whatsappHref } from "@/lib/site-settings";
 import { getCatalog } from "@/lib/server/catalog";
+import { spotVideo } from "@/lib/server/videos";
+import { serviceSpot } from "@/lib/video-spots";
 import { Wave } from "@/components/ui/decor";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/reveal";
@@ -34,6 +36,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
   const { treatments, settings } = await getCatalog();
   const treatment = treatments.find((t) => t.slug === slug);
   if (!treatment || treatment.category !== category) notFound();
+  const mine = await spotVideo(serviceSpot(treatment.slug));
 
   const pillar = getPillarById(treatment.category);
   const related = treatments.filter((t) => t.category === treatment.category && t.slug !== treatment.slug);
@@ -64,9 +67,13 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
                 <Image src={treatment.image} alt={treatment.name} fill priority sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
               </div>
             </div>
-            {treatment.video && (
+            {(mine || treatment.video) && (
               <div className="mt-6 bg-mist p-3 shadow-[0_6px_24px_rgb(61_90_77/0.12)]">
-                <FeatureVideo src={treatment.video} poster={treatment.image} label={`${treatment.name} studio video`} />
+                <FeatureVideo
+                  src={mine?.src ?? treatment.video ?? ""}
+                  poster={mine?.poster ?? treatment.image}
+                  label={mine?.title || `${treatment.name} studio video`}
+                />
               </div>
             )}
           </div>

@@ -1,0 +1,41 @@
+/**
+ * Places on the site where an uploaded video can show (Studio Desk → Videos).
+ * Each fixed spot holds one video; when none is chosen the site keeps its
+ * original file. "gallery" holds any number of videos on the Our Work page.
+ * A service page spot is "service:<slug>".
+ */
+
+export interface VideoSpot {
+  id: string;
+  label: string;
+  /** The original video the site shows when nothing is chosen. */
+  fallback?: string;
+  /** Silent looping clip (no sound plays). */
+  silent?: boolean;
+}
+
+export const VIDEO_SPOTS: VideoSpot[] = [
+  { id: "home-feature", label: "Home page: client story video", fallback: "/videos/client-story.mp4" },
+  { id: "home-clip-1", label: "Home page: Inside The Studio clip 1", fallback: "/videos/studio-shoot-1.mp4", silent: true },
+  { id: "home-clip-2", label: "Home page: Inside The Studio clip 2", fallback: "/videos/natural-hair-care.mp4", silent: true },
+  { id: "home-clip-3", label: "Home page: Inside The Studio clip 3", fallback: "/videos/studio-shoot-2.mp4", silent: true },
+  { id: "how-to-book", label: "How To Book page video", fallback: "/videos/how-to-book.mp4" },
+];
+
+export const GALLERY_SPOT = "gallery";
+export const SERVICE_SPOT_PREFIX = "service:";
+
+export const serviceSpot = (slug: string) => `${SERVICE_SPOT_PREFIX}${slug}`;
+
+/** 200 MB: a few minutes of phone video. Sent in 10 MB pieces. */
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+export const VIDEO_PART_BYTES = 10 * 1024 * 1024;
+
+export const VIDEO_TYPES: Record<string, { ext: "mp4" | "webm" | "mov"; serveAs: string }> = {
+  "video/mp4": { ext: "mp4", serveAs: "video/mp4" },
+  "video/webm": { ext: "webm", serveAs: "video/webm" },
+  // iPhone .mov files: served as MP4, which is what most browsers expect.
+  "video/quicktime": { ext: "mov", serveAs: "video/mp4" },
+};
+
+export const VIDEO_KEY_PATTERN = /^vid\/[a-z0-9-]{1,120}\.(mp4|webm|mov)$/;

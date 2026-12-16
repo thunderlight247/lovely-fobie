@@ -27,6 +27,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       ? ([
           { href: "/admin/images", label: "Photos", icon: "photo" },
           { href: "/admin/gallery", label: "Gallery", icon: "photo" },
+          { href: "/admin/videos", label: "Videos", icon: "video" },
           { href: "/admin/reviews", label: "Reviews", icon: "star", desktopOnly: true },
           { href: "/admin/content", label: "Site content", icon: "home", desktopOnly: true },
           { href: "/admin/activity", label: "Activity", icon: "page", desktopOnly: true },

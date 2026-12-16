@@ -33,7 +33,11 @@ export default async function GalleryAdminPage({ searchParams }: { searchParams:
             <Link href="/gallery" target="_blank" className="font-bold text-forest hover:underline">
               Our Work page ↗
             </Link>
-            . Add as many as you like, sort them into categories, or delete them. The newest show first.
+            . Add as many as you like, sort them into categories, or delete them. The newest show first. Videos for this page are added on the{" "}
+            <Link href="/admin/videos" className="font-bold text-forest hover:underline">
+              Videos page
+            </Link>
+            .
           </>
         }
       />

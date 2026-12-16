@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { getCatalog } from "@/lib/server/catalog";
+import { spotVideo } from "@/lib/server/videos";
 import { composeMessage } from "@/lib/server/notify";
 import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
 
@@ -47,7 +48,7 @@ const STEPS = [
 ];
 
 export default async function HowToBookPage() {
-  const { settings } = await getCatalog();
+  const [{ settings }, walkthrough] = await Promise.all([getCatalog(), spotVideo("how-to-book")]);
   const example = { client_name: "Ama Mensah", service_name: "Scalp Treatment", preferred_date: "2026-12-14", preferred_time: "12:00 PM" };
   const messages = [
     { when: "As soon as you pay", text: composeMessage("confirmation", example, settings.contact).text },
@@ -64,9 +65,16 @@ export default async function HowToBookPage() {
 
       <section className="px-5 pb-10 lg:px-10">
         <div className="mx-auto max-w-[900px] overflow-hidden rounded-[6px] bg-ink shadow-[0_10px_30px_rgb(15_59_39/0.2)]">
-          <video controls playsInline preload="metadata" poster="/images/how-to/step-1.png" className="mx-auto max-h-[640px] w-full bg-ink object-contain">
-            <source src="/videos/how-to-book.mp4" type="video/mp4" />
-          </video>
+          <video
+            key={walkthrough?.src ?? "original"}
+            src={walkthrough?.src ?? "/videos/how-to-book.mp4"}
+            controls
+            playsInline
+            preload="metadata"
+            poster={walkthrough?.poster ?? "/images/how-to/step-1.png"}
+            aria-label={walkthrough?.title || "How to book on your phone"}
+            className="mx-auto max-h-[640px] w-full bg-ink object-contain"
+          />
         </div>
         <p className="mt-3 text-center text-[14px] text-ink/70">A one-minute walk-through of booking on your phone.</p>
       </section>

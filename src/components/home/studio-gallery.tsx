@@ -3,17 +3,18 @@ import Link from "next/link";
 import { AmbientClip } from "@/components/ui/video";
 import { Reveal } from "@/components/ui/reveal";
 import { siteImage } from "@/lib/server/catalog";
+import { spotVideo } from "@/lib/server/videos";
 
-type Tile = { kind: "image"; slot: string } | { kind: "video"; src: string; poster: string; alt: string };
+type Tile = { kind: "image"; slot: string } | { kind: "video"; spot: string; src: string; poster: string; alt: string };
 
 const TILES: Tile[] = [
   { kind: "image", slot: "gallery-1" },
   { kind: "image", slot: "gallery-2" },
   { kind: "image", slot: "gallery-3" },
-  { kind: "video", src: "/videos/studio-shoot-1.mp4", poster: "/videos/studio-shoot-1.jpg", alt: "Afro styling photo shoot" },
-  { kind: "video", src: "/videos/natural-hair-care.mp4", poster: "/videos/natural-hair-care.jpg", alt: "Natural hair care in progress" },
+  { kind: "video", spot: "home-clip-1", src: "/videos/studio-shoot-1.mp4", poster: "/videos/studio-shoot-1.jpg", alt: "Afro styling photo shoot" },
+  { kind: "video", spot: "home-clip-2", src: "/videos/natural-hair-care.mp4", poster: "/videos/natural-hair-care.jpg", alt: "Natural hair care in progress" },
   { kind: "image", slot: "gallery-4" },
-  { kind: "video", src: "/videos/studio-shoot-2.mp4", poster: "/videos/studio-shoot-2.jpg", alt: "Glam portrait session" },
+  { kind: "video", spot: "home-clip-3", src: "/videos/studio-shoot-2.mp4", poster: "/videos/studio-shoot-2.jpg", alt: "Glam portrait session" },
   { kind: "image", slot: "gallery-5" },
 ];
 
@@ -21,7 +22,11 @@ const TILES: Tile[] = [
 export async function StudioGallery() {
   const tiles = await Promise.all(
     TILES.map(async (t) => {
-      if (t.kind === "video") return { ...t, key: t.src };
+      if (t.kind === "video") {
+        // An uploaded video chosen for this clip in the Studio Desk replaces the original.
+        const mine = await spotVideo(t.spot);
+        return { ...t, key: t.spot, src: mine?.src ?? t.src, poster: mine?.poster ?? t.poster, alt: mine?.title || t.alt };
+      }
       const photo = await siteImage(t.slot);
       return { kind: "image" as const, key: t.slot, src: photo.src, alt: photo.alt };
     }),

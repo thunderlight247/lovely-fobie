@@ -6,28 +6,41 @@ import { Reveal } from "@/components/ui/reveal";
 import { SITE_IMAGE_SLOTS } from "@/lib/image-slots";
 import { getCatalog } from "@/lib/server/catalog";
 import { getGallery } from "@/lib/server/photo-library";
+import { galleryVideos } from "@/lib/server/videos";
 
 export const metadata: Metadata = {
   title: "Our Work | Lovely Fobie Glam & Health Consult",
   description: "Hair, makeup and bridal looks finished at Lovely Fobie Glam & Health Consult, Dave Junction, Ho.",
 };
 
-type Shot = { key: string; src: string; alt: string; width: number | null; height: number | null };
+type Shot = { key: string; src: string; alt: string; width: number | null; height: number | null; video?: { poster: string | null } };
 
 export default async function GalleryPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const { categories, photos } = await getGallery();
+  const [{ categories, photos }, videos] = await Promise.all([getGallery(), galleryVideos()]);
   const requested = (await searchParams).category;
-  const used = categories.filter((c) => photos.some((p) => p.categoryId === c.id));
+  const used = categories.filter((c) => photos.some((p) => p.categoryId === c.id) || videos.some((v) => v.categoryId === c.id));
   const active = used.find((c) => String(c.id) === requested);
+  const categoryName = (id: number | null) => categories.find((c) => c.id === id)?.name;
 
-  let shots: Shot[] = (active ? photos.filter((p) => p.categoryId === active.id) : photos).map((p) => ({
-    key: String(p.id),
-    src: p.src,
-    alt: p.alt || (categories.find((c) => c.id === p.categoryId)?.name ?? "Finished look at Lovely Fobie"),
-    width: p.width,
-    height: p.height,
-  }));
-  if (!photos.length) {
+  // Videos first, then photos, each newest first.
+  let shots: Shot[] = [
+    ...(active ? videos.filter((v) => v.categoryId === active.id) : videos).map((v) => ({
+      key: `v${v.id}`,
+      src: v.src,
+      alt: v.title || (categoryName(v.categoryId) ? `${categoryName(v.categoryId)} video` : "Studio video"),
+      width: v.width,
+      height: v.height,
+      video: { poster: v.poster },
+    })),
+    ...(active ? photos.filter((p) => p.categoryId === active.id) : photos).map((p) => ({
+      key: String(p.id),
+      src: p.src,
+      alt: p.alt || (categoryName(p.categoryId) ?? "Finished look at Lovely Fobie"),
+      width: p.width,
+      height: p.height,
+    })),
+  ];
+  if (!photos.length && !videos.length) {
     // Nothing added yet: show the home page gallery photos.
     const { images } = await getCatalog();
     shots = SITE_IMAGE_SLOTS.filter((s) => s.group === "Inside The Studio gallery").map((s) => ({
@@ -71,7 +84,18 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
         <div className="mx-auto max-w-[1200px] columns-2 gap-3 md:columns-3 [&>*]:mb-3">
           {shots.map((s, i) => (
             <Reveal key={s.key} order={i % 3} variant="zoom" className="break-inside-avoid overflow-hidden">
-              {s.width && s.height ? (
+              {s.video ? (
+                <video
+                  src={s.src}
+                  poster={s.video.poster ?? undefined}
+                  controls
+                  playsInline
+                  preload={s.video.poster ? "none" : "metadata"}
+                  aria-label={s.alt}
+                  style={s.width && s.height ? { aspectRatio: `${s.width} / ${s.height}` } : undefined}
+                  className="w-full bg-ink object-cover"
+                />
+              ) : s.width && s.height ? (
                 <Image src={s.src} alt={s.alt} width={s.width} height={s.height} sizes="(min-width:768px) 400px, 50vw" className="h-auto w-full" />
               ) : (
                 <div className="relative aspect-[4/5]">
