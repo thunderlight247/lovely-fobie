@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { BUSINESS } from "@/lib/site";
 import { PUBLIC_SITE_URL } from "@/lib/public-site";
+import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
 
 // Self-hosted Google Fonts (OFL), latin subset, variable weight. See rea-notes.md §3.
 const frank = localFont({
@@ -32,9 +33,15 @@ export const metadata: Metadata = {
     type: "website",
     siteName: BUSINESS.name,
     locale: "en_GH",
-    images: [{ url: "/images/lf/eb-group-green.jpg", width: 1600, height: 960, alt: "Women with healthy natural hair" }],
+    images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: { card: "summary_large_image" },
+  // Lets Google show a big photo beside results (it still decides when).
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
   title: `${BUSINESS.name} | Hair, Makeup & Skincare in Ho`,
   description:
     "PharmD-led skincare consultations, natural hair care and professional makeup artistry at Dave Junction, Ho, Volta Region.",

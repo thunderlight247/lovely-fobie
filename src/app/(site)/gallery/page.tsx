@@ -7,11 +7,22 @@ import { SITE_IMAGE_SLOTS } from "@/lib/image-slots";
 import { getCatalog } from "@/lib/server/catalog";
 import { getGallery } from "@/lib/server/photo-library";
 import { galleryVideos } from "@/lib/server/videos";
+import { pagePhoto } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Our Work | Lovely Fobie Glam & Health Consult",
-  description: "Hair, makeup and bridal looks finished at Lovely Fobie Glam & Health Consult, Dave Junction, Ho.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { photos } = await getGallery();
+  let lead: { src: string; alt: string } | undefined = photos[0] ? { src: photos[0].src, alt: photos[0].alt } : undefined;
+  if (!lead) {
+    const slot = SITE_IMAGE_SLOTS.find((s) => s.group === "Inside The Studio gallery");
+    const img = slot ? (await getCatalog()).images[slot.id] : undefined;
+    if (img) lead = { src: img.src, alt: img.alt };
+  }
+  return {
+    title: "Our Work | Lovely Fobie Glam & Health Consult",
+    description: "Hair, makeup and bridal looks finished at Lovely Fobie Glam & Health Consult, Dave Junction, Ho.",
+    ...pagePhoto(lead?.src, lead?.alt || "Finished look at Lovely Fobie"),
+  };
+}
 
 type Shot = { key: string; src: string; alt: string; width: number | null; height: number | null; video?: { poster: string | null } };
 

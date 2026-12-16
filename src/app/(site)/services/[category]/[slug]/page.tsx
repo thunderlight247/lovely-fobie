@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { TREATMENTS, getPillarById } from "@/lib/site";
 import { whatsappHref } from "@/lib/site-settings";
 import { getCatalog } from "@/lib/server/catalog";
+import { pagePhoto } from "@/lib/seo";
 import { spotVideo } from "@/lib/server/videos";
 import { serviceSpot } from "@/lib/video-spots";
 import { Wave } from "@/components/ui/decor";
@@ -30,6 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${treatment.name} | Lovely Fobie Glam & Health Consult`,
     description: treatment.shortNote,
+    ...pagePhoto(treatment.image, treatment.name),
   };
 }
 

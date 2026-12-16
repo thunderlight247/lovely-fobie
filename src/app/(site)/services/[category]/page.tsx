@@ -9,6 +9,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
 import { BridalDetails } from "@/components/services/bridal-details";
 import { whatsappHref } from "@/lib/site-settings";
+import { pagePhoto } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${pillar.title} | Lovely Fobie Glam & Health Consult`,
     description: pillar.blurb,
+    ...pagePhoto((await getCatalog()).pillars.find((p) => p.id === pillar.id)?.images[1] ?? pillar.images[1], pillar.title),
   };
 }
 
