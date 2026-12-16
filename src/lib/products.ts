@@ -148,6 +148,41 @@ export const PRODUCTS: readonly Product[] = [
       "ApHogee Shampoo for Damaged Hair, Two-Step Protein Treatment, Balancing Moisturizer and ProVitamin Leave-In Conditioner together.",
     image: "/images/lf/p-aphogee-hair-care-set.jpg",
   },
+  {
+    slug: "aphogee-shampoo-damaged-hair",
+    name: "ApHogee Shampoo for Damaged Hair (473 ml)",
+    description:
+      "A gentle cleansing shampoo for weak or damaged hair that restores shine. Use before an ApHogee protein treatment.",
+    image: "/images/lf/p-aphogee-shampoo-damaged-hair.jpg",
+  },
+  {
+    slug: "jam-naturals-hair-growth-serum",
+    name: "Jam Naturals Hair Growth Serum (50 ml)",
+    description:
+      "A light scalp serum for all hair types with a nozzle tip that puts it right on the scalp along each parting.",
+    image: "/images/lf/p-jam-naturals-hair-growth-serum.jpg",
+  },
+  {
+    slug: "bioaqua-facial-masks",
+    name: "Bioaqua Facial Sheet Mask (Rose or Blueberry)",
+    description:
+      "Single-use sheet masks: Rose Essence to brighten, Blueberry to moisturise. Smooth on clean skin and relax for 15 to 20 minutes.",
+    image: "/images/lf/p-bioaqua-facial-masks.jpg",
+  },
+  {
+    slug: "satin-sleep-bonnet",
+    name: "Satin Sleep Bonnet",
+    description:
+      "A soft satin bonnet with an elastic band that protects your hair and style overnight and helps it hold moisture.",
+    image: "/images/lf/p-satin-sleep-bonnet.jpg",
+  },
+  {
+    slug: "mizani-moisture-fusion-set",
+    name: "Mizani Moisture Fusion Hair Care Set",
+    description:
+      "Mizani Moisture Fusion clarifying and moisture-rich shampoos and hair mask, with 25 Miracle Milk leave-in, for deep hydration on all textures.",
+    image: "/images/lf/p-mizani-moisture-fusion-set.jpg",
+  },
 ];
 
 /**
