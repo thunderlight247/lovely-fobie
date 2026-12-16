@@ -23,6 +23,7 @@ import {
   serviceSlotId,
 } from "@/lib/image-slots";
 import { getDb } from "./db";
+import { getProductPhotos } from "./photo-library";
 import { depositFor } from "@/lib/deposits";
 import { DEFAULT_SETTINGS, SETTING_KEYS, type SiteSettings } from "@/lib/site-settings";
 import type { ImageSlot } from "@/lib/image-slots";
@@ -308,13 +309,24 @@ async function loadCatalog(): Promise<Catalog> {
       db.prepare("SELECT slot, r2_key, alt, width, height FROM image_settings"),
       db.prepare("SELECT key, value FROM site_settings"),
     ]);
-    return build(
+    const catalog = build(
       products.results as unknown as ProductSetting[],
       services.results as unknown as ServiceSetting[],
       prices.results as unknown as PriceSetting[],
       imageRows.results as unknown as ImageSetting[],
       settingRows.results as unknown as SettingRow[],
     );
+    // Extra product photos (loaded on their own so a missing table never hides the shop).
+    const extra = await getProductPhotos();
+    if (extra.size) {
+      const withPhotos = (prod: Product): Product => {
+        const list = extra.get(prod.slug);
+        return list?.length ? { ...prod, morePhotos: list.map((x) => ({ src: x.src, alt: x.alt || prod.name })) } : prod;
+      };
+      catalog.products = catalog.products.map(withPhotos);
+      catalog.allProducts = catalog.allProducts.map(withPhotos);
+    }
+    return catalog;
   } catch (error) {
     // Never take the public site down over a settings problem.
     console.error("Could not load catalog settings; using defaults.", error);

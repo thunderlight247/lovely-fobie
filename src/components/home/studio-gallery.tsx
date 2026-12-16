@@ -1,4 +1,5 @@
 import Image from "@/components/ui/image";
+import Link from "next/link";
 import { AmbientClip } from "@/components/ui/video";
 import { Reveal } from "@/components/ui/reveal";
 import { siteImage } from "@/lib/server/catalog";
@@ -46,6 +47,11 @@ export async function StudioGallery() {
             )}
           </Reveal>
         ))}
+      </div>
+      <div className="mt-8 text-center">
+        <Link href="/gallery" className="btn-primary inline-flex px-8 py-[14px] text-[16px] tracking-[0.03em]">
+          See More Of Our Work
+        </Link>
       </div>
     </section>
   );

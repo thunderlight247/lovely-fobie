@@ -15,6 +15,7 @@ import {
   PinIcon,
   TagIcon,
   BagIcon,
+  SparkleIcon,
   VideoCallIcon,
   WhatsAppIcon,
 } from "@/components/ui/icons";
@@ -32,6 +33,7 @@ export const MENU_STATE_EVENT = "lf:menu-state";
 const MORE = [
   { href: "/online-consultation", label: "Online Consultation", hint: "Paid consultation + hair guides", Icon: VideoCallIcon },
   { href: "/products", label: "Products", hint: "Shop and pay online", Icon: BagIcon },
+  { href: "/gallery", label: "Our Work", hint: "Photos of finished looks", Icon: SparkleIcon },
   { href: "/pricing", label: "Prices", hint: "Every service and price", Icon: TagIcon },
   { href: "/how-to-book", label: "How To Book", hint: "Steps, deposit and reminders", Icon: InfoIcon },
   { href: "/contact", label: "Contact & Location", hint: "Hours, map and directions", Icon: PinIcon },

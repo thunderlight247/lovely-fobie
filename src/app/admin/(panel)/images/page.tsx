@@ -1,4 +1,5 @@
 import Image from "@/components/ui/image";
+import Link from "next/link";
 import { resetImageAction } from "@/app/admin/actions";
 import { ImageUploader } from "@/components/admin/image-uploader";
 import { SubmitButton } from "@/components/admin/forms";
@@ -45,6 +46,24 @@ export default async function ImagesPage({ searchParams }: { searchParams: Promi
           active: g === active,
         }))}
       />
+      {active.name === "Inside The Studio gallery" && (
+        <p className="mb-4 rounded-md bg-tint px-3 py-2 text-[14px] text-forest-deep">
+          These are the 5 photos in the home page gallery. To add more photos of your work, sort them into categories or delete them, open{" "}
+          <Link href="/admin/gallery" className="font-bold underline">
+            Gallery
+          </Link>
+          .
+        </p>
+      )}
+      {active.name === "Products" && (
+        <p className="mb-4 rounded-md bg-tint px-3 py-2 text-[14px] text-forest-deep">
+          This is each product&apos;s main photo. To add more photos of a product or delete them, open the product under{" "}
+          <Link href="/admin/catalog" className="font-bold underline">
+            Prices
+          </Link>
+          .
+        </p>
+      )}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         {active.slots.map((slot) => {
           const current = images[slot.id];

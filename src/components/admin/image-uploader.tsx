@@ -15,7 +15,7 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
  * (WebP where the browser can, else PNG/JPEG). Re-encoding also drops hidden
  * camera data such as GPS location. Phone rotation is applied first.
  */
-async function preparePhoto(file: File, keepTransparency: boolean) {
+export async function preparePhoto(file: File, keepTransparency: boolean) {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);

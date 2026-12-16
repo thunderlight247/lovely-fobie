@@ -1,5 +1,6 @@
 import Image from "@/components/ui/image";
 import { formatGhs, type Product } from "@/lib/products";
+import { ProductPhotos } from "@/components/ui/product-photos";
 import { BuyNow } from "@/components/shop/buy-now";
 import { activePromo, discountPesewas } from "@/lib/promo";
 
@@ -9,6 +10,7 @@ import { activePromo, discountPesewas } from "@/lib/promo";
  */
 export function ProductCard({ product, variant = "grid" }: { product: Product; variant?: "grid" | "feature" }) {
   const feature = variant === "feature";
+  const sizes = feature ? "(min-width:1024px) 330px, 90vw" : "(min-width:1024px) 280px, 45vw";
   // Rendered per request: the same rule the checkout charges by.
   const promo = activePromo();
   const off = promo?.productPercent ?? 0;
@@ -17,13 +19,15 @@ export function ProductCard({ product, variant = "grid" }: { product: Product; v
   return (
     <article className={`group relative flex h-full flex-col bg-white text-center text-ink ${feature ? "p-5 shadow-[0_10px_30px_rgb(0_0_0/0.12)]" : ""}`}>
       <div className="relative block aspect-square overflow-hidden bg-mist shadow-[0_3px_12px_rgb(61_90_77/0.12)]">
-        <Image
-          src={product.image}
-          alt={product.name}
-          fill
-          sizes={feature ? "(min-width:1024px) 330px, 90vw" : "(min-width:1024px) 280px, 45vw"}
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-        />
+        {product.morePhotos?.length ? (
+          <ProductPhotos
+            name={product.name}
+            photos={[{ src: product.image, alt: product.name }, ...product.morePhotos]}
+            sizes={sizes}
+          />
+        ) : (
+          <Image src={product.image} alt={product.name} fill sizes={sizes} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+        )}
       </div>
       <div className={`flex flex-1 flex-col items-center ${feature ? "pt-5" : "px-1 pt-3"}`}>
         <h3 className={`font-sans leading-[22px] tracking-[0.02em] ${feature ? "text-[19px]" : "text-[16px]"}`}>

@@ -548,6 +548,12 @@ export async function deleteProductAction(form: FormData) {
     db.prepare("DELETE FROM product_settings WHERE slug = ?").bind(slug),
     db.prepare("DELETE FROM image_settings WHERE slot = ?").bind(`product-${slug}`),
   ]);
+  try {
+    // Its extra photos (migration 0012); the files left in R2 are harmless.
+    await db.prepare("DELETE FROM library_photos WHERE kind = 'product' AND product = ?").bind(slug).run();
+  } catch {
+    // Table not there yet.
+  }
   await logActivity(db, staff.id, "product", `Deleted product “${row.name}”`);
   refreshCatalog();
   redirect("/admin/catalog");

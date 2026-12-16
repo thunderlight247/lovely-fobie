@@ -25,6 +25,8 @@ export interface Product {
   hidden?: boolean;
   /** Added from the Studio Desk rather than shipped in this file */
   custom?: boolean;
+  /** Extra photos added from the Studio Desk (shown after the main photo) */
+  morePhotos?: { src: string; alt: string }[];
 }
 
 export const PRODUCTS: readonly Product[] = [

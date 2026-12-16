@@ -1,12 +1,16 @@
+import Image from "@/components/ui/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteProductAction, resetCatalogItemAction } from "@/app/admin/actions";
-import { SubmitButton } from "@/components/admin/forms";
+import { deleteLibraryPhotoAction } from "@/app/admin/photo-library-actions";
+import { ConfirmSubmit, SubmitButton } from "@/components/admin/forms";
+import { PhotoAdder } from "@/components/admin/photo-adder";
 import { PhotoField } from "@/components/admin/photo-field";
 import { PageTitle, Panel } from "@/components/admin/ui";
 import { productSlotId } from "@/lib/image-slots";
 import { requireStaff } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
+import { MAX_PRODUCT_PHOTOS, getProductPhotos } from "@/lib/server/photo-library";
 import { ProductForm } from "./product-form";
 
 export default async function ProductEditPage({
@@ -23,6 +27,7 @@ export default async function ProductEditPage({
   const p = allProducts.find((x) => x.slug === slug);
   if (!p) notFound();
   const slot = productSlotId(p.slug);
+  const more = (await getProductPhotos()).get(p.slug) ?? [];
 
   return (
     <>
@@ -58,6 +63,33 @@ export default async function ProductEditPage({
         <div className="space-y-5">
           <Panel title="Photo">
             <PhotoField slot={slot} label={p.name} image={images[slot]} square />
+          </Panel>
+          <Panel title="More photos">
+            <p className="mb-3 text-[13px] text-ink/70">
+              Extra photos show after the main photo on the shop, so customers can swipe through them. Up to {MAX_PRODUCT_PHOTOS}.
+            </p>
+            {more.length > 0 && (
+              <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {more.map((photo) => (
+                  <li key={photo.id} className="space-y-2">
+                    <div className="relative aspect-square overflow-hidden rounded-lg bg-mist">
+                      <Image src={photo.src} alt="" fill sizes="160px" className="object-contain" />
+                    </div>
+                    <form action={deleteLibraryPhotoAction}>
+                      <input type="hidden" name="id" value={photo.id} />
+                      <ConfirmSubmit question="Delete this photo of the product? This cannot be undone." className="w-full">
+                        Delete
+                      </ConfirmSubmit>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {more.length < MAX_PRODUCT_PHOTOS ? (
+              <PhotoAdder kind="product" product={p.slug} buttonText="Add more photos" />
+            ) : (
+              <p className="text-[13px] text-ink/70">This product has the most extra photos it can have. Delete one to add another.</p>
+            )}
           </Panel>
           <Panel title={p.custom ? "Delete" : "Undo changes"}>
             {p.custom ? (

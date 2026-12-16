@@ -100,3 +100,21 @@ export function FormMessages({ state }: { state: FormState }) {
     </div>
   );
 }
+
+/** Submit button that asks "are you sure?" first (for deletes). */
+export function ConfirmSubmit({ children, question, className = "" }: { children: ReactNode; question: string; className?: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending || undefined}
+      onClick={(e) => {
+        if (!window.confirm(question)) e.preventDefault();
+      }}
+      className={`lf-btn inline-flex min-h-10 items-center justify-center rounded-md border border-red-300 bg-white px-3 text-[13px] font-bold text-red-800 hover:bg-red-50 ${className}`}
+    >
+      {pending ? "Deleting…" : children}
+    </button>
+  );
+}

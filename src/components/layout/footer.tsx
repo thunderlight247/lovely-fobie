@@ -35,6 +35,7 @@ export async function Footer() {
           <h2 className={heading}>Helpful Links</h2>
           <ul className="mt-5 space-y-3 text-[16px] text-white/90">
             <li><Link href="/products" className="hover:text-gold">Products</Link></li>
+            <li><Link href="/gallery" className="hover:text-gold">Our Work Gallery</Link></li>
             <li><Link href="/services" className="hover:text-gold">All Services</Link></li>
             <li><Link href="/pricing" className="hover:text-gold">Services &amp; Prices</Link></li>
             <li><Link href="/#guides" className="hover:text-gold">Hair Care Guides</Link></li>

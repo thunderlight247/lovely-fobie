@@ -173,7 +173,7 @@ const PRIMARY = ["/admin", "/admin/bookings", "/admin/clients", "/admin/payments
 
 const GROUPS: { title: string; hrefs: string[] }[] = [
   { title: "Daily work", hrefs: ["/admin", "/admin/bookings", "/admin/waitlist", "/admin/clients", "/admin/payments", "/admin/guides"] },
-  { title: "Shop & website", hrefs: ["/admin/catalog", "/admin/images", "/admin/reviews", "/admin/content"] },
+  { title: "Shop & website", hrefs: ["/admin/catalog", "/admin/images", "/admin/gallery", "/admin/reviews", "/admin/content"] },
   { title: "Admin", hrefs: ["/admin/activity", "/admin/team", "/admin/account"] },
 ];
 
