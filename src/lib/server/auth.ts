@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, nowIso } from "./db";
 import { DUMMY_PASSWORD_HASH, hashPassword, hexEqual, randomToken, sha256Hex, verifyPassword } from "./crypto";
-import { messagingStatus, sendEmail } from "./notify";
+import { messagingStatus, sendEmail, siteUrl } from "./notify";
 import { overLimit, visitorKey } from "./rate-limit";
 
 export type Role = "owner" | "frontdesk";
@@ -245,3 +245,75 @@ export async function setPassword(db: D1Database, staffId: number, password: str
 }
 
 export const MIN_PASSWORD_LENGTH = 10;
+
+// ---------- Forgot password ----------
+
+const RESET_MINUTES = 30;
+
+export type ResetRequestResult = { ok: true; emailReady: boolean } | { ok: false; error: string };
+
+/**
+ * Emails a one-time reset link to an active staff member's own address.
+ * Always gives the same answer whether or not the email has an account,
+ * so the form cannot be used to find out who works at the studio.
+ */
+export async function requestPasswordReset(db: D1Database, emailInput: string): Promise<ResetRequestResult> {
+  const email = emailInput.trim().toLowerCase();
+  if (!messagingStatus().email) return { ok: true, emailReady: false };
+  if (await overLimit(db, `reset:${await visitorKey()}`, 5, 15 * 60_000)) {
+    return { ok: false, error: "Too many requests from this network. Please wait 15 minutes." };
+  }
+  if (!email || (await overLimit(db, `reset-email:${await sha256Hex(email)}`, 3, 60 * 60_000))) {
+    return { ok: true, emailReady: true };
+  }
+  const row = await db.prepare("SELECT * FROM staff WHERE email = ? AND active = 1").bind(email).first<StaffRow>();
+  if (!row) return { ok: true, emailReady: true };
+
+  const token = randomToken();
+  const now = nowIso();
+  await db.batch([
+    // Only the newest link works.
+    db.prepare("DELETE FROM password_resets WHERE staff_id = ? OR expires_at < ?").bind(row.id, now),
+    db
+      .prepare("INSERT INTO password_resets (token_hash, staff_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+      .bind(await sha256Hex(token), row.id, now, new Date(Date.now() + RESET_MINUTES * 60_000).toISOString()),
+  ]);
+  const link = `${siteUrl()}/admin/reset?token=${encodeURIComponent(token)}`;
+  const result = await sendEmail(
+    row.email,
+    "Reset your Studio Desk password",
+    `Hello ${row.name.split(" ")[0]},\n\nSomeone asked to reset the password for your Lovely Fobie Studio Desk account. To choose a new password, open this link within ${RESET_MINUTES} minutes:\n\n${link}\n\nThe link works once. If you did not ask for this, you can ignore this email and your password stays the same.`,
+  );
+  if (result.status !== "sent") console.error("Password reset email failed:", result.detail);
+  return { ok: true, emailReady: true };
+}
+
+/** The staff member a reset link belongs to, if the link is still good. */
+export async function resetLinkStaff(db: D1Database, token: string): Promise<Staff | null> {
+  if (!token) return null;
+  const row = await db
+    .prepare(
+      `SELECT s.* FROM password_resets r JOIN staff s ON s.id = r.staff_id
+       WHERE r.token_hash = ? AND r.used_at IS NULL AND r.expires_at > ? AND s.active = 1`,
+    )
+    .bind(await sha256Hex(token), nowIso())
+    .first<StaffRow>();
+  return row ? toStaff(row) : null;
+}
+
+/** Sets a new password from a reset link, uses up the link and ends every sign-in. */
+export async function resetPasswordWithLink(db: D1Database, token: string, password: string): Promise<Staff | null> {
+  const staff = await resetLinkStaff(db, token);
+  if (!staff) return null;
+  const used = await db
+    .prepare("UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL")
+    .bind(nowIso(), await sha256Hex(token))
+    .run();
+  if (!used.meta.changes) return null;
+  await setPassword(db, staff.id, password, { keepCurrentSession: false, mustChange: false });
+  await db.batch([
+    db.prepare("DELETE FROM password_resets WHERE staff_id = ?").bind(staff.id),
+    db.prepare("DELETE FROM login_failures WHERE email = ?").bind(staff.email),
+  ]);
+  return staff;
+}

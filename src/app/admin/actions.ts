@@ -18,7 +18,9 @@ import { dayOffMessage } from "@/lib/days-off";
 import {
   MIN_PASSWORD_LENGTH,
   requireStaff,
+  requestPasswordReset,
   resendLoginCode,
+  resetPasswordWithLink,
   setPassword,
   signIn,
   signOut,
@@ -111,6 +113,31 @@ export async function changePasswordAction(_prev: FormState, form: FormData): Pr
   await setPassword(db, staff.id, password, { keepCurrentSession: true, mustChange: false });
   if (staff.mustChangePassword) redirect("/admin");
   return { message: "Password changed. Other devices have been signed out." };
+}
+
+export async function forgotPasswordAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const db = getDb();
+  if (!db) return { error: "The dashboard is not connected yet." };
+  const result = await requestPasswordReset(db, str(form, "email", 254));
+  if (!result.ok) return { error: result.error };
+  if (!result.emailReady) {
+    return { error: "Password reset by email is not set up on this site yet. Please ask the owner to give you a new password from the Team page." };
+  }
+  return {
+    message: "If that email belongs to a Studio Desk account, a reset link is on its way. It works once and expires in 30 minutes. Check your spam folder too.",
+  };
+}
+
+export async function resetPasswordAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const db = getDb();
+  if (!db) return { error: "The dashboard is not connected yet." };
+  const password = String(form.get("password") ?? "");
+  const problem = checkNewPassword(password, String(form.get("confirm") ?? ""));
+  if (problem) return { error: problem };
+  const staff = await resetPasswordWithLink(db, String(form.get("token") ?? "").slice(0, 100), password);
+  if (!staff) return { next: "/admin/reset?expired=1" };
+  await logActivity(db, staff.id, "team", `${staff.name} reset their password with an email link`, "/admin/team");
+  return { next: "/admin/login?reset=1" };
 }
 
 // ---------- Bookings ----------

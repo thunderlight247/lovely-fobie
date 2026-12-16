@@ -4,8 +4,8 @@ import { currentStaff } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
 import { LoginForm } from "./login-form";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
-  const { expired } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string; reset?: string }> }) {
+  const { expired, reset } = await searchParams;
   if (!getDb()) {
     return (
       <AuthCard
@@ -23,7 +23,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthCard
       title="Sign in"
-      intro={expired ? "That sign-in expired or had too many wrong codes. Please sign in again." : "For Lovely Fobie staff. Ask the owner if you need an account."}
+      intro={
+        reset
+          ? "Your password is changed. Sign in with your new password."
+          : expired
+            ? "That sign-in expired or had too many wrong codes. Please sign in again."
+            : "For Lovely Fobie staff. Ask the owner if you need an account."
+      }
     >
       <LoginForm />
     </AuthCard>

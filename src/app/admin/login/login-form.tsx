@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { signInAction } from "../actions";
 import { ActionForm, SubmitButton, inputClass, labelClass } from "@/components/admin/forms";
 
@@ -21,6 +22,11 @@ export function LoginForm() {
       <SubmitButton pendingText="Signing in…" className="w-full">
         Sign In
       </SubmitButton>
+      <p className="text-center text-[13px]">
+        <Link href="/admin/login/forgot" className="font-semibold text-forest hover:underline">
+          Forgot password?
+        </Link>
+      </p>
     </ActionForm>
   );
 }
