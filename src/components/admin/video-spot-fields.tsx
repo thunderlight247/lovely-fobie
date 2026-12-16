@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { GALLERY_SPOT, VIDEO_SPOTS, serviceSpot } from "@/lib/video-spots";
+import { CONSULTATION_SPOT, GALLERY_SPOT, VIDEO_SPOTS, serviceSpot } from "@/lib/video-spots";
 import { inputClass, labelClass } from "./styles";
 
 export type SpotOptions = {
@@ -16,8 +16,11 @@ export function VideoSpotFields({
   spot: initialSpot = "",
   category: initialCategory = null,
   onChange,
+  isPrivate = false,
 }: {
   idPrefix: string;
+  /** A private consultation video: only sent to clients from their booking. */
+  isPrivate?: boolean;
   options: SpotOptions;
   spot?: string;
   category?: number | null;
@@ -25,6 +28,15 @@ export function VideoSpotFields({
 }) {
   const [spot, setSpot] = useState(initialSpot);
   const [category, setCategory] = useState(initialCategory ? String(initialCategory) : "");
+
+  if (isPrivate) {
+    return (
+      <p className="rounded-lg bg-mist px-3 py-2 text-[13px] text-ink/75">
+        <input type="hidden" name="spot" value={CONSULTATION_SPOT} />
+        Private consultation video. Never on the website. Send it from a client&apos;s booking.
+      </p>
+    );
+  }
 
   return (
     <>

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MAX_VIDEO_BYTES } from "@/lib/video-spots";
+import { CONSULTATION_SPOT, MAX_VIDEO_BYTES } from "@/lib/video-spots";
 import { inputClass, labelClass } from "./styles";
 import { VideoSpotFields, type SpotOptions } from "./video-spot-fields";
 
@@ -69,6 +69,7 @@ export function VideoAdder({ options }: { options: SpotOptions }) {
   const [title, setTitle] = useState("");
   const [spot, setSpot] = useState("");
   const [category, setCategory] = useState("");
+  const [audience, setAudience] = useState<"website" | "consultation">("website");
   const [progress, setProgress] = useState<number | null>(null);
   const [status, setStatus] = useState<{ tone: "ok" | "error" | "note"; text: string } | null>(null);
   const busy = progress !== null;
@@ -101,7 +102,7 @@ export function VideoAdder({ options }: { options: SpotOptions }) {
       const started = await call(`${ENDPOINT}?step=start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: file.name, type, size: file.size }),
+        body: JSON.stringify({ name: file.name, type, size: file.size, private: audience === "consultation" }),
       });
       key = String(started.key);
       uploadId = String(started.uploadId);
@@ -133,14 +134,19 @@ export function VideoAdder({ options }: { options: SpotOptions }) {
       form.set("uploadId", uploadId);
       form.set("parts", JSON.stringify(parts));
       form.set("title", title);
-      form.set("spot", spot);
-      form.set("category", category);
+      form.set("spot", audience === "consultation" ? CONSULTATION_SPOT : spot);
+      form.set("category", audience === "consultation" ? "" : category);
       if (frame.width) form.set("width", String(frame.width));
       if (frame.height) form.set("height", String(frame.height));
       if (frame.poster) form.set("poster", frame.poster, "poster.jpg");
       const finished = await call(`${ENDPOINT}?step=finish`, { method: "POST", body: form });
 
-      const where = spot ? `It now shows on the ${String(finished.where)}.` : "It is saved and not shown yet. Choose where it shows below.";
+      const where =
+        audience === "consultation"
+          ? "It is ready to send from a client's booking."
+          : spot
+            ? `It now shows on the ${String(finished.where)}.`
+            : "It is saved and not shown yet. Choose where it shows below.";
       setStatus({
         tone: frame.playable ? "ok" : "note",
         text: frame.playable
@@ -186,14 +192,43 @@ export function VideoAdder({ options }: { options: SpotOptions }) {
         </label>
         <input id="video-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} disabled={busy} className={inputClass} />
       </div>
-      <VideoSpotFields
-        idPrefix="new-video"
-        options={options}
-        onChange={(s, c) => {
-          setSpot(s);
-          setCategory(c);
-        }}
-      />
+      <fieldset>
+        <legend className={labelClass}>Who sees it</legend>
+        <div className="mt-1 grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              ["website", "Visitors to the website", "Pick a page below."],
+              ["consultation", "Online consultation clients only", "Private. Never on the website."],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <label
+              key={value}
+              className={`flex cursor-pointer gap-2 rounded-lg border p-3 text-[14px] ${audience === value ? "border-forest bg-tint" : "border-line bg-white"}`}
+            >
+              <input type="radio" name="audience" value={value} checked={audience === value} disabled={busy} onChange={() => setAudience(value)} />
+              <span>
+                <span className="block font-semibold">{label}</span>
+                <span className="block text-[12px] text-ink/60">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {audience === "website" ? (
+        <VideoSpotFields
+          idPrefix="new-video"
+          options={options}
+          onChange={(s, c) => {
+            setSpot(s);
+            setCategory(c);
+          }}
+        />
+      ) : (
+        <p className="rounded-lg bg-mist px-3 py-2 text-[13px] text-ink/75">
+          To send it, open the client&apos;s booking, tick this video under Consultation videos and send them the private link by WhatsApp
+          or SMS. The link works for 30 days.
+        </p>
+      )}
       <button
         type="button"
         onClick={send}

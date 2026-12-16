@@ -38,4 +38,11 @@ export const VIDEO_TYPES: Record<string, { ext: "mp4" | "webm" | "mov"; serveAs:
   "video/quicktime": { ext: "mov", serveAs: "video/mp4" },
 };
 
-export const VIDEO_KEY_PATTERN = /^vid\/[a-z0-9-]{1,120}\.(mp4|webm|mov)$/;
+/** Public videos (served at /media) and private consultation videos (pvid/, only through a client's private link). */
+export const PUBLIC_VIDEO_KEY = /^vid\/[a-z0-9-]{1,120}\.(mp4|webm|mov)$/;
+export const PRIVATE_VIDEO_KEY = /^pvid\/[a-z0-9-]{1,120}\.(mp4|webm|mov)$/;
+export const PRIVATE_POSTER_KEY = /^pvid\/poster-[a-f0-9]{16}\.(webp|png|jpg)$/;
+export const VIDEO_KEY_PATTERN = /^p?vid\/[a-z0-9-]{1,120}\.(mp4|webm|mov)$/;
+
+/** Private videos for clients of the online consultation (never on the public site). */
+export const CONSULTATION_SPOT = "consultation";

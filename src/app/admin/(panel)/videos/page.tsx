@@ -9,7 +9,7 @@ import { requireStaff } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
 import { getGallery } from "@/lib/server/photo-library";
 import { getVideos } from "@/lib/server/videos";
-import { GALLERY_SPOT, SERVICE_SPOT_PREFIX, VIDEO_SPOTS, serviceSpot } from "@/lib/video-spots";
+import { CONSULTATION_SPOT, GALLERY_SPOT, SERVICE_SPOT_PREFIX, VIDEO_SPOTS, serviceSpot } from "@/lib/video-spots";
 
 const megabytes = (n: number | null) => (n ? `${(n / 1024 / 1024).toFixed(1)} MB` : "");
 
@@ -20,6 +20,7 @@ export default async function VideosAdminPage() {
   const options = { services, categories: categories.map((c) => ({ id: c.id, name: c.name })) };
 
   const placeOf = (spot: string | null, categoryId: number | null): string => {
+    if (spot === CONSULTATION_SPOT) return "Private: for consultation clients";
     if (!spot) return "Not shown yet";
     const fixed = VIDEO_SPOTS.find((s) => s.id === spot);
     if (fixed) return fixed.label;
@@ -35,12 +36,13 @@ export default async function VideosAdminPage() {
     .map((t) => ({ t, mine: inSpot(serviceSpot(t.slug)) }))
     .filter(({ t, mine }) => mine || t.video);
   const onWorkPage = videos.filter((v) => v.spot === GALLERY_SPOT).length;
+  const privateCount = videos.filter((v) => v.isPrivate).length;
 
   return (
     <>
       <PageTitle
         title="Videos"
-        subtitle="Upload a video and choose where it shows on the website. Each spot holds one video, except the Our Work page, which holds as many as you like."
+        subtitle="Upload a video and choose where it shows on the website, or keep it private for online consultation clients. Each website spot holds one video, except the Our Work page, which holds as many as you like."
       />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_340px] [&>*]:min-w-0">
@@ -81,7 +83,7 @@ export default async function VideosAdminPage() {
                       </label>
                       <input id={`title-${v.id}`} name="title" defaultValue={v.title} maxLength={120} className={inputClass} />
                     </div>
-                    <VideoSpotFields idPrefix={`video-${v.id}`} options={options} spot={v.spot ?? ""} category={v.categoryId} />
+                    <VideoSpotFields idPrefix={`video-${v.id}`} options={options} spot={v.spot ?? ""} category={v.categoryId} isPrivate={v.isPrivate} />
                     <SubmitButton variant="quiet" className="min-h-10 w-full text-[13px]">
                       Save
                     </SubmitButton>
@@ -90,7 +92,9 @@ export default async function VideosAdminPage() {
                     <input type="hidden" name="id" value={v.id} />
                     <ConfirmSubmit
                       question={
-                        v.spot && v.spot !== GALLERY_SPOT
+                        v.isPrivate
+                          ? "Delete this private video? Clients you sent it to can no longer watch it. This cannot be undone."
+                          : v.spot && v.spot !== GALLERY_SPOT
                           ? "Delete this video? The site goes back to its original video in that spot. This cannot be undone."
                           : "Delete this video? This cannot be undone."
                       }
@@ -130,6 +134,12 @@ export default async function VideosAdminPage() {
               </p>
               <p className="text-[12px] text-ink/60">
                 {onWorkPage ? `${onWorkPage} of your video${onWorkPage === 1 ? "" : "s"}` : "No videos yet, photos only"}
+              </p>
+            </li>
+            <li className="py-2">
+              <p className="font-semibold">Online consultation clients (private)</p>
+              <p className="text-[12px] text-ink/60">
+                {privateCount ? `${privateCount} private video${privateCount === 1 ? "" : "s"}. Send them from a client's booking.` : "No private videos yet"}
               </p>
             </li>
             {serviceRows.map(({ t, mine }) => (

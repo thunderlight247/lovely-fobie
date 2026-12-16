@@ -11,6 +11,9 @@ import { getDb } from "@/lib/server/db";
 import { getBooking, paymentsForBooking } from "@/lib/server/records";
 import { BookingEditForm } from "./booking-edit-form";
 import { GuideSender } from "@/components/admin/guide-sender";
+import { VideoSender } from "@/components/admin/video-sender";
+import { listVideoShares } from "@/lib/server/video-shares";
+import { getVideos } from "@/lib/server/videos";
 import { GuideLinkList } from "@/components/admin/guide-link-list";
 import { listGuideGrants } from "@/lib/server/guides";
 import { StudioPaymentForm } from "@/components/admin/studio-payment-form";
@@ -48,7 +51,7 @@ export default async function BookingPage({
   const db = getDb()!;
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-  const [booking, payments, guideLinks, studioPayments, notifications, form, managed, changes, clientReview] = await Promise.all([
+  const [booking, payments, guideLinks, studioPayments, notifications, form, managed, changes, clientReview, allVideos, videoShares] = await Promise.all([
     getBooking(db, id),
     paymentsForBooking(db, id),
     listGuideGrants(db, id),
@@ -59,7 +62,11 @@ export default async function BookingPage({
     getManagedBooking(db, id),
     listChanges(db, id),
     clientReviewFor(db, id),
+    // Private consultation videos and links sent: empty until migration 0013 has run.
+    getVideos(),
+    listVideoShares(db, id),
   ]);
+  const consultationVideos = allVideos.filter((v) => v.isPrivate).reverse();
   let formAnswers: Record<string, string | string[]> | null = null;
   try {
     formAnswers = form ? (JSON.parse(form.answers) as Record<string, string | string[]>) : null;
@@ -318,6 +325,39 @@ export default async function BookingPage({
             <GuideSender bookingId={booking.id} compact />
             {guideLinks.length > 0 && <GuideLinkList links={guideLinks} className="mt-4" />}
           </Panel>
+
+          {(consultationVideos.length > 0 || booking.service_slug === "online-hair-consultation") && (
+            <Panel title="Consultation videos">
+              {consultationVideos.length === 0 ? (
+                <p className="text-[14px] text-ink/75">
+                  No private consultation videos yet. The owner can upload them on the{" "}
+                  <Link href="/admin/videos" className="font-bold text-forest hover:underline">
+                    Videos page
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <>
+                  <p className="mb-3 text-[14px] text-ink/75">
+                    Tick the videos for this client, then send them the private link. It works for 30 days.
+                  </p>
+                  <VideoSender
+                    bookingId={booking.id}
+                    videos={consultationVideos.map((v) => ({ id: v.id, title: v.title }))}
+                    shares={videoShares.map((sh) => ({
+                      id: sh.id,
+                      created_at: sh.created_at,
+                      expires_at: sh.expires_at,
+                      revoked_at: sh.revoked_at,
+                      open_count: sh.open_count,
+                      last_opened_at: sh.last_opened_at,
+                      count: sh.videoIds.length,
+                    }))}
+                  />
+                </>
+              )}
+            </Panel>
+          )}
 
           <Panel title="Client history">
             {history.length === 0 ? (

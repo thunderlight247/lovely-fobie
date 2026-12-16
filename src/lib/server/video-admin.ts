@@ -1,13 +1,29 @@
-import { GALLERY_SPOT, SERVICE_SPOT_PREFIX, VIDEO_SPOTS } from "@/lib/video-spots";
+import { CONSULTATION_SPOT, GALLERY_SPOT, SERVICE_SPOT_PREFIX, VIDEO_SPOTS } from "@/lib/video-spots";
 import { getCatalog } from "./catalog";
 
 /** Shared checks for the Studio Desk video upload route and actions. */
 
 export type SpotChoice = { spot: string | null; categoryId: number | null; where: string };
 
-/** Checks a spot picked in the Studio Desk ("" means not shown yet). */
-export async function checkSpot(db: D1Database, rawSpot: string, rawCategory: string): Promise<SpotChoice | { error: string }> {
+/**
+ * Checks a spot picked in the Studio Desk ("" means not shown yet). Private
+ * consultation videos stay private: they can only be shown to consultation
+ * clients or hidden, and website videos can't become private.
+ */
+export async function checkSpot(
+  db: D1Database,
+  rawSpot: string,
+  rawCategory: string,
+  isPrivate: boolean,
+): Promise<SpotChoice | { error: string }> {
+  if (isPrivate) {
+    if (!rawSpot || rawSpot === CONSULTATION_SPOT) return { spot: CONSULTATION_SPOT, categoryId: null, where: "private consultation videos" };
+    return { error: "A private consultation video can't go on the public website. Upload it again as a website video instead." };
+  }
   if (!rawSpot) return { spot: null, categoryId: null, where: "not shown yet" };
+  if (rawSpot === CONSULTATION_SPOT) {
+    return { error: "A website video can't be made private. Upload it again as a consultation video instead." };
+  }
   const fixed = VIDEO_SPOTS.find((s) => s.id === rawSpot);
   if (fixed) return { spot: fixed.id, categoryId: null, where: fixed.label };
   if (rawSpot === GALLERY_SPOT) {
@@ -30,7 +46,7 @@ export async function checkSpot(db: D1Database, rawSpot: string, rawCategory: st
 
 /** One video per spot, except the Our Work page: frees the spot for a new video. */
 export function freeSpot(db: D1Database, spot: string | null, keepId: number) {
-  if (!spot || spot === GALLERY_SPOT) return null;
+  if (!spot || spot === GALLERY_SPOT || spot === CONSULTATION_SPOT) return null;
   return db.prepare("UPDATE site_videos SET spot = NULL WHERE spot = ? AND id != ?").bind(spot, keepId);
 }
 

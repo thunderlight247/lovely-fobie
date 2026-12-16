@@ -8,12 +8,13 @@ import { cleanText } from "@/lib/server/records";
 import { sameOrigin } from "@/lib/server/request-guard";
 import { logActivity } from "@/lib/server/studio-records";
 import { checkSpot, freeSpot } from "@/lib/server/video-admin";
-import { MAX_VIDEO_BYTES, VIDEO_KEY_PATTERN, VIDEO_PART_BYTES, VIDEO_TYPES } from "@/lib/video-spots";
+import { MAX_VIDEO_BYTES, PRIVATE_VIDEO_KEY, VIDEO_KEY_PATTERN, VIDEO_PART_BYTES, VIDEO_TYPES } from "@/lib/video-spots";
 
 /**
  * Studio Desk video upload (owner only), in 10 MB pieces so a phone video of
  * up to 200 MB fits under Cloudflare's request size limit:
- *   POST ?step=start   JSON { name, type, size }        → { key, uploadId, partSize }
+ *   POST ?step=start   JSON { name, type, size, private } → { key, uploadId, partSize }
+ *     private: a consultation video, stored under pvid/ (never served at /media)
  *   PUT  ?step=part&key&uploadId&part=N   raw bytes      → { part, etag }
  *   POST ?step=finish  form { key, uploadId, parts, title, spot, category, width, height, poster? }
  *   POST ?step=abort   JSON { key, uploadId }
@@ -96,7 +97,7 @@ export async function PUT(request: Request) {
 }
 
 async function start(request: Request, { bucket }: Ctx) {
-  let body: { name?: unknown; type?: unknown; size?: unknown };
+  let body: { name?: unknown; type?: unknown; size?: unknown; private?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -108,7 +109,7 @@ async function start(request: Request, { bucket }: Ctx) {
   if (!Number.isFinite(size) || size <= 0) return fail("Please choose a video.");
   if (size > MAX_VIDEO_BYTES) return fail("That video is too large (200 MB max). Please trim it or send a shorter clip.", 413);
 
-  const key = `vid/${slugName(cleanText(body.name, 120))}-${randomHex(8)}.${type.ext}`;
+  const key = `${body.private === true ? "pvid" : "vid"}/${slugName(cleanText(body.name, 120))}-${randomHex(8)}.${type.ext}`;
   try {
     const up = await bucket.createMultipartUpload(key, {
       httpMetadata: { contentType: type.serveAs, cacheControl: "public, max-age=31536000, immutable" },
@@ -152,7 +153,8 @@ async function finish(request: Request, { db, bucket, staffId }: Ctx) {
     return fail("Upload could not be read.");
   }
 
-  const choice = await checkSpot(db, cleanText(form.get("spot"), 120), cleanText(form.get("category"), 12));
+  const isPrivate = PRIVATE_VIDEO_KEY.test(key);
+  const choice = await checkSpot(db, cleanText(form.get("spot"), 120), cleanText(form.get("category"), 12), isPrivate);
   if ("error" in choice) return fail(choice.error);
 
   let object: R2Object;
@@ -177,7 +179,7 @@ async function finish(request: Request, { db, bucket, staffId }: Ctx) {
     if (type && size && size.w >= 16 && size.h >= 16 && size.w <= MAX_SIDE && size.h <= MAX_SIDE) {
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
       const hash = Array.from(digest.subarray(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
-      const candidate = `img/vposter-${hash}.${type.ext}`;
+      const candidate = isPrivate ? `pvid/poster-${hash}.${type.ext}` : `img/vposter-${hash}.${type.ext}`;
       try {
         await bucket.put(candidate, bytes, {
           httpMetadata: { contentType: type.type, cacheControl: "public, max-age=31536000, immutable" },

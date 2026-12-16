@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { mediaUrl } from "@/lib/image-slots";
-import { GALLERY_SPOT } from "@/lib/video-spots";
+import { CONSULTATION_SPOT, GALLERY_SPOT, PRIVATE_VIDEO_KEY } from "@/lib/video-spots";
 import { getDb } from "./db";
 
 /**
@@ -12,6 +12,9 @@ import { getDb } from "./db";
 export interface SiteVideo {
   id: number;
   key: string;
+  /** Private consultation video: only reachable through a client's private link (or the Studio Desk). */
+  isPrivate: boolean;
+  /** Public address; for a private video, the Studio Desk preview address. */
   src: string;
   posterKey: string | null;
   poster: string | null;
@@ -38,12 +41,14 @@ interface VideoRow {
 }
 
 function toVideo(r: VideoRow): SiteVideo {
+  const isPrivate = PRIVATE_VIDEO_KEY.test(r.r2_key);
   return {
     id: r.id,
     key: r.r2_key,
-    src: mediaUrl(r.r2_key),
+    isPrivate,
+    src: isPrivate ? `/admin/media/private/${r.id}` : mediaUrl(r.r2_key),
     posterKey: r.poster_key,
-    poster: r.poster_key ? mediaUrl(r.poster_key) : null,
+    poster: r.poster_key ? (isPrivate ? `/admin/media/private/${r.id}?poster=1` : mediaUrl(r.poster_key)) : null,
     title: r.title ?? "",
     spot: r.spot,
     categoryId: r.category_id,
@@ -68,10 +73,15 @@ export const getVideos = cache(async (): Promise<SiteVideo[]> => {
 
 /** The video chosen for one spot (home-feature, service:<slug>, …), if any. */
 export async function spotVideo(spot: string): Promise<SiteVideo | undefined> {
-  return (await getVideos()).find((v) => v.spot === spot);
+  return (await getVideos()).find((v) => v.spot === spot && !v.isPrivate);
+}
+
+/** Private videos shown to online consultation clients, oldest first (a natural order to watch). */
+export async function consultationVideos(): Promise<SiteVideo[]> {
+  return (await getVideos()).filter((v) => v.spot === CONSULTATION_SPOT).reverse();
 }
 
 /** Videos on the Our Work page. */
 export async function galleryVideos(): Promise<SiteVideo[]> {
-  return (await getVideos()).filter((v) => v.spot === GALLERY_SPOT);
+  return (await getVideos()).filter((v) => v.spot === GALLERY_SPOT && !v.isPrivate);
 }

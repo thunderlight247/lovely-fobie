@@ -17,3 +17,22 @@ CREATE TABLE IF NOT EXISTS site_videos (
   created_by INTEGER
 );
 CREATE INDEX IF NOT EXISTS site_videos_spot ON site_videos (spot);
+
+-- Private consultation videos sent to one client: a link that shows the
+-- chosen videos until it expires (30 days) or is turned off. Only a hash of
+-- the link's token is stored.
+CREATE TABLE IF NOT EXISTS video_shares (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash     TEXT    NOT NULL UNIQUE,
+  booking_id     INTEGER REFERENCES bookings(id),
+  client_name    TEXT    NOT NULL,
+  phone          TEXT,
+  video_ids      TEXT    NOT NULL,
+  created_at     TEXT    NOT NULL,
+  created_by     INTEGER REFERENCES staff(id),
+  expires_at     TEXT    NOT NULL,
+  revoked_at     TEXT,
+  last_opened_at TEXT,
+  open_count     INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS video_shares_booking ON video_shares (booking_id);
