@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
-import { MAX_SERVICES, estimateSelection, selectionName, type BookingSelection } from "@/lib/booking-selection";
+import { MAX_SERVICES, addOnProblem, estimateSelection, orderServices, selectionName, type BookingSelection } from "@/lib/booking-selection";
+import { isAddOn, isFirstVisitFree } from "@/lib/add-ons";
+import { ServiceBadges } from "@/components/ui/service-badges";
 import { HAIR_CHARGE_NOTE, STYLING_SERVICE } from "@/lib/deposits";
 import { formatGhs } from "@/lib/products";
 import { NO_STYLE, OTHER_STYLE, canAddStyling, type StyleOption } from "@/lib/styling";
@@ -158,12 +160,14 @@ function ServicesPanel({ token, booking, selection, edit, services, styles }: Pr
   function add(slug: string) {
     setSaved(false);
     setAdding("");
-    if (slug && !chosen.includes(slug)) setChosen((c) => [...c, slug].slice(0, MAX_SERVICES));
+    if (slug && !chosen.includes(slug)) setChosen((c) => orderServices([...c, slug]).slice(0, MAX_SERVICES));
   }
 
   async function save() {
     setError(null);
     if (!chosen.length) return setError("Please keep at least one service.");
+    const problem = addOnProblem(chosen, services);
+    if (problem) return setError(problem);
     if (needsStyle && !style) return setError("Please choose the style for your protective styling.");
     setBusy(true);
     try {
@@ -194,19 +198,25 @@ function ServicesPanel({ token, booking, selection, edit, services, styles }: Pr
       <ul className="divide-y divide-line rounded-lg border border-line">
         {chosen.map((slug, i) => {
           const s = services.find((x) => x.slug === slug);
+          // The last main service can't go while add-ons depend on it.
+          const lastMain = !isAddOn(slug) && chosen.filter((x) => !isAddOn(x)).length === 1 && chosen.some((x) => isAddOn(x));
           return (
             <li key={slug} className="flex items-center gap-3 px-4 py-3">
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold">{s?.name ?? slug}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-[16px] font-semibold">{s?.name ?? slug}</span>
+                  <ServiceBadges slug={slug} />
+                </span>
                 <span className="block text-[13px] text-ink/65">
                   {i === 0 ? "Main service · " : ""}
-                  {s?.priceGuide}
+                  {isFirstVisitFree(slug) ? "Free on your first visit, otherwise GHS 15 at the studio" : s?.priceGuide}
                 </span>
               </span>
               <button
                 type="button"
                 onClick={() => remove(slug)}
-                disabled={chosen.length < 2}
+                disabled={chosen.length < 2 || lastMain}
+                title={lastMain ? "Add-ons need a main service. Remove the add-ons first, or add another service." : undefined}
                 className="shrink-0 text-[13px] font-bold text-[#a12626] hover:underline disabled:cursor-not-allowed disabled:text-ink/30 disabled:no-underline"
               >
                 Remove
@@ -227,7 +237,8 @@ function ServicesPanel({ token, booking, selection, edit, services, styles }: Pr
                   .filter((s) => s.categoryTitle === g && !chosen.includes(s.slug))
                   .map((s) => (
                     <option key={s.slug} value={s.slug}>
-                      {s.name} ({s.priceGuide})
+                      {s.name}
+                      {isAddOn(s.slug) ? " · Add-on" : ""} ({s.priceGuide})
                     </option>
                   ))}
               </optgroup>

@@ -1,4 +1,5 @@
 import Image from "@/components/ui/image";
+import { ServiceBadges } from "@/components/ui/service-badges";
 import Link from "next/link";
 import type { Treatment } from "@/lib/site";
 import { Carousel } from "@/components/ui/carousel";
@@ -42,6 +43,7 @@ export async function ServicesShowcase({ treatments }: { treatments: readonly Tr
               <Link key={t.slug} href={`/services/${t.category}/${t.slug}`} className="group block text-center">
                 <Frame src={t.image} className="mx-auto w-[82%] transition-transform duration-300 group-hover:-translate-y-1" />
                 <h3 className="mt-4 font-sans text-[16px] leading-[22px] tracking-[0.02em] group-hover:text-ink-soft">{t.name}</h3>
+                <ServiceBadges slug={t.slug} className="mt-1.5 justify-center" />
                 <p className="mt-1.5 text-[13px] font-semibold text-forest">{t.priceGuide}</p>
               </Link>
             ))}

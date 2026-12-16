@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "@/components/ui/image";
 import Link from "next/link";
+import { AddOnNote, ServiceBadges } from "@/components/ui/service-badges";
+import { isAddOn, isFirstVisitFree } from "@/lib/add-ons";
 import { notFound } from "next/navigation";
 import { TREATMENTS, getPillarById } from "@/lib/site";
 import { whatsappHref } from "@/lib/site-settings";
@@ -81,13 +83,17 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
           <div>
             <p className="eyebrow">{pillar?.badge}</p>
             <h1 className="mt-2 text-[40px] leading-tight lg:text-[52px]">{treatment.name}</h1>
+            <ServiceBadges slug={treatment.slug} className="mt-3" />
             <p className="mt-3 text-lg text-ink/85">{treatment.shortNote}</p>
+            <AddOnNote slug={treatment.slug} className="mt-2 rounded-md bg-mist px-3 py-2 text-[14px]" />
 
             <dl className={`mt-6 grid gap-px overflow-hidden border border-line bg-line ${treatment.duration ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               {[
                 ...(treatment.duration ? [["Duration", treatment.duration]] : []),
                 ["Price", treatment.priceGuide],
-                ["Booking deposit", `GHS ${treatment.depositAmount}`],
+                isAddOn(treatment.slug)
+                  ? ["Booking", isFirstVisitFree(treatment.slug) ? "Add to a main service, nothing to pay online" : "Add to a main service"]
+                  : ["Booking deposit", `GHS ${treatment.depositAmount}`],
               ].map(([k, v]) => (
                 <div key={k} className="bg-white p-4">
                   <dt className="text-xs uppercase tracking-[0.08em] text-[#969696]">{k}</dt>
@@ -98,7 +104,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={`/book/${treatment.category}/${treatment.slug}`} className="btn-primary flex-1">
-                Book This Treatment
+                {isAddOn(treatment.slug) ? "Add To A Booking" : "Book This Treatment"}
               </Link>
               <a href={whatsappInquiryUrl} target="_blank" rel="noopener noreferrer" className="btn-light flex-1 border-ink">
                 <WhatsAppIcon /> Ask On WhatsApp

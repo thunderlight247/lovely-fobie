@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ServiceBadges } from "@/components/ui/service-badges";
+import { isAddOn } from "@/lib/add-ons";
 import Image from "@/components/ui/image";
 import Link from "next/link";
 import type { Treatment } from "@/lib/site";
@@ -33,6 +35,7 @@ function CleanServiceCard({ treatment }: { treatment: Treatment }) {
           aria-hidden
           className="absolute inset-0 bg-black/30 transition-colors duration-300 group-hover:bg-black/40"
         />
+        <ServiceBadges slug={treatment.slug} overlay className="absolute left-3 top-3" />
         <span className="absolute inset-0 flex items-center justify-center px-6 text-center">
           <h3 className="font-serif text-xl uppercase tracking-[0.18em] text-white drop-shadow-[0_2px_8px_rgb(0_0_0/0.45)] sm:text-2xl">
             {treatment.name}
@@ -48,7 +51,7 @@ function CleanServiceCard({ treatment }: { treatment: Treatment }) {
           href={bookHref}
           className="mt-6 inline-flex items-center justify-center border border-ink/55 px-8 py-3 text-[12px] font-semibold uppercase tracking-[0.18em] text-ink transition-colors hover:border-forest hover:bg-forest hover:text-white"
         >
-          Book Now
+          {isAddOn(treatment.slug) ? "Add To A Booking" : "Book Now"}
         </Link>
       </div>
     </article>

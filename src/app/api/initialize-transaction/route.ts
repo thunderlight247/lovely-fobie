@@ -9,6 +9,9 @@ import { dayOffMessage } from "@/lib/days-off";
 import { activePromo, discountPesewas, promoDate } from "@/lib/promo";
 import { newManageToken, saveBookingExtras } from "@/lib/server/booking-manage";
 import { NO_STYLE, OTHER_STYLE, bookingName, canAddStyling, styleOptions, stylePrice } from "@/lib/styling";
+import { FIRST_TIME_CLIENT, addOnsDeposit, isAddOn, isFirstVisitFree, takesAddOns } from "@/lib/add-ons";
+import { selectionName } from "@/lib/booking-selection";
+import { earlierVisits } from "@/lib/server/studio-records";
 
 /** Domain for placeholder emails when a client books with phone only. */
 const PLACEHOLDER_EMAIL_DOMAIN = "clients.lovelyfobieghc.com";
@@ -23,7 +26,7 @@ import { cleanDate, cleanText, createBooking, ipHash, recordPendingPayment } fro
  * the server-side catalogue (code defaults plus Studio Desk settings), so it
  * cannot be changed client-side.
  *
- * Deposit: { kind?: "deposit", email, service: <treatment slug>, details?: {style?: <price list style name>, …} }
+ * Deposit: { kind?: "deposit", email, service: <treatment slug>, addOns?: <add-on slugs>, details?: {style?: <price list style name>, …} }
  * Product: { kind: "product", email, product: <product slug>, quantity, details?: {…} }
  */
 
@@ -114,8 +117,9 @@ export async function POST(request: Request) {
   let prefix: string;
   let record: { kind: "deposit" | "product"; slug: string; name: string; quantity: number };
   /** Booking extras kept with the booking (deposits only) */
-  let bookingExtras: { style: string; discountPercent: number; promoId: string | null; promoNote: string } = {
+  let bookingExtras: { style: string; addOns: string[]; discountPercent: number; promoId: string | null; promoNote: string } = {
     style: "",
+    addOns: [],
     discountPercent: 0,
     promoId: null,
     promoNote: "",
@@ -166,6 +170,19 @@ export async function POST(request: Request) {
     if (!treatment) {
       return NextResponse.json({ error: "Please choose a service to book." }, { status: 400 });
     }
+    // Add-ons (src/lib/add-ons.ts) are only booked together with a main service.
+    if (isAddOn(treatment.slug)) {
+      return NextResponse.json(
+        { error: `${treatment.name} is an add-on, so it can't be booked on its own. Please choose a main service and add it there.` },
+        { status: 400 },
+      );
+    }
+    const askedAddOns = Array.isArray(body.addOns) ? [...new Set(body.addOns.filter((s): s is string => typeof s === "string"))] : [];
+    const addOns = askedAddOns.map((slug) => treatments.find((t) => t.slug === slug && isAddOn(t.slug) && t.category === treatment.category));
+    if (askedAddOns.length > 0 && (!takesAddOns(treatment) || askedAddOns.length > 3 || addOns.some((a) => !a))) {
+      return NextResponse.json({ error: "Those add-ons can't be added to this service. Please go back and choose them again." }, { status: 400 });
+    }
+    const chosenAddOns = addOns.filter((a): a is NonNullable<typeof a> => !!a);
     // Holiday breaks (src/lib/days-off.ts): no bookings, with the nearest open days.
     const today = new Date().toISOString().slice(0, 10);
     const holiday = dayOffMessage(cleanDate(detailsIn.preferredDate), settings.hours.filter((h) => h.closed).map((h) => h.day), today);
@@ -177,23 +194,34 @@ export async function POST(request: Request) {
     if (style && style !== OTHER_STYLE && !styles.some((s) => s.name === style)) {
       return NextResponse.json({ error: "That style is no longer on our list. Please go back and choose your styling again." }, { status: 400 });
     }
-    const name = bookingName(treatment, style);
+    const name = chosenAddOns.length
+      ? selectionName({ services: [treatment.slug, ...chosenAddOns.map((a) => a.slug)], style }, treatments)
+      : bookingName(treatment, style);
     const off = promo?.servicePercent ?? 0;
     amount =
-      depositFor(treatment, {
+      (depositFor(treatment, {
         stylePrice: stylePrice(style, styles),
         tier: clean(detailsIn.tier, 40),
         people: treatment.slug === "bridal-party" ? peopleFromAnswer(clean(detailsIn.party, 20)) : 1,
         discountPercent: off,
-      }) * 100;
+      }) +
+        addOnsDeposit(chosenAddOns, off)) *
+      100;
     const promoNote = promo && off ? `${promo.name}: ${off}% off services` : "";
     label = [
       { display_name: "Service", variable_name: "service", value: name },
       ...(promoNote ? [{ display_name: "Promo", variable_name: "promo", value: promoNote }] : []),
     ];
     // Style and discount travel too, so the payment check can redo this sum (see resolveExpectation).
-    kindMeta = { kind: "deposit", service_slug: treatment.slug, style, discount_percent: off, promo: promo && off ? promo.id : null };
-    bookingExtras = { style, discountPercent: off, promoId: promo && off ? promo.id : null, promoNote };
+    kindMeta = {
+      kind: "deposit",
+      service_slug: treatment.slug,
+      style,
+      add_ons: chosenAddOns.map((a) => a.slug),
+      discount_percent: off,
+      promo: promo && off ? promo.id : null,
+    };
+    bookingExtras = { style, addOns: chosenAddOns.map((a) => a.slug), discountPercent: off, promoId: promo && off ? promo.id : null, promoNote };
     returnPath = "/book?status=deposit_return";
     prefix = "DEP";
     record = { kind: "deposit", slug: treatment.slug, name, quantity: 1 };
@@ -273,7 +301,7 @@ async function saveForDashboard(
     charge: number;
     testMode: boolean;
     details: Record<string, unknown>;
-    extras: { style: string; discountPercent: number; promoId: string | null; promoNote: string };
+    extras: { style: string; addOns: string[]; discountPercent: number; promoId: string | null; promoNote: string };
     kind: "deposit" | "product";
     slug: string;
     name: string;
@@ -287,8 +315,20 @@ async function saveForDashboard(
     const phone = cleanText(p.details.phone, 40);
     let bookingId: number | null = null;
     if (p.kind === "deposit") {
+      // First-visit bonus (free trimming): the client's answer, checked against earlier visits on this number.
+      let bonusNote = "";
+      if (p.extras.addOns.some(isFirstVisitFree)) {
+        const saysFirst = cleanText(p.details.clientStatus, 60) === FIRST_TIME_CLIENT;
+        const before = saysFirst ? await earlierVisits(db, phone) : null;
+        bonusNote = !saysFirst
+          ? "Trimming: returning client, GHS 15 at the studio"
+          : before
+            ? `Trimming: says first visit, but this number has ${before} earlier booking${before === 1 ? "" : "s"}. Check before giving it free`
+            : "Trimming: FREE first-visit bonus";
+      }
       const noteParts = [
         p.extras.promoNote,
+        bonusNote,
         cleanText(p.details.preferredStyle, 600),
         cleanText(p.details.clientStatus, 60) ? `Visit: ${cleanText(p.details.clientStatus, 60)}` : "",
         cleanText(p.details.referralSource, 60) || cleanText(p.details.referredBy, 120)
@@ -315,7 +355,7 @@ async function saveForDashboard(
       // Private change/review link, services and promo (needs migration 0011; skipped quietly before it).
       await saveBookingExtras(db, bookingId, {
         token: newManageToken(),
-        selection: { services: [p.slug], style: p.extras.style || undefined },
+        selection: { services: [p.slug, ...p.extras.addOns], style: p.extras.style || undefined },
         discountPercent: p.extras.discountPercent,
         promoId: p.extras.promoId,
       });
