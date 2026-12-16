@@ -17,7 +17,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { category } = await params;
   const pillar = PILLARS.find((p) => p.id === category);
-  return { title: pillar ? `Book ${pillar.title} | Lovely Fobie Glam & Health Consult` : "Book An Appointment" };
+  return {
+    title: pillar ? `Book ${pillar.title} | Lovely Fobie Glam & Health Consult` : "Book An Appointment",
+    description: pillar
+      ? `Book ${pillar.title.toLowerCase()} online at Lovely Fobie, Dave Junction, Ho. Pay a 50% deposit by Mobile Money or card.`
+      : undefined,
+  };
 }
 
 export default async function BookCategoryPage({ params }: PageProps) {

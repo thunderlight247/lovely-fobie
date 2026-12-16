@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
 import { BUSINESS } from "@/lib/site";
+import { PUBLIC_SITE_URL } from "@/lib/public-site";
 
 // Self-hosted Google Fonts (OFL), latin subset, variable weight. See rea-notes.md §3.
 const frank = localFont({
@@ -21,6 +22,19 @@ const raleway = localFont({
 });
 
 export const metadata: Metadata = {
+  // Lets every page give Google its own www address (canonical) and full
+  // links for share previews.
+  metadataBase: new URL(PUBLIC_SITE_URL),
+  alternates: { canonical: "./" },
+  // Share preview (WhatsApp, Facebook) for pages that don't set their own.
+  // No title/description here, so each page's own title and description are used.
+  openGraph: {
+    type: "website",
+    siteName: BUSINESS.name,
+    locale: "en_GH",
+    images: [{ url: "/images/lf/eb-group-green.jpg", width: 1600, height: 960, alt: "Women with healthy natural hair" }],
+  },
+  twitter: { card: "summary_large_image" },
   title: `${BUSINESS.name} | Hair, Makeup & Skincare in Ho`,
   description:
     "PharmD-led skincare consultations, natural hair care and professional makeup artistry at Dave Junction, Ho, Volta Region.",

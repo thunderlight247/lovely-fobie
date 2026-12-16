@@ -18,7 +18,10 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const t = (await getCatalog()).treatments.find((x) => x.slug === slug);
-  return { title: t ? `Book ${t.name} | Lovely Fobie Glam & Health Consult` : "Book An Appointment" };
+  return {
+    title: t ? `Book ${t.name} | Lovely Fobie Glam & Health Consult` : "Book An Appointment",
+    description: t ? `Book ${t.name} online at Lovely Fobie, Dave Junction, Ho. ${t.shortNote}` : undefined,
+  };
 }
 
 export default async function BookServicePage({ params }: PageProps) {

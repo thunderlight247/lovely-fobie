@@ -10,7 +10,7 @@ import { Reveal } from "@/components/ui/reveal";
 
 export const metadata: Metadata = {
   title: "Services | Lovely Fobie Glam & Health Consult",
-  description: "Natural hair care and professional makeup artistry in Ho, Ghana.",
+  description: "Natural hair care, makeup, bridal makeup and PharmD-led skincare consultations at Lovely Fobie, Dave Junction, Ho.",
 };
 
 interface PageProps {

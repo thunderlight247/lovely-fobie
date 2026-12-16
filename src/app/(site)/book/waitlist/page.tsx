@@ -3,7 +3,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { WaitlistForm } from "@/components/booking/waitlist-form";
 import { getCatalog } from "@/lib/server/catalog";
 
-export const metadata: Metadata = { title: "Waiting List | Lovely Fobie Glam & Health Consult" };
+export const metadata: Metadata = {
+  title: "Waiting List | Lovely Fobie Glam & Health Consult",
+  description: "Not sure of your day yet? Join the Lovely Fobie waiting list in Ho and we will text you when a slot opens.",
+};
 
 export default async function WaitlistPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
   const { treatments, pillars } = await getCatalog();
