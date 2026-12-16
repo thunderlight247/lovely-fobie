@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { connection } from "next/server";
-import { PRODUCTS, type Product } from "@/lib/products";
+import { CUSTOM_PRODUCT_PHOTOS, PRODUCTS, type Product } from "@/lib/products";
 import { PILLARS, TREATMENTS, type Pillar, type PillarId, type Treatment } from "@/lib/site";
 import { PRICE_GROUPS, priceItemKey, type PriceGroup } from "@/lib/price-list";
 import {
@@ -169,7 +169,7 @@ function build(
   const customProducts = products
     .filter((r) => r.is_custom === 1 && r.name)
     .sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))
-    .map((r) => applyProduct({ slug: r.slug, name: r.name!, description: r.description ?? "", image: PLACEHOLDER_IMAGE, custom: true }, r));
+    .map((r) => applyProduct({ slug: r.slug, name: r.name!, description: r.description ?? "", image: CUSTOM_PRODUCT_PHOTOS[r.slug] ?? PLACEHOLDER_IMAGE, custom: true }, r));
   const allProducts = [...PRODUCTS.map((prod) => applyProduct(prod, p.get(prod.slug))), ...customProducts];
   const mergedProducts = allProducts.filter((x) => !x.hidden);
 
@@ -223,11 +223,11 @@ function build(
   const treatments = allTreatments.filter((t) => !t.hidden);
 
   // Photo entries for dashboard-added items (the static slot list cannot know them).
-  for (const item of [...customProducts.map((x) => ({ id: productSlotId(x.slug), name: x.name })), ...customServices.map((x) => ({ id: serviceSlotId(x.slug), name: x.name }))]) {
+  for (const item of [...customProducts.map((x) => ({ id: productSlotId(x.slug), name: x.name, src: x.image })), ...customServices.map((x) => ({ id: serviceSlotId(x.slug), name: x.name, src: PLACEHOLDER_IMAGE }))]) {
     const row = uploaded.get(item.id);
     images[item.id] = row
       ? { src: mediaUrl(row.r2_key), alt: row.alt ?? item.name, custom: true, width: row.width ?? undefined, height: row.height ?? undefined }
-      : { src: PLACEHOLDER_IMAGE, alt: item.name, custom: false };
+      : { src: item.src, alt: item.name, custom: false };
   }
 
   const pillars = PILLARS.map(
@@ -346,7 +346,7 @@ export async function allPhotoSlots(): Promise<ImageSlot[]> {
   const custom: ImageSlot[] = [
     ...allProducts
       .filter((p) => p.custom)
-      .map((p) => ({ id: productSlotId(p.slug), group: "Products", label: p.name, src: PLACEHOLDER_IMAGE, alt: p.name, hint: "Square photo of the product on a plain background works best." })),
+      .map((p) => ({ id: productSlotId(p.slug), group: "Products", label: p.name, src: CUSTOM_PRODUCT_PHOTOS[p.slug] ?? PLACEHOLDER_IMAGE, alt: p.name, hint: "Square photo of the product on a plain background works best." })),
     ...allTreatments
       .filter((t) => t.custom)
       .map((t) => ({ id: serviceSlotId(t.slug), group: "Services", label: t.name, src: PLACEHOLDER_IMAGE, alt: t.name, hint: "Portrait (tall) photo." })),

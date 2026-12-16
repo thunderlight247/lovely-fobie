@@ -7,7 +7,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
  * Keys contain a content hash, so responses can be cached forever.
  */
 
-const KEY_PATTERN = /^img\/[a-z0-9-]{1,80}\.(webp|png|jpg)$/;
+const KEY_PATTERN = /^img\/[a-z0-9-]{1,120}\.(webp|png|jpg)$/;
 // Same widths next/image asks for (deviceSizes + imageSizes).
 const WIDTHS = new Set([16, 32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840]);
 const CACHE = "public, max-age=31536000, immutable";

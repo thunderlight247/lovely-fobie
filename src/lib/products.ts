@@ -95,7 +95,66 @@ export const PRODUCTS: readonly Product[] = [
       "An open, vented paddle brush for gentle detangling and faster blow-drying. Kind to coils, curls and relaxed hair alike.",
     image: "/images/lf/p-vented-brush.jpg",
   },
+  // Added 16 Dec 2026 from the owner's photos (Studio Desk upload was down).
+  // Prices are set in the Studio Desk; until then they sell by WhatsApp.
+  {
+    slug: "wide-tooth-comb",
+    name: "Wide-Tooth Detangling Comb",
+    description:
+      "A wide-tooth comb for gently working through wet or conditioned hair, from the ends up, with less pulling and breakage.",
+    image: "/images/lf/p-wide-tooth-comb.jpg",
+  },
+  {
+    slug: "hemani-avocado-oil",
+    name: "Hemani Avocado Oil",
+    description:
+      "A light avocado oil to seal in moisture on hair and scalp, or to add a few drops to your conditioner or skin routine.",
+    image: "/images/lf/p-hemani-avocado-oil.jpg",
+  },
+  {
+    slug: "silicone-scrub-brush",
+    name: "Silicone Face and Body Scrub Brush",
+    description:
+      "A soft silicone brush with a long handle for gentle cleansing and exfoliating. Easy to rinse and quick to dry.",
+    image: "/images/lf/p-silicone-scrub-brush.jpg",
+  },
+  {
+    slug: "applicator-bottle-comb",
+    name: "Root Applicator Bottle with Comb",
+    description:
+      "A squeeze bottle with a comb tip that puts oils, treatments and colour straight onto the scalp along each parting.",
+    image: "/images/lf/p-applicator-bottle-comb.jpg",
+  },
+  {
+    slug: "angled-brow-brush",
+    name: "Angled Brow Brush with Spoolie",
+    description:
+      "A two-ended brow tool: the angled brush fills and shapes, the spoolie blends and grooms brows into place.",
+    image: "/images/lf/p-angled-brow-brush.jpg",
+  },
+  {
+    slug: "american-touch-coconut-conditioner",
+    name: "American Touch Essence of Coconut Hydrate Conditioner",
+    description:
+      "A coconut conditioner that softens and hydrates after washing. Pairs with the American Touch hydrating shampoo.",
+    image: "/images/lf/p-american-touch-coconut-conditioner.jpg",
+  },
+  {
+    slug: "aphogee-hair-care-set",
+    name: "ApHogee Hair Care Set (4 bottles)",
+    description:
+      "ApHogee Shampoo for Damaged Hair, Two-Step Protein Treatment, Balancing Moisturizer and ProVitamin Leave-In Conditioner together.",
+    image: "/images/lf/p-aphogee-hair-care-set.jpg",
+  },
 ];
+
+/**
+ * Photos for products added from the Studio Desk, by slug, while photo uploads
+ * there are not working. An uploaded photo still takes priority.
+ */
+export const CUSTOM_PRODUCT_PHOTOS: Readonly<Record<string, string>> = {
+  "american-touch-hydrating-shampoo": "/images/lf/p-american-touch-coconut-shampoo.jpg",
+};
 
 export function productOrderUrl(product: Product, whatsappDigits: string = WHATSAPP_NUMBER): string {
   return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
