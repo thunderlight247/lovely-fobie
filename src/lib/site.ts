@@ -176,7 +176,7 @@ export const TREATMENTS: readonly Treatment[] = [
   },
   {
     slug: "bentonite-clay",
-    name: "Bentonite Clay Detox (Add-on)",
+    name: "Bentonite Clay Detox",
     category: "hair",
     categoryTitle: "Hair Care & Styling",
     duration: "",
@@ -196,7 +196,7 @@ export const TREATMENTS: readonly Treatment[] = [
     ],
     suitableFor: "Add-on to any wash or treatment for buildup, dull curls, or scalp congestion.",
     image: "/images/lf/eb-curl-define.jpg",
-    priceGuide: "From GHS 100 (Add-on only)",
+    priceGuide: "From GHS 100",
     depositAmount: 30,
   },
   {
@@ -311,7 +311,7 @@ export const TREATMENTS: readonly Treatment[] = [
     duration: "",
     shortNote: "Twists, cornrows, braids, threading and flexi rod sets",
     description:
-      "Low-manipulation styles that protect your ends and help you retain length: jumbo, medium and mini twists (with mousse), our Trio Combo rich moisture twists, flat twists, cornrows, mini braids, African threading and flexi rod sets. Trimming is free for first-time clients.",
+      "Low-manipulation styles that protect your ends and help you retain length: jumbo, medium and mini twists (with mousse), our Trio Combo rich moisture twists, flat twists, cornrows, mini braids, African threading and flexi rod sets. Add a trim when you book: it is free for first-time visitors.",
     benefits: [
       "Protects ends and retains length",
       "Less daily manipulation",
@@ -327,6 +327,30 @@ export const TREATMENTS: readonly Treatment[] = [
     image: "/images/lf/eb-twists.jpg",
     priceGuide: "From GHS 10, depending on the style",
     depositAmount: 5,
+  },
+  {
+    slug: "hair-trimming",
+    name: "Hair Trimming",
+    category: "hair",
+    categoryTitle: "Hair Care & Styling",
+    duration: "",
+    shortNote: "A neat trim of split and damaged ends, added to your hair service",
+    description:
+      "A light trim that removes split and damaged ends so your hair stays healthy and retains length. Trimming is an add-on: book it together with a wash, treatment or styling service. It is free for first-time visitors as a welcome bonus, and GHS 15 for returning clients, paid at the studio.",
+    benefits: [
+      "Removes split and damaged ends",
+      "Helps hair retain length",
+      "Neater, healthier-looking ends",
+    ],
+    steps: [
+      "Booked together with your main hair service",
+      "Ends checked and trimmed",
+      "Finished with your main service",
+    ],
+    suitableFor: "Add-on to any studio hair service. Free on your first visit.",
+    image: "/images/lf/eb-coils-back.jpg",
+    priceGuide: "GHS 15 (free on your first visit)",
+    depositAmount: 0,
   },
   /**{
     slug: "locs-care",

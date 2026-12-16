@@ -2,6 +2,7 @@
  * Bookings and payments in D1. Every function takes the database explicitly so
  * callers decide what to do when it is missing (see getDb).
  */
+import { addOnsDeposit, isAddOn } from "@/lib/add-ons";
 import type { BookingStatus, PaymentStatus } from "@/lib/admin-labels";
 import { chargeFor } from "@/lib/fees";
 import { findProduct, productTotalPesewas } from "@/lib/products";
@@ -252,7 +253,15 @@ export async function resolveExpectation(db: D1Database | null, tx: Pick<Verifie
         people: treatment.slug === "bridal-party" ? peopleFromAnswer(field("party", 20)) : 1,
         stylePrice: typeof meta.style === "string" ? stylePrice(meta.style, styleOptions(priceGroups)) : undefined,
         discountPercent: off,
-      })
+      }) +
+      // Add-ons booked with it (src/lib/add-ons.ts), only ones our checkout allows.
+      addOnsDeposit(
+        (Array.isArray(meta.add_ons) ? meta.add_ons : [])
+          .slice(0, 3)
+          .map((slug) => treatments.find((t) => t.slug === slug && isAddOn(t.slug)))
+          .filter((t): t is NonNullable<typeof t> => !!t),
+        off,
+      )
     : null;
   return {
     kind: "deposit",

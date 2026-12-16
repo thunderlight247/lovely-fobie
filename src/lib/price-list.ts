@@ -73,7 +73,7 @@ export const PRICE_GROUPS: readonly PriceGroup[] = [
       { name: "Cornrows", price: "From GHS 25", style: true },
       { name: "Sexy African Threading", price: "From GHS 80", style: true },
       { name: "Flexi Rod Set", price: "From GHS 100", style: true },
-      { name: "Hair Trimming", price: "GHS 15", note: "Free for first-timers" },
+      { name: "Hair Trimming", price: "GHS 15", note: "Add-on · Free first visit" },
     ],
     footnote: HAIR_CHARGE_NOTE,
   },

@@ -39,11 +39,16 @@ export default async function PricingPage() {
                     <li key={item.key ?? item.name} className="flex items-baseline gap-3 border-b border-tint py-3 last:border-0">
                       <span className="text-[15px] leading-snug">
                         {item.name}
-                        {item.note && (
-                          <span className="ml-2 inline-block rounded-[3px] bg-gold/25 px-1.5 text-[11px] font-bold uppercase tracking-wide text-gold-ink">
-                            {item.note}
+                        {item.note?.split(" · ").map((note) => (
+                          <span
+                            key={note}
+                            className={`ml-2 inline-block whitespace-nowrap rounded-[3px] px-1.5 align-[1px] text-[11px] font-bold uppercase leading-5 tracking-wide ${
+                              /free/i.test(note) ? "bg-forest text-white" : "bg-gold/25 text-gold-ink"
+                            }`}
+                          >
+                            {note}
                           </span>
-                        )}
+                        ))}
                       </span>
                       <span aria-hidden className="min-w-4 flex-1 border-b border-dotted border-ink/25" />
                       <span className="shrink-0 font-semibold text-forest">{item.price}</span>

@@ -16,6 +16,8 @@ import { BOOKING_TIMES, HAIR_LENGTHS, HAIR_THICKNESS, HAIR_TYPES, type PillarId 
 import { HAIR_CHARGE_NOTE, STYLING_SERVICE, depositFor, isPayInFull, peopleFromAnswer } from "@/lib/deposits";
 import { NO_STYLE, OTHER_STYLE, canAddStyling, stylePrice, type StyleOption } from "@/lib/styling";
 import type { Promo } from "@/lib/promo";
+import { FIRST_TIME_CLIENT, addOnsDeposit, isAddOn, isFirstVisitFree, joinNames, takesAddOns } from "@/lib/add-ons";
+import { ServiceBadges } from "@/components/ui/service-badges";
 
 /* ------------------------------------------------------------------ */
 /* Data passed from the server (prices and deposits include dashboard  */
@@ -267,7 +269,7 @@ function baseQuestions(service: BookingService): Question[] {
   }
 }
 
-const CLIENT_STATUS = ["First-time client", "Returning client"] as const;
+const CLIENT_STATUS = [FIRST_TIME_CLIENT, "Returning client"] as const;
 const REFERRAL_SOURCES = ["Instagram", "TikTok", "Facebook", "Google Search", "Friend / Referral", "Walk-in / Passing by", "Other"] as const;
 const BRIDAL_TIMES = ["Early morning (before 6:00 AM)", "Morning", "Afternoon", "Not sure yet"] as const;
 
@@ -276,6 +278,8 @@ const BRIDAL_TIMES = ["Early morning (before 6:00 AM)", "Morning", "Afternoon", 
 interface Draft {
   category: PillarId | null;
   serviceSlug: string | null;
+  /** Add-on services booked with the main service */
+  addOns: string[];
   answers: Record<string, string>;
   date: string;
   time: string;
@@ -291,6 +295,7 @@ interface Draft {
 const EMPTY: Draft = {
   category: null,
   serviceSlug: null,
+  addOns: [],
   answers: {},
   date: "",
   time: "",
@@ -349,6 +354,7 @@ type Step =
   | { id: "category" }
   | { id: "service" }
   | { id: `q:${string}`; question: Question }
+  | { id: "addons" }
   | { id: "date" }
   | { id: "time" }
   | { id: "visit" }
@@ -381,13 +387,18 @@ export function BookingWizard({
   const returnStatus = params.get("status");
   const returnReference = params.get("reference") ?? "";
 
-  const lockedService = initialService ? services.find((s) => s.slug === initialService) : undefined;
-  const lockedCategory = lockedService?.category ?? initialCategory;
+  const requested = initialService ? services.find((s) => s.slug === initialService) : undefined;
+  // An add-on can't be booked alone: its page starts at "pick a main service" with the add-on ticked.
+  const startAddOn = requested && isAddOn(requested.slug) ? requested : undefined;
+  const lockedService = startAddOn ? undefined : requested;
+  const lockedCategory = lockedService?.category ?? startAddOn?.category ?? initialCategory;
+  const mainServices = services.filter((s) => !isAddOn(s.slug));
 
   const [draft, setDraft] = useState<Draft>({
     ...EMPTY,
     category: lockedCategory ?? null,
     serviceSlug: lockedService?.slug ?? null,
+    addOns: startAddOn ? [startAddOn.slug] : [],
   });
   const [stepIndex, setStepIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -412,6 +423,12 @@ export function BookingWizard({
 
   const service = services.find((s) => s.slug === draft.serviceSlug);
   const category = categories.find((c) => c.id === draft.category);
+  /** Add-ons this main service can take, and the ones chosen. */
+  const addOnChoices = service && takesAddOns(service) ? services.filter((s) => isAddOn(s.slug) && s.category === service.category) : [];
+  const chosenAddOns = addOnChoices.filter((a) => (draft.addOns ?? []).includes(a.slug));
+  const firstVisit = draft.clientStatus === FIRST_TIME_CLIENT;
+  const addOnLabel = (a: BookingService) =>
+    isFirstVisitFree(a.slug) ? `${a.name} (${firstVisit ? "free on your first visit" : `${a.priceGuide.replace(/\s*\(.*\)$/, "")}, paid at the studio`})` : a.name;
 
   const steps = useMemo<Step[]>(() => {
     const list: Step[] = [];
@@ -419,10 +436,11 @@ export function BookingWizard({
     if (!lockedService) list.push({ id: "service" });
     if (service) {
       for (const q of questionsFor(service, draft.answers, styles)) list.push({ id: `q:${q.id}`, question: q });
+      if (takesAddOns(service) && services.some((s) => isAddOn(s.slug) && s.category === service.category)) list.push({ id: "addons" });
       list.push({ id: "date" }, { id: "time" }, { id: "visit" }, { id: "referral" }, { id: "contact" }, { id: "review" });
     }
     return list;
-  }, [lockedCategory, lockedService, service, draft.answers, styles]);
+  }, [lockedCategory, lockedService, service, draft.answers, styles, services]);
 
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isBridal = service?.category === "bridal";
@@ -542,7 +560,7 @@ export function BookingWizard({
         tier: draft.answers.tier,
         people: service.slug === "bridal-party" ? peopleFromAnswer(draft.answers.party) : 1,
         discountPercent,
-      })
+      }) + addOnsDeposit(chosenAddOns, discountPercent)
     : 0;
   const payInFull = service ? isPayInFull(service.slug) : false;
 
@@ -559,6 +577,7 @@ export function BookingWizard({
           consent: agreed,
           email: draft.email.trim(),
           service: service.slug,
+          addOns: chosenAddOns.map((a) => a.slug),
           details: {
             fullName: draft.fullName.trim(),
             phone: draft.phone.trim(),
@@ -668,6 +687,7 @@ export function BookingWizard({
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/60">You are booking</p>
             <p className="truncate font-sans text-[17px] font-bold text-forest-deep">{service.name}</p>
+            {chosenAddOns.length > 0 && <p className="truncate text-[13px] font-semibold text-ink/80">+ {joinNames(chosenAddOns.map((a) => a.name))}</p>}
             <p className="text-[13px] text-ink/75">{service.priceGuide}</p>
           </div>
           {lockedService ? (
@@ -731,10 +751,16 @@ export function BookingWizard({
             <StepTitle
               ref={headingRef}
               title={category ? `Which ${category.title.toLowerCase()} service?` : "Which service?"}
-              help="Pick one. You can book another service afterwards."
+              help={startAddOn ? undefined : "Pick one. You can book another service afterwards."}
             />
+            {startAddOn && (
+              <p role="status" className="mb-4 rounded-lg border border-gold/60 bg-gold/15 px-4 py-3 text-[15px] leading-relaxed text-gold-ink">
+                <strong>{startAddOn.name}</strong> is an add-on, so it can&apos;t be booked on its own. Pick your main service below and
+                we&apos;ll add it to the same booking.
+              </p>
+            )}
             <div className="grid gap-3">
-              {services
+              {mainServices
                 .filter((s) => s.category === draft.category)
                 .map((s) => (
                   <button
@@ -760,6 +786,22 @@ export function BookingWizard({
                   </button>
                 ))}
             </div>
+            {services.some((s) => isAddOn(s.slug) && s.category === draft.category) && (
+              <div className="mt-5 rounded-lg bg-mist px-4 py-3">
+                <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-ink/60">Add-ons</p>
+                <ul className="mt-2 grid gap-2">
+                  {services
+                    .filter((s) => isAddOn(s.slug) && s.category === draft.category)
+                    .map((s) => (
+                      <li key={s.slug} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink/85">
+                        <span className="font-semibold">{s.name}</span>
+                        <ServiceBadges slug={s.slug} />
+                      </li>
+                    ))}
+                </ul>
+                <p className="mt-2 text-[13px] leading-snug text-ink/70">These can&apos;t be booked alone. Pick a main service and you can add them on the next steps.</p>
+              </div>
+            )}
             {!lockedCategory && (
               <button type="button" onClick={back} className="mt-5 text-[14px] font-bold text-ink/70 hover:text-forest">
                 ← All service areas
@@ -777,6 +819,48 @@ export function BookingWizard({
             onChange={(value) => update({ answers: { ...draft.answers, [step.question.id]: value } })}
             onNext={next}
           />
+        )}
+
+        {step.id === "addons" && service && (
+          <>
+            <StepTitle
+              ref={headingRef}
+              title={`Add anything to your ${service.name}?`}
+              help="Add-ons are done in the same visit. Tick any you'd like, or skip."
+            />
+            <div className="grid gap-3">
+              {addOnChoices.map((a) => {
+                const on = (draft.addOns ?? []).includes(a.slug);
+                return (
+                  <label
+                    key={a.slug}
+                    className={`flex cursor-pointer items-start gap-4 rounded-lg border p-3 transition-colors hover:border-forest ${on ? "border-forest bg-mist" : "border-line bg-white"}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={(e) =>
+                        update({ addOns: e.target.checked ? [...(draft.addOns ?? []), a.slug] : (draft.addOns ?? []).filter((x) => x !== a.slug) })
+                      }
+                      className="mt-1 size-5 shrink-0 accent-forest"
+                    />
+                    <span className="relative size-14 shrink-0 overflow-hidden rounded-md">
+                      <Image src={a.image} alt="" fill sizes="56px" className="object-cover" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-sans text-[16px] font-bold text-ink">{a.name}</span>
+                        <ServiceBadges slug={a.slug} />
+                      </span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-ink/70">{a.shortNote}</span>
+                      <span className="mt-0.5 block text-[13px] font-semibold text-forest">{a.priceGuide}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <NavRow onBack={stepIndex > 0 ? back : undefined} onNext={next} nextLabel={chosenAddOns.length ? "Continue" : "Skip"} />
+          </>
         )}
 
         {step.id === "date" && (
@@ -944,6 +1028,10 @@ export function BookingWizard({
               {questionsFor(service, draft.answers, styles).map((q) =>
                 draft.answers[q.id] ? <ReviewRow key={q.id} label={q.label} value={q.id === "style" ? styleLabel(draft.answers.style, styles) : draft.answers[q.id]} onEdit={() => goTo(`q:${q.id}`)} /> : null,
               )}
+              {chosenAddOns.length > 0 && <ReviewRow label="Add-ons" value={chosenAddOns.map(addOnLabel).join(", ")} onEdit={() => goTo("addons")} />}
+              {chosenAddOns.some((a) => isFirstVisitFree(a.slug)) && (
+                <ReviewRow label="First visit?" value={draft.clientStatus || "Not answered"} onEdit={() => goTo("visit")} />
+              )}
               <ReviewRow label="Date" value={prettyDate(draft.date)} onEdit={() => goTo("date")} />
               <ReviewRow label="Time" value={draft.time} onEdit={() => goTo("time")} />
               <ReviewRow label="Name" value={draft.fullName} onEdit={() => goTo("contact")} />
@@ -966,6 +1054,13 @@ export function BookingWizard({
                 base={amountDue}
               />
               {!payInFull && <p className="mt-3 text-[13px] text-ink/65">The balance is paid at the studio after your service.</p>}
+              {chosenAddOns.some((a) => isFirstVisitFree(a.slug)) && (
+                <p className="mt-2 text-[13px] leading-snug text-ink/80">
+                  {firstVisit
+                    ? "Your trim is free as a first-time visitor. We confirm it from your phone number at the studio."
+                    : "Trimming is free on a first visit only, so it is paid at the studio. Nothing extra is charged online for it."}
+                </p>
+              )}
               {stylingOffered && <p className="mt-2 text-[13px] font-semibold leading-snug text-ink/80">{HAIR_CHARGE_NOTE}</p>}
               <p className="mt-2 flex gap-1.5 text-[12px] leading-snug text-ink/65">
                 <span aria-hidden>ⓘ</span>

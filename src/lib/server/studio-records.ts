@@ -194,3 +194,24 @@ export async function studioPaymentsForClient(db: D1Database, key: string): Prom
   const { results } = await db.prepare(`${STUDIO_SELECT} WHERE ${DIGITS("sp.phone")} LIKE ? ORDER BY sp.received_at DESC`).bind(`%${key}`).all<StudioPaymentRow>();
   return results;
 }
+
+/**
+ * Earlier visits on this phone number (paid or completed bookings, any name),
+ * for the first-visit bonus. Null when it can't be checked.
+ */
+export async function earlierVisits(db: D1Database, phone: string, exceptBookingId?: number | null): Promise<number | null> {
+  const key = clientKey(phone);
+  if (key.length < 9) return null;
+  try {
+    const row = await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM bookings
+         WHERE substr(${DIGITS("phone")}, -9) = ? AND status IN ('confirmed', 'completed', 'no_show') AND id != ?`,
+      )
+      .bind(key, exceptBookingId ?? 0)
+      .first<{ n: number }>();
+    return row?.n ?? 0;
+  } catch {
+    return null;
+  }
+}

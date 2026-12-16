@@ -5,6 +5,27 @@
  */
 import { STYLING_SERVICE, isPayInFull, servicePrice, type DepositInput } from "./deposits";
 import { NO_STYLE, OTHER_STYLE, canAddStyling, stylePrice, type StyleOption } from "./styling";
+import { isAddOn, isFirstVisitFree, joinNames, takesAddOns } from "./add-ons";
+
+/** Main services first, add-ons after them, so the first service is always a main one. */
+export function orderServices(slugs: readonly string[]): string[] {
+  return [...slugs.filter((s) => !isAddOn(s)), ...slugs.filter((s) => isAddOn(s))];
+}
+
+/** Why this list can't be saved because of add-on rules, or null when it can. */
+export function addOnProblem(slugs: readonly string[], services: readonly { slug: string; name: string; category: string }[]): string | null {
+  const addOns = slugs.filter((s) => isAddOn(s));
+  if (!addOns.length) return null;
+  const names = addOns.map((slug) => services.find((s) => s.slug === slug)?.name ?? slug);
+  const mains = slugs.filter((s) => !isAddOn(s)).map((slug) => services.find((s) => s.slug === slug));
+  if (!mains.length) {
+    return `${joinNames(names)} ${names.length > 1 ? "are add-ons" : "is an add-on"}, so ${names.length > 1 ? "they" : "it"} can't be booked alone. Please keep at least one main service.`;
+  }
+  if (!mains.some((m) => m && takesAddOns(m))) {
+    return `${joinNames(names)} can only be added to a studio hair service. Please add a hair service or remove ${names.length > 1 ? "them" : "it"}.`;
+  }
+  return null;
+}
 
 export interface BookingSelection {
   /** Treatment slugs, the first is the main service */
@@ -88,7 +109,7 @@ export function checkSelection(
   const rawServices = (input as { services?: unknown }).services;
   const rawStyle = (input as { style?: unknown }).style;
   if (!Array.isArray(rawServices) || rawServices.length === 0) return { ok: false, error: "Please choose at least one service." };
-  const slugs = [...new Set(rawServices.filter((s): s is string => typeof s === "string"))];
+  let slugs = [...new Set(rawServices.filter((s): s is string => typeof s === "string"))];
   if (slugs.length === 0) return { ok: false, error: "Please choose at least one service." };
   if (slugs.length > MAX_SERVICES) return { ok: false, error: `You can book up to ${MAX_SERVICES} services in one visit.` };
   for (const slug of slugs) {
@@ -100,6 +121,9 @@ export function checkSelection(
   if (style && style !== OTHER_STYLE && !styles.some((s) => s.name === style)) {
     return { ok: false, error: "That style is no longer on our list. Please choose your styling again." };
   }
+  const problem = addOnProblem(slugs, services);
+  if (problem) return { ok: false, error: problem };
+  slugs = orderServices(slugs);
   const main = services.find((x) => x.slug === slugs[0])!;
   if (style && !slugs.some((slug) => canAddStyling(services.find((x) => x.slug === slug)!))) style = "";
   if (main.slug === STYLING_SERVICE && !style) return { ok: false, error: "Please choose the style for your protective styling." };
@@ -125,6 +149,8 @@ export function estimateSelection(
     const s = services.find((x) => x.slug === slug);
     // The styling service is priced by the chosen style.
     if (s?.slug === STYLING_SERVICE && sel.style) continue;
+    // Free on a first visit, else paid at the studio: left out of the guide price.
+    if (isFirstVisitFree(slug)) continue;
     const price = s ? servicePrice(s) : null;
     if (price === null) return { total: null, discounted: null };
     total += price;
