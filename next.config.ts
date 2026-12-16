@@ -57,7 +57,14 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
+    // lovelyfobieghc.com (no www) sends visitors to the www address, so Google
+    // lists each page once. /api is left alone on purpose: the Paystack
+    // webhook, the reminder cron and the mobile app may call the bare domain,
+    // and a redirect would break their POST requests.
+    const BARE_HOST = [{ type: "host" as const, value: "lovelyfobieghc.com" }];
     return [
+      { source: "/", has: BARE_HOST, destination: "https://www.lovelyfobieghc.com/", permanent: true },
+      { source: "/:path((?!api/).+)", has: BARE_HOST, destination: "https://www.lovelyfobieghc.com/:path", permanent: true },
       // Bridal moved from Makeup into its own category.
       { source: "/services/makeup/bridal-package", destination: "/services/bridal", permanent: true },
       // "Hair Guides" became the Online Consultation (the guides come with it).

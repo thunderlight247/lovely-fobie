@@ -25,7 +25,7 @@
   // Tells server code it runs on Cloudflare (the build scripts set it too).
   "vars": {
     "LF_RUNTIME": "cloudflare",
-    "SITE_URL": "https://lovelyfobieghc.com",
+    "SITE_URL": "https://www.lovelyfobieghc.com",
     "ARKESEL_SENDER_ID": "LovelyFobie",
     "EMAIL_FROM": "Lovely Fobie <bookings@lovelyfobieghc.com>"
   },
