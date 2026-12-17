@@ -15,10 +15,10 @@ export interface VideoSpot {
 }
 
 export const VIDEO_SPOTS: VideoSpot[] = [
-  { id: "home-feature", label: "Home page: client story video", fallback: "/videos/client-story.mp4" },
-  { id: "home-clip-1", label: "Home page: Inside The Studio clip 1", fallback: "/videos/studio-shoot-1.mp4", silent: true },
-  { id: "home-clip-2", label: "Home page: Inside The Studio clip 2", fallback: "/videos/natural-hair-care.mp4", silent: true },
-  { id: "home-clip-3", label: "Home page: Inside The Studio clip 3", fallback: "/videos/studio-shoot-2.mp4", silent: true },
+  { id: "home-feature", label: "Client story video (not shown for now, saved for the showcase)", fallback: "/videos/client-story.mp4" },
+  { id: "home-clip-1", label: "Studio clip 1 (not shown for now, saved for the showcase)", fallback: "/videos/studio-shoot-1.mp4", silent: true },
+  { id: "home-clip-2", label: "Studio clip 2 (not shown for now, saved for the showcase)", fallback: "/videos/natural-hair-care.mp4", silent: true },
+  { id: "home-clip-3", label: "Studio clip 3 (not shown for now, saved for the showcase)", fallback: "/videos/studio-shoot-2.mp4", silent: true },
   { id: "how-to-book", label: "How To Book page video", fallback: "/videos/how-to-book.mp4" },
 ];
 

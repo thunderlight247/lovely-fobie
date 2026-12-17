@@ -5,6 +5,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { Wave } from "@/components/ui/decor";
 import { ProductCard } from "@/components/ui/product-card";
 import { ReviewsBand } from "@/components/home/reviews-band";
+import { AboutUs } from "@/components/showcase/about-us";
 import { ShowcaseGallery, type ShowcaseShot } from "@/components/showcase/showcase-gallery";
 import { SITE_IMAGE_SLOTS } from "@/lib/image-slots";
 import { MAIN_HOME_PATH } from "@/lib/paths";
@@ -226,6 +227,8 @@ export default async function ShowcasePage() {
           </div>
         </section>
       )}
+
+      <AboutUs />
 
       <ReviewsBand />
 
