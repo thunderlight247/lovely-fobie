@@ -750,6 +750,7 @@ export function BookingWizard({
                 </button>
               ))}
             </div>
+            <NotSureHelper services={services} whatsapp={whatsappHref(contact, NOT_SURE_MESSAGE)} />
           </>
         )}
 
@@ -834,6 +835,7 @@ export function BookingWizard({
                 <p className="mt-2 text-[13px] leading-snug text-ink/70">These can&apos;t be booked alone. Pick a main service and you can add them on the next steps.</p>
               </div>
             )}
+            <NotSureHelper services={services} whatsapp={whatsappHref(contact, NOT_SURE_MESSAGE)} compact currentCategory={draft.category} />
             {!lockedCategory && (
               <button type="button" onClick={back} className="mt-5 text-[14px] font-bold text-ink/70 hover:text-forest">
                 ← All service areas
@@ -1152,6 +1154,93 @@ export function BookingWizard({
 }
 
 /* ------------------------------------------------------------------ */
+
+const NOT_SURE_MESSAGE = "Hello Lovely Fobie, I'm not sure which service I need. Can you help me choose?";
+
+/**
+ * "I'm not sure what I need": for new clients who can't tell which service
+ * fits. Offers the hair treatment guide, an online hair consultation, a skin
+ * consultation, or a WhatsApp question to the team. Choices whose service is
+ * hidden are left out.
+ */
+function NotSureHelper({
+  services,
+  whatsapp,
+  compact = false,
+  currentCategory = null,
+}: {
+  services: BookingService[];
+  whatsapp: string;
+  compact?: boolean;
+  currentCategory?: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const has = (slug: string) => services.some((s) => s.slug === slug);
+  const hasHair = services.some((s) => s.category === "hair");
+  const choices = [
+    hasHair && currentCategory !== "hair" && { href: "/book/hair", title: "Help me choose a hair treatment", hint: "A quick guide matches common hair needs to the right treatment." },
+    has("online-hair-consultation") && {
+      href: "/book/hair/online-hair-consultation",
+      title: "Talk to a hair expert online",
+      hint: "A one-to-one call about your hair, with our 3 hair care guides.",
+    },
+    has("skin-consult") && {
+      href: "/book/skin/skin-consult",
+      title: "Get advice on my skin",
+      hint: "A consultation with our pharmacist about your skin and routine.",
+    },
+  ].filter((c): c is { href: string; title: string; hint: string } => !!c);
+
+  return (
+    <div className={compact ? "mt-5" : "mt-6"}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={
+          compact
+            ? "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-forest underline-offset-4 hover:underline"
+            : "flex w-full items-center justify-between gap-3 rounded-lg border border-dashed border-forest/50 bg-mist px-4 py-3.5 text-left text-[16px] font-bold text-forest transition-colors hover:border-forest"
+        }
+      >
+        <span>{compact ? "Not sure which one to choose?" : "I'm not sure what I need"}</span>
+        <ChevronIcon width={18} height={18} className={`shrink-0 transition-transform ${open ? "-rotate-90" : "rotate-90"}`} />
+      </button>
+      {open && (
+        <div className="mt-3 rounded-lg border border-line bg-white p-4">
+          <p className="text-[15px] leading-relaxed text-ink/80">No problem. Pick what sounds closest, or ask our team and we&apos;ll help you choose.</p>
+          <ul className="mt-3 grid gap-2.5">
+            {choices.map((c) => (
+              <li key={c.href}>
+                <Link href={c.href} className="group flex items-center gap-3 rounded-lg border border-line px-4 py-3 transition-colors hover:border-forest hover:bg-mist">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold text-ink group-hover:text-forest">{c.title}</span>
+                    <span className="block text-[13px] leading-snug text-ink/70">{c.hint}</span>
+                  </span>
+                  <ChevronIcon className="shrink-0 text-forest" />
+                </Link>
+              </li>
+            ))}
+            <li>
+              <a
+                href={whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 rounded-lg bg-forest px-4 py-3 text-white transition-colors hover:bg-forest-deep"
+              >
+                <WhatsAppIcon width={20} height={20} className="shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold">Ask our team on WhatsApp</span>
+                  <span className="block text-[13px] leading-snug text-white/85">Tell us what you&apos;d like, and we&apos;ll suggest the right service.</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const fieldClass =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[16px] text-ink placeholder:text-ink/40 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25";
