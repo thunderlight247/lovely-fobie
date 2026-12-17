@@ -7,6 +7,7 @@ import type { Treatment } from "@/lib/site";
 import { getCatalog } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Services | Lovely Fobie Glam & Health Consult",
@@ -75,7 +76,7 @@ export default async function ServicesPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Services" }]} title="Our Services">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Services" }]} title="Our Services">
         Hair care and professional makeup artistry under one roof. Click any service to explore what is included, or see
         the{" "}
         <Link href="/pricing" className="font-semibold text-forest underline underline-offset-4">

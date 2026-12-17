@@ -8,6 +8,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { getGallery } from "@/lib/server/photo-library";
 import { galleryVideos } from "@/lib/server/videos";
 import { pagePhoto } from "@/lib/seo";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { photos } = await getGallery();
@@ -70,7 +71,7 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Our Work" }]} title="Our Work">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Our Work" }]} title="Our Work">
         Finished looks from the studio at Dave Junction. Tap a category to see more of the style you love, then book it.
       </PageHeader>
       <section className="px-6 pb-20 lg:px-10">

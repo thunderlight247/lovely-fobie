@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { EbooksSection } from "@/components/home/ebooks-section";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Online Hair Consultation | Lovely Fobie Glam & Health Consult",
@@ -18,7 +19,7 @@ const STEPS = [
 export default function OnlineConsultationPage() {
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Online Consultation" }]} title="Online Hair Consultation">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Online Consultation" }]} title="Online Hair Consultation">
         Personal hair advice wherever you are, with our client consultation form and three illustrated hair care guides.
         Everything opens as soon as your payment goes through.
       </PageHeader>

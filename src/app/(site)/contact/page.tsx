@@ -7,6 +7,7 @@ import { Wave } from "@/components/ui/decor";
 import { DEFAULT_BOOKING_TEXT, telHref, whatsappHref } from "@/lib/site-settings";
 import { PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { getCatalog } from "@/lib/server/catalog";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Contact & Appointments | Lovely Fobie Glam & Health Consult",
@@ -34,7 +35,7 @@ export default async function ContactPage({
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]} title="Contact & Visit Us">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Contact" }]} title="Contact & Visit Us">
         Therapeutic natural hair care, flawless artistry and PharmD skin health consultations in Ho.
       </PageHeader>
 

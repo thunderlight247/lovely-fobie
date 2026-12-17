@@ -5,6 +5,7 @@ import { BookingWizard } from "@/components/booking/booking-wizard";
 import { PageHeader } from "@/components/ui/page-header";
 import { PILLARS, type PillarId } from "@/lib/site";
 import { bookingData } from "@/lib/server/booking-data";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -34,7 +35,7 @@ export default async function BookCategoryPage({ params }: PageProps) {
     <>
       <PageHeader
         crumbs={[
-          { label: "Home", href: "/" },
+          { label: "Home", href: MAIN_HOME_PATH },
           { label: pillar.title, href: `/services/${pillar.id}` },
           { label: "Book" },
         ]}

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TREATMENTS } from "@/lib/site";
 import { getCatalog } from "@/lib/server/catalog";
 import { bookingData } from "@/lib/server/booking-data";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 interface PageProps {
   params: Promise<{ category: string; slug: string }>;
@@ -34,7 +35,7 @@ export default async function BookServicePage({ params }: PageProps) {
     <>
       <PageHeader
         crumbs={[
-          { label: "Home", href: "/" },
+          { label: "Home", href: MAIN_HOME_PATH },
           { label: pillar.title, href: `/services/${pillar.id}` },
           { label: service.name, href: `/services/${pillar.id}/${service.slug}` },
           { label: "Book" },

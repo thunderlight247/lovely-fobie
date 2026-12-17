@@ -8,6 +8,7 @@ import { getDb } from "@/lib/server/db";
 import { findGuideGrant, recordGuideOpen } from "@/lib/server/guides";
 import { ConsultationForm } from "@/components/booking/consultation-form";
 import type { ConsultationAnswers } from "@/lib/consultation-form";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Your Online Consultation | Lovely Fobie",
@@ -26,7 +27,7 @@ export default async function GuideAccessPage({ params }: { params: Promise<{ to
   if (!grant) {
     return (
       <>
-        <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Online Consultation", href: "/online-consultation" }]} title="Link Not Active">
+        <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Online Consultation", href: "/online-consultation" }]} title="Link Not Active">
           This guide link has expired or was replaced. Message us on WhatsApp and we will send you a new one.
         </PageHeader>
         <div className="px-5 pb-16 text-center">
@@ -61,7 +62,7 @@ export default async function GuideAccessPage({ params }: { params: Promise<{ to
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Your Consultation" }]} title={`Welcome, ${firstName}`}>
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Your Consultation" }]} title={`Welcome, ${firstName}`}>
         Thank you for booking your online hair consultation. Fill in your consultation form below, then read your three hair
         care guides. Keep this link private; it is just for you.
       </PageHeader>

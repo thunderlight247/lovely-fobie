@@ -8,6 +8,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { spotVideo } from "@/lib/server/videos";
 import { composeMessage } from "@/lib/server/notify";
 import { DEFAULT_BOOKING_TEXT, whatsappHref } from "@/lib/site-settings";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "How To Book | Lovely Fobie Glam & Health Consult",
@@ -58,7 +59,7 @@ export default async function HowToBookPage() {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "How To Book" }]} title="How To Book">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "How To Book" }]} title="How To Book">
         Book your appointment on our website in a few minutes. Pay 50% to secure your slot, and we confirm by SMS and remind you before
         your visit.
       </PageHeader>

@@ -20,6 +20,7 @@ import { FIRST_TIME_CLIENT, addOnsDeposit, isAddOn, isFirstVisitFree, joinNames,
 import { ServiceBadges } from "@/components/ui/service-badges";
 import { HairTreatmentGuide, SkinProductNote } from "@/components/booking/care-guides";
 import type { RecommendedProduct } from "@/lib/care-guide";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 /* ------------------------------------------------------------------ */
 /* Data passed from the server (prices and deposits include dashboard  */
@@ -667,7 +668,7 @@ export function BookingWizard({
               Reference: <span className="font-mono font-semibold text-forest">{deposit.reference}</span>
             </p>
             <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              <Link href="/" className="btn-light border border-forest/30 px-6 py-3">
+              <Link href={MAIN_HOME_PATH} className="btn-light border border-forest/30 px-6 py-3">
                 Back To Home
               </Link>
               <a href={whatsappHref(contact, "Hello Lovely Fobie, I have a question about my booking.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-3 text-[14px] font-bold text-forest hover:underline">

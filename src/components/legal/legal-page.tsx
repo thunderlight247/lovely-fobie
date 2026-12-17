@@ -5,6 +5,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { BUSINESS } from "@/lib/site";
 import { whatsappHref, type ContactSettings } from "@/lib/site-settings";
 import { LEGAL_LINKS, LEGAL_UPDATED } from "@/lib/legal";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export { LEGAL_LINKS, LEGAL_UPDATED };
 
@@ -21,7 +22,7 @@ export async function LegalPage({
   const { contact } = (await getCatalog()).settings;
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: title }]} title={title}>
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: title }]} title={title}>
         {intro}
       </PageHeader>
       <article className="legal mx-auto max-w-[760px] px-6 pb-16 pt-4 text-[16px] leading-relaxed text-ink/85 lg:px-0">

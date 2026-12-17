@@ -7,6 +7,7 @@ import { PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Wave } from "@/components/ui/decor";
 import { Logo } from "./header";
 import { TipsSignup } from "./tips-signup";
+import { MAIN_HOME_PATH, SHOWCASE_PATH } from "@/lib/paths";
 
 
 const heading = "font-serif text-[20px] uppercase tracking-[0.1em]";
@@ -34,12 +35,13 @@ export async function Footer() {
         <div className="border-t border-white/25 pt-6 text-center lg:border-0 lg:pt-0 lg:text-left">
           <h2 className={heading}>Helpful Links</h2>
           <ul className="mt-5 space-y-3 text-[16px] text-white/90">
+            <li><Link href={SHOWCASE_PATH} className="hover:text-gold">Explore Lovely Fobie</Link></li>
             <li><Link href="/products" className="hover:text-gold">Products</Link></li>
             <li><Link href="/gallery" className="hover:text-gold">Our Work Gallery</Link></li>
             <li><Link href="/services" className="hover:text-gold">All Services</Link></li>
             <li><Link href="/pricing" className="hover:text-gold">Services &amp; Prices</Link></li>
-            <li><Link href="/#guides" className="hover:text-gold">Hair Care Guides</Link></li>
-            <li><Link href="/#policy" className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
+            <li><Link href={`${MAIN_HOME_PATH}#guides`} className="hover:text-gold">Hair Care Guides</Link></li>
+            <li><Link href={`${MAIN_HOME_PATH}#policy`} className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
             <li><Link href="/book" className="hover:text-gold">Book An Appointment</Link></li>
             <li><Link href="/online-consultation" className="hover:text-gold">Online Consultation</Link></li>
             <li><Link href="/services/training" className="hover:text-gold">Training</Link></li>

@@ -15,6 +15,7 @@ import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/reveal";
 import { TreatmentCard } from "@/components/ui/treatment-card";
 import { FeatureVideo } from "@/components/ui/video";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 interface PageProps {
   params: Promise<{ category: string; slug: string }>;
@@ -53,7 +54,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
     <>
       <nav aria-label="Breadcrumb" className="bg-mist">
         <ol className="mx-auto flex max-w-[1300px] flex-wrap items-center gap-2 px-5 py-4 text-sm text-[#999] lg:px-10">
-          <li><Link href="/" className="hover:text-forest">Home</Link></li>
+          <li><Link href={MAIN_HOME_PATH} className="hover:text-forest">Home</Link></li>
           <li aria-hidden>/</li>
           <li><Link href="/services" className="hover:text-forest">Services</Link></li>
           <li aria-hidden>/</li>

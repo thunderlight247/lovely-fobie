@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BagIcon, CalendarIcon, HomeIcon, MenuIcon, SparkleIcon } from "@/components/ui/icons";
 import { MENU_STATE_EVENT, OPEN_MENU_EVENT } from "./mobile-nav";
+import { MAIN_HOME_PATH, SHOWCASE_PATH } from "@/lib/paths";
 
 const TABS = [
-  { href: "/", label: "Home", Icon: HomeIcon, match: (p: string) => p === "/" },
+  { href: MAIN_HOME_PATH, label: "Home", Icon: HomeIcon, match: (p: string) => p === MAIN_HOME_PATH || p === SHOWCASE_PATH },
   { href: "/services", label: "Services", Icon: SparkleIcon, match: (p: string) => p.startsWith("/services") },
   { href: "/book", label: "Book", Icon: CalendarIcon, match: (p: string) => p.startsWith("/book") },
   { href: "/products", label: "Shop", Icon: BagIcon, match: (p: string) => p.startsWith("/products") },

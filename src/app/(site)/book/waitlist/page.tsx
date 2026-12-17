@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
 import { WaitlistForm } from "@/components/booking/waitlist-form";
 import { getCatalog } from "@/lib/server/catalog";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Waiting List | Lovely Fobie Glam & Health Consult",
@@ -14,7 +15,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
   const services = treatments.map((t) => ({ slug: t.slug, name: t.name, group: pillars.find((p) => p.id === t.category)?.title ?? "" }));
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Book", href: "/book" }, { label: "Waiting List" }]} title="Join The Waiting List">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Book", href: "/book" }, { label: "Waiting List" }]} title="Join The Waiting List">
         Not sure of your day or time yet? Leave your details and we will text you when a slot opens up from a cancellation or a free
         time.
       </PageHeader>

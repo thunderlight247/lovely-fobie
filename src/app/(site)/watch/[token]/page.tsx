@@ -6,6 +6,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { getDb } from "@/lib/server/db";
 import { findVideoShare, recordShareOpen } from "@/lib/server/video-shares";
 import { getVideos } from "@/lib/server/videos";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Your Consultation Videos | Lovely Fobie",
@@ -25,7 +26,7 @@ export default async function WatchPage({ params }: { params: Promise<{ token: s
   if (!share || videos.length === 0) {
     return (
       <>
-        <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Your Videos" }]} title="Link Not Active">
+        <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Your Videos" }]} title="Link Not Active">
           This video link has expired or was turned off. Message us on WhatsApp and we will send you a new one.
         </PageHeader>
         <div className="px-5 pb-16 text-center">
@@ -43,7 +44,7 @@ export default async function WatchPage({ params }: { params: Promise<{ token: s
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Your Videos" }]} title={`Hello, ${firstName}`}>
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Your Videos" }]} title={`Hello, ${firstName}`}>
         Here {videos.length === 1 ? "is your consultation video" : "are your consultation videos"} from Lovely Fobie. This link is just
         for you and works until {until}.
       </PageHeader>

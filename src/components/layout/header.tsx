@@ -6,6 +6,7 @@ import { CalendarIcon, PhoneIcon, SearchIcon, UserIcon, WhatsAppIcon } from "@/c
 import { MobileNav } from "./mobile-nav";
 import { NAV_LINKS } from "./nav-links";
 import { getCatalog, siteImage } from "@/lib/server/catalog";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 
 /** Emblem + spaced serif wordmark, laid out like the reference logo lock-up. */
@@ -13,7 +14,7 @@ export async function Logo({ light = false, size = "lg" }: { light?: boolean; si
   const lg = size === "lg";
   const mark = await siteImage("logo");
   return (
-    <Link href="/" className="inline-flex items-center gap-3" aria-label={`${BUSINESS.shortName}, home`}>
+    <Link href={MAIN_HOME_PATH} className="inline-flex items-center gap-3" aria-label={`${BUSINESS.shortName}, home`}>
       <Image
         src={mark.src}
         alt=""

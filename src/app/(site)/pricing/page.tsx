@@ -6,6 +6,7 @@ import { getCatalog, siteImage } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { Wave } from "@/components/ui/decor";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Services & Prices | Lovely Fobie Glam & Health Consult",
@@ -18,7 +19,7 @@ export default async function PricingPage() {
   const bandPhoto = await siteImage("pricing-band");
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Services & Prices" }]} title="Services & Prices">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Services & Prices" }]} title="Services & Prices">
         {PRICE_LIST_INTRO} Prices marked &ldquo;from&rdquo; depend on your hair length and density; we confirm the
         final price before we start.
       </PageHeader>
@@ -86,7 +87,7 @@ export default async function PricingPage() {
                 <Link href="/book" className="btn-primary px-8 py-3.5">
                   Book An Appointment
                 </Link>
-                <Link href="/#policy" className="btn-light px-8 py-3.5">
+                <Link href={`${MAIN_HOME_PATH}#policy`} className="btn-light px-8 py-3.5">
                   Studio Policies
                 </Link>
               </div>

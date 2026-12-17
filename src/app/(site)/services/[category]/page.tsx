@@ -12,6 +12,7 @@ import { whatsappHref } from "@/lib/site-settings";
 import { pagePhoto } from "@/lib/seo";
 import { HairTreatmentGuide, SkinProductNote } from "@/components/booking/care-guides";
 import { skinProductPicks } from "@/lib/care-guide";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -45,7 +46,7 @@ export default async function CategoryPage({ params }: PageProps) {
         <div className="relative mx-auto grid max-w-[1300px] items-center gap-6 px-5 pb-4 pt-5 lg:grid-cols-2 lg:gap-10 lg:px-10 lg:pb-6 lg:pt-16">
           <Reveal className="text-center">
             <nav aria-label="Breadcrumb" className="text-sm text-white/70">
-              <Link href="/" className="hover:text-white">Home</Link>
+              <Link href={MAIN_HOME_PATH} className="hover:text-white">Home</Link>
               <span aria-hidden> / </span>
               <Link href="/services" className="hover:text-white">Services</Link>
               <span aria-hidden> / </span>

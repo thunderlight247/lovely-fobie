@@ -8,6 +8,7 @@ import { styleOptions } from "@/lib/styling";
 import { getCatalog } from "@/lib/server/catalog";
 import { getDb } from "@/lib/server/db";
 import { clientReviewFor, currentSelection, editState, findBookingByToken, publicName } from "@/lib/server/booking-manage";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Your Booking | Lovely Fobie",
@@ -27,7 +28,7 @@ export default async function MyBookingPage({ params }: { params: Promise<{ toke
   if (!booking) {
     return (
       <>
-        <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Your Booking" }]} title="Link Not Active">
+        <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Your Booking" }]} title="Link Not Active">
           This booking link has expired or was replaced. Message us on WhatsApp and we will help you.
         </PageHeader>
         <div className="px-5 pb-16 text-center">
@@ -55,7 +56,7 @@ export default async function MyBookingPage({ params }: { params: Promise<{ toke
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Your Booking" }]} title={`Hello, ${firstName}`}>
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Your Booking" }]} title={`Hello, ${firstName}`}>
         This is your private booking page. Keep the link to yourself: anyone with it can change your services.
       </PageHeader>
       <section className="px-5 pb-16 lg:px-10">

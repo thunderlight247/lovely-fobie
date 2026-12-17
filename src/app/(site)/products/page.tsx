@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ProductCard } from "@/components/ui/product-card";
 import { Reveal } from "@/components/ui/reveal";
 import { absoluteUrl, pagePhoto } from "@/lib/seo";
+import { MAIN_HOME_PATH } from "@/lib/paths";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { products } = await getCatalog();
@@ -50,7 +51,7 @@ export default async function ProductsPage() {
       {productData.itemListElement.length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productData).replace(/</g, "\\u003c") }} />
       )}
-      <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: "Products" }]} title="Shop Our Products">
+      <PageHeader crumbs={[{ label: "Home", href: MAIN_HOME_PATH }, { label: "Products" }]} title="Shop Our Products">
         Moisture and styling essentials chosen by our team. Tap Buy Now and pay securely online with card or Mobile
         Money, then collect at the studio or arrange delivery.
       </PageHeader>
