@@ -1149,16 +1149,17 @@ export function BookingWizard({
 
         {/* Help on every step (the review step has its own link beside the pay button). */}
         {step.id !== "review" && (
-          <div className="mt-6 border-t border-line pt-4 text-center">
+          <p className="mt-5 text-center text-[13px] text-ink/60">
+            Need help with this step?{" "}
             <a
               href={whatsappHref(contact, helpMessage(step, service?.name))}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 text-[14px] font-bold text-forest hover:underline"
+              className="text-forest underline underline-offset-2"
             >
-              <WhatsAppIcon width={16} height={16} /> Need help with this step? Ask us on WhatsApp
+              Ask us on WhatsApp
             </a>
-          </div>
+          </p>
         )}
       </section>
     </Shell>
