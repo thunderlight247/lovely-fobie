@@ -18,6 +18,8 @@ import { NO_STYLE, OTHER_STYLE, canAddStyling, stylePrice, type StyleOption } fr
 import type { Promo } from "@/lib/promo";
 import { FIRST_TIME_CLIENT, addOnsDeposit, isAddOn, isFirstVisitFree, joinNames, takesAddOns } from "@/lib/add-ons";
 import { ServiceBadges } from "@/components/ui/service-badges";
+import { HairTreatmentGuide, SkinProductNote } from "@/components/booking/care-guides";
+import type { RecommendedProduct } from "@/lib/care-guide";
 
 /* ------------------------------------------------------------------ */
 /* Data passed from the server (prices and deposits include dashboard  */
@@ -371,6 +373,7 @@ export function BookingWizard({
   initialCategory,
   initialService,
   promo = null,
+  skinProducts = [],
 }: {
   categories: BookingCategory[];
   services: BookingService[];
@@ -379,6 +382,8 @@ export function BookingWizard({
   initialService?: string;
   /** Promotion running today (decided by the server) */
   promo?: Promo | null;
+  /** Products the pharmacist may recommend at a skincare consultation */
+  skinProducts?: RecommendedProduct[];
 }) {
   const params = useSearchParams();
   const { contact, hours } = useSiteSettings();
@@ -404,6 +409,8 @@ export function BookingWizard({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  /** An add-on picked from the hair treatment guide, waiting for its main service */
+  const [guideAddOn, setGuideAddOn] = useState<string | null>(null);
   const [deposit, setDeposit] = useState<
     | { state: "checking" }
     | {
@@ -759,6 +766,31 @@ export function BookingWizard({
                 we&apos;ll add it to the same booking.
               </p>
             )}
+            {!startAddOn && guideAddOn && (
+              <p role="status" className="mb-4 rounded-lg border border-gold/60 bg-gold/15 px-4 py-3 text-[15px] leading-relaxed text-gold-ink">
+                <strong>{services.find((s) => s.slug === guideAddOn)?.name}</strong> is added. It is an add-on, so pick your main
+                treatment below and we&apos;ll do both in the same visit.
+              </p>
+            )}
+            {draft.category === "hair" && !startAddOn && (
+              <HairTreatmentGuide
+                className="mb-5"
+                services={services.filter((s) => s.category === "hair")}
+                onPick={(slug) => {
+                  if (isAddOn(slug)) {
+                    if (!(draft.addOns ?? []).includes(slug)) update({ addOns: [...(draft.addOns ?? []), slug] });
+                    setGuideAddOn(slug);
+                    headingRef.current?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    return;
+                  }
+                  update({ serviceSlug: slug, answers: slug === draft.serviceSlug ? draft.answers : {} });
+                  next();
+                }}
+              />
+            )}
+            {draft.category === "hair" && !startAddOn && (
+              <p className="mb-3 text-[13px] font-bold uppercase tracking-[0.08em] text-ink/60">All hair services</p>
+            )}
             <div className="grid gap-3">
               {mainServices
                 .filter((s) => s.category === draft.category)
@@ -818,7 +850,9 @@ export function BookingWizard({
             value={draft.answers[step.question.id] ?? ""}
             onChange={(value) => update({ answers: { ...draft.answers, [step.question.id]: value } })}
             onNext={next}
-          />
+          >
+            {service?.category === "skin" && step.question.id === "notes" && <SkinProductNote products={skinProducts} className="mt-5" />}
+          </QuestionStep>
         )}
 
         {step.id === "addons" && service && (
@@ -1062,6 +1096,11 @@ export function BookingWizard({
                 </p>
               )}
               {stylingOffered && <p className="mt-2 text-[13px] font-semibold leading-snug text-ink/80">{HAIR_CHARGE_NOTE}</p>}
+              {service.category === "skin" && (
+                <p className="mt-2 text-[13px] leading-snug text-ink/80">
+                  This payment is for your consultation. Any products our pharmacist recommends are optional and paid for separately.
+                </p>
+              )}
               <p className="mt-2 flex gap-1.5 text-[12px] leading-snug text-ink/65">
                 <span aria-hidden>ⓘ</span>
                 {PAYSTACK_FEE_NOTE}
@@ -1183,6 +1222,7 @@ function QuestionStep({
   onNext,
   onBack,
   headingRef,
+  children,
 }: {
   question: Question;
   value: string;
@@ -1190,6 +1230,8 @@ function QuestionStep({
   onNext: () => void;
   onBack?: () => void;
   headingRef: React.Ref<HTMLHeadingElement>;
+  /** Extra guidance shown under the answer */
+  children?: React.ReactNode;
 }) {
   if (question.kind === "choice") {
     return (
@@ -1203,6 +1245,7 @@ function QuestionStep({
             onNext();
           }}
         />
+        {children}
         <NavRow onBack={onBack} />
       </>
     );
@@ -1219,6 +1262,7 @@ function QuestionStep({
         aria-label={question.title}
         className={fieldClass}
       />
+      {children}
       <NavRow onBack={onBack} onNext={onNext} nextLabel={value.trim() ? "Continue" : "Skip"} />
     </>
   );

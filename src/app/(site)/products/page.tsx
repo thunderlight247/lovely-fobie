@@ -60,7 +60,7 @@ export default async function ProductsPage() {
         </Suspense>
         <ul className="mx-auto grid max-w-[1220px] grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
           {products.map((p, i) => (
-            <li key={p.slug}>
+            <li key={p.slug} id={`product-${p.slug}`} className="scroll-mt-28">
               <Reveal order={i} className="h-full">
                 <ProductCard product={p} />
               </Reveal>

@@ -10,6 +10,8 @@ import { TreatmentCard } from "@/components/ui/treatment-card";
 import { BridalDetails } from "@/components/services/bridal-details";
 import { whatsappHref } from "@/lib/site-settings";
 import { pagePhoto } from "@/lib/seo";
+import { HairTreatmentGuide, SkinProductNote } from "@/components/booking/care-guides";
+import { skinProductPicks } from "@/lib/care-guide";
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CategoryPage({ params }: PageProps) {
   const category = (await params).category;
-  const { pillars, settings } = await getCatalog();
+  const { pillars, settings, products } = await getCatalog();
   const pillar = pillars.find((p) => p.id === category);
   if (!pillar) notFound();
 
@@ -71,6 +73,10 @@ export default async function CategoryPage({ params }: PageProps) {
       <section className="bg-white px-5 pb-20 pt-6 lg:px-10">
         <div className="mx-auto max-w-[1300px]">
           <p className="text-center text-sm font-semibold text-forest">{pillar.priceNote}</p>
+          {pillar.id === "hair" && (
+            <HairTreatmentGuide services={pillar.treatments} className="mx-auto mt-8 max-w-3xl" />
+          )}
+          {pillar.id === "skin" && <SkinProductNote products={skinProductPicks(products)} className="mx-auto mt-8 max-w-3xl" />}
           {pillar.treatments.length === 0 && (
             <div className="mx-auto mt-8 max-w-xl rounded-[6px] bg-mist p-8 text-center">
               <h2 className="text-[26px] leading-tight">Courses Coming Soon</h2>

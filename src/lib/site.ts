@@ -711,6 +711,9 @@ export const TREATMENTS: readonly Treatment[] = [
     priceGuide: "Retail prices per product",
     depositAmount: 50,
   },
+  // Post-Treatment Regimen Design is switched off for now (17 Dec 2026). Remove the
+  // comment markers below to show it on the website again.
+  /*
   {
     slug: "regimen-design",
     name: "Post-Treatment Regimen Design",
@@ -736,6 +739,7 @@ export const TREATMENTS: readonly Treatment[] = [
     priceGuide: "Included with consultations or treatment packages",
     depositAmount: 50,
   },
+  */
 ];
 
 export const PILLARS: readonly Pillar[] = [

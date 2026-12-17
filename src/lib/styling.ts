@@ -20,9 +20,9 @@ export function styleOptions(groups: readonly PriceGroup[]): StyleOption[] {
   return groups.flatMap((g) => g.items.filter((i) => i.style).map((i) => ({ name: i.name, price: i.price })));
 }
 
-/** Styling can be added to anything done in person (not online calls or courses). */
+/** Styling can be added to anything done in person (not online calls, courses or skincare consultations). */
 export function canAddStyling(service: { slug: string; category: string }): boolean {
-  return service.slug !== "online-hair-consultation" && service.category !== "training";
+  return service.slug !== "online-hair-consultation" && service.category !== "training" && service.category !== "skin";
 }
 
 /** Starting price in GHS; undefined for no style or "Other style". */
