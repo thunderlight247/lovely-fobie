@@ -1146,9 +1146,40 @@ export function BookingWizard({
             {error}
           </p>
         )}
+
+        {/* Help on every step (the review step has its own link beside the pay button). */}
+        {step.id !== "review" && (
+          <div className="mt-6 border-t border-line pt-4 text-center">
+            <a
+              href={whatsappHref(contact, helpMessage(step, service?.name))}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 text-[14px] font-bold text-forest hover:underline"
+            >
+              <WhatsAppIcon width={16} height={16} /> Need help with this step? Ask us on WhatsApp
+            </a>
+          </div>
+        )}
       </section>
     </Shell>
   );
+}
+
+/** What each step is called in a help message, so the team knows where the client is stuck. */
+function helpMessage(step: Step, serviceName?: string): string {
+  const names: Record<string, string> = {
+    category: "Service area",
+    service: "Service",
+    addons: "Extras",
+    date: "Date",
+    time: "Time",
+    visit: "First or returning visit",
+    referral: "How you heard about us",
+    contact: "Contact details",
+  };
+  const where = step.id.startsWith("q:") ? "Booking questions" : (names[step.id] ?? "Booking");
+  const what = serviceName ? ` ${serviceName}` : "";
+  return `Hello Lovely Fobie, I need help booking${what}. I'm on the "${where}" step.`;
 }
 
 /* ------------------------------------------------------------------ */
