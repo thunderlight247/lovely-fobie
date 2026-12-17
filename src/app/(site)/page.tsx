@@ -55,7 +55,7 @@ export default async function ShowcasePage() {
   const categoryName = (id: number | null) => categories.find((c) => c.id === id)?.name;
   const shots: ShowcaseShot[] = [
     ...SHOOT.slice(1).map((p, i) => ({ key: `shoot-${i + 2}`, ...p, group: "Photo Shoot" })),
-    ...photos.slice(0, 16).map((p) => ({
+    ...photos.slice(0, 8).map((p) => ({
       key: `g${p.id}`,
       src: p.src,
       alt: p.alt || `${categoryName(p.categoryId) ?? "Finished look"} at Lovely Fobie`,
@@ -80,16 +80,14 @@ export default async function ShowcasePage() {
 
   return (
     <>
-      {/* Opening photo with the two ways in */}
+      {/* Opening photo with the two ways in. Phone: photo on top, words
+          below it so they never cover the face. Wider screens: words over
+          the landscape photo. */}
       <section className="relative isolate overflow-hidden bg-ink text-white">
-        <Image
-          src={SHOOT[1].src}
-          alt={SHOOT[1].alt}
-          fill
-          priority
-          sizes="100vw"
-          className="-z-10 object-cover object-[50%_20%] md:hidden"
-        />
+        <div className="relative aspect-[4/5] max-h-[72svh] w-full md:hidden">
+          <Image src={SHOOT[1].src} alt={SHOOT[1].alt} fill priority sizes="100vw" className="object-cover object-[50%_15%]" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent" />
+        </div>
         <Image
           src={SHOOT[0].src}
           alt={SHOOT[0].alt}
@@ -97,8 +95,8 @@ export default async function ShowcasePage() {
           sizes="100vw"
           className="-z-10 hidden object-cover object-[60%_30%] md:block"
         />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/10 md:bg-gradient-to-r md:from-ink/85 md:via-ink/45 md:to-transparent" />
-        <div className="mx-auto flex min-h-[78svh] max-w-[1300px] flex-col justify-end px-6 pb-12 pt-24 md:min-h-[640px] md:justify-center md:px-10 md:pb-16">
+        <div aria-hidden className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-ink/85 via-ink/45 to-transparent md:block" />
+        <div className="relative mx-auto -mt-10 max-w-[1300px] px-6 pb-12 md:mt-0 md:flex md:min-h-[640px] md:items-center md:px-10 md:py-16">
           <Reveal stagger className="max-w-[560px]">
             <p className="text-[13px] font-bold uppercase tracking-[0.18em] text-gold">Dave Junction, Ho</p>
             <h1 className="mt-3 text-[44px] leading-[1.05] sm:text-[56px] lg:text-[66px]">Where Health Meets Glamour</h1>
