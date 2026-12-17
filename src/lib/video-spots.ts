@@ -15,6 +15,7 @@ export interface VideoSpot {
 }
 
 export const VIDEO_SPOTS: VideoSpot[] = [
+  { id: "showcase-hero", label: "Showcase page: opening video (plays silently behind the top; the photo shows until you choose one)", silent: true },
   { id: "home-feature", label: "Client story video (not shown for now, saved for the showcase)", fallback: "/videos/client-story.mp4" },
   { id: "home-clip-1", label: "Studio clip 1 (not shown for now, saved for the showcase)", fallback: "/videos/studio-shoot-1.mp4", silent: true },
   { id: "home-clip-2", label: "Studio clip 2 (not shown for now, saved for the showcase)", fallback: "/videos/natural-hair-care.mp4", silent: true },
@@ -22,6 +23,7 @@ export const VIDEO_SPOTS: VideoSpot[] = [
   { id: "how-to-book", label: "How To Book page video", fallback: "/videos/how-to-book.mp4" },
 ];
 
+export const SHOWCASE_HERO_SPOT = "showcase-hero";
 export const GALLERY_SPOT = "gallery";
 export const SERVICE_SPOT_PREFIX = "service:";
 

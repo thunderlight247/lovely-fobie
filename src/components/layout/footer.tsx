@@ -41,7 +41,7 @@ export async function Footer() {
             <li><Link href="/services" className="hover:text-gold">All Services</Link></li>
             <li><Link href="/pricing" className="hover:text-gold">Services &amp; Prices</Link></li>
             <li><Link href={`${MAIN_HOME_PATH}#guides`} className="hover:text-gold">Hair Care Guides</Link></li>
-            <li><Link href={`${MAIN_HOME_PATH}#policy`} className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
+            <li><Link href={`${SHOWCASE_PATH}#policy`} className="hover:text-gold">Salon Policy &amp; Hours</Link></li>
             <li><Link href="/book" className="hover:text-gold">Book An Appointment</Link></li>
             <li><Link href="/online-consultation" className="hover:text-gold">Online Consultation</Link></li>
             <li><Link href="/services/training" className="hover:text-gold">Training</Link></li>

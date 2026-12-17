@@ -6,7 +6,7 @@ import { getCatalog, siteImage } from "@/lib/server/catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { Wave } from "@/components/ui/decor";
-import { MAIN_HOME_PATH } from "@/lib/paths";
+import { MAIN_HOME_PATH, SHOWCASE_PATH } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Services & Prices | Lovely Fobie Glam & Health Consult",
@@ -87,7 +87,7 @@ export default async function PricingPage() {
                 <Link href="/book" className="btn-primary px-8 py-3.5">
                   Book An Appointment
                 </Link>
-                <Link href={`${MAIN_HOME_PATH}#policy`} className="btn-light px-8 py-3.5">
+                <Link href={`${SHOWCASE_PATH}#policy`} className="btn-light px-8 py-3.5">
                   Studio Policies
                 </Link>
               </div>

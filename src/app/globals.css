@@ -467,3 +467,15 @@ iframe {
     font-size: max(16px, 1rem);
   }
 }
+
+/* Showcase scrolling strip (two copies side by side, moved by half). */
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-ticker {
+    animation: showcase-ticker 40s linear infinite;
+  }
+}
+@keyframes showcase-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}

@@ -121,7 +121,7 @@ export default async function VideosAdminPage() {
                 <li key={s.id} className="py-2">
                   <p className="font-semibold">{s.label}</p>
                   <p className="text-[12px] text-ink/60">
-                    {mine ? <span className="font-bold text-forest">Your video{mine.title ? `: ${mine.title}` : ""}</span> : "Original video"}
+                    {mine ? <span className="font-bold text-forest">Your video{mine.title ? `: ${mine.title}` : ""}</span> : s.fallback ? "Original video" : "None yet"}
                   </p>
                 </li>
               );

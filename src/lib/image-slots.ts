@@ -34,7 +34,7 @@ export const SITE_IMAGE_SLOTS: readonly ImageSlot[] = [
   { id: "home-treatments-2", group: "Home page", label: "Treatments block, right photo", src: "/images/lf/eb-twists.jpg", alt: "", hint: "Portrait (tall) photo." },
   { id: "home-booking-whatsapp", group: "Home page", label: "“Book Online In Minutes” card", src: "/images/lf/eb-group-green.jpg", alt: "", hint: "Wide (landscape) photo." },
   { id: "home-booking-deposit", group: "Home page", label: "“Online Hair Consultation” card", src: "/images/lf/eb-celebrate.jpg", alt: "", hint: "Wide (landscape) photo." },
-  { id: "home-story", group: "Home page", label: "About Us portrait (shown on the showcase page)", src: "/images/lf/feature-portrait.png", alt: "A client's finished silk press, side profile", hint: CUTOUT_HINT, cutout: true },
+  { id: "home-story", group: "Home page", label: "About portrait (not shown for now)", src: "/images/lf/feature-portrait.png", alt: "A client's finished silk press, side profile", hint: CUTOUT_HINT, cutout: true },
 
   // Gallery ("Inside The Studio")
   { id: "gallery-1", group: "Inside The Studio gallery", label: "Gallery photo 1", src: "/images/lf/client-twists.jpg", alt: "Twist-out finished in the studio", hint: "Portrait (tall) photo." },
