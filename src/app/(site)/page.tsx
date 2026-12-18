@@ -40,6 +40,15 @@ const SHOOT: { src: string; width: number; height: number; alt: string }[] = [
   { src: "/images/showcase/shoot-8.jpg", width: 914, height: 1280, alt: "Seated portrait with a voluminous natural afro" },
 ];
 
+/** Light's hairstyle video for the top of the page (18 Dec 2026), sound removed. */
+const HERO_VIDEO = {
+  src: "/videos/showcase-hero.mp4",
+  phoneSrc: "/videos/showcase-hero-phone.mp4",
+  poster: "/videos/showcase-hero.jpg",
+  phonePoster: "/videos/showcase-hero-phone.jpg",
+  label: "Hairstyles we do: wash and care, twists, cornrows, threading and a natural afro",
+};
+
 /** The one shoot photo used as the founder photo (Light, 17 Dec 2026). */
 const FOUNDER_PHOTO = 4;
 
@@ -71,13 +80,12 @@ export default async function ShowcasePage() {
     spotVideo(SHOWCASE_HERO_SPOT),
   ]);
 
-  // Photo wall: looks from the photo shoot (not the founder photo, and not
-  // the two opening photos), the Our Work photos from the Studio Desk by
+  // Photo wall: looks from the photo shoot (not the founder photo), the Our Work photos from the Studio Desk by
   // their category, then the studio photos.
   const categoryName = (id: number | null) => categories.find((c) => c.id === id)?.name;
   const shots: ShowcaseShot[] = [
     ...SHOOT.map((p, i) => ({ key: `shoot-${i + 1}`, ...p, group: "Photo Shoot", i }))
-      .filter(({ i }) => i > 1 && i !== FOUNDER_PHOTO)
+      .filter(({ i }) => i !== FOUNDER_PHOTO)
       .map(({ i: _i, ...shot }) => shot),
     ...photos.slice(0, 8).map((p) => ({
       key: `g${p.id}`,
@@ -108,27 +116,20 @@ export default async function ShowcasePage() {
 
   return (
     <>
-      {/* Opening: full-bleed photo, or the video chosen in the Studio Desk
-          (Videos → "Showcase page: opening video"). Phone: picture on top,
-          words below it so they never cover the face. */}
-      <section className="relative isolate overflow-hidden bg-ink text-white">
-        <div className="relative aspect-[4/5] max-h-[72svh] w-full md:hidden">
+      {/* Opening: the hairstyle video fills the top behind the words, on
+          phones too, as salon sites do. A video chosen in the Studio Desk
+          (Videos, "Showcase page: video behind the words") replaces it. */}
+      <section className="relative isolate flex min-h-[86svh] items-end overflow-hidden bg-ink text-white md:min-h-[min(780px,92svh)]">
+        <div className="absolute inset-0 -z-10">
           {heroVideo ? (
-            <HeroVideo src={heroVideo.src} poster={heroVideo.poster ?? SHOOT[1].src} label={heroVideo.title || "Lovely Fobie studio video"} />
+            <HeroVideo src={heroVideo.src} poster={heroVideo.poster ?? HERO_VIDEO.poster} label={heroVideo.title || HERO_VIDEO.label} />
           ) : (
-            <Image src={SHOOT[1].src} alt={SHOOT[1].alt} fill priority sizes="100vw" className="object-cover object-[50%_15%]" />
-          )}
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent" />
-        </div>
-        <div className="absolute inset-0 -z-10 hidden md:block">
-          {heroVideo ? (
-            <HeroVideo src={heroVideo.src} poster={heroVideo.poster ?? SHOOT[0].src} label={heroVideo.title || "Lovely Fobie studio video"} />
-          ) : (
-            <Image src={SHOOT[0].src} alt={SHOOT[0].alt} fill sizes="100vw" className="object-cover object-[60%_30%]" />
+            <HeroVideo {...HERO_VIDEO} />
           )}
         </div>
-        <div aria-hidden className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-ink/85 via-ink/45 to-transparent md:block" />
-        <div className="relative mx-auto -mt-10 max-w-[1300px] px-6 pb-12 md:mt-0 md:flex md:min-h-[min(720px,88svh)] md:items-end md:px-10 md:pb-20 md:pt-24">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/95 via-ink/45 to-ink/5 md:bg-gradient-to-r md:from-ink/85 md:via-ink/40 md:to-transparent" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 hidden h-1/3 bg-gradient-to-t from-ink/60 to-transparent md:block" />
+        <div className="relative mx-auto w-full max-w-[1300px] px-6 pb-12 pt-32 md:px-10 md:pb-20">
           <Reveal stagger className="max-w-[600px]">
             <p className="text-[13px] font-bold uppercase tracking-[0.18em] text-gold">Dave Junction, Ho</p>
             <h1 className="mt-3 text-[46px] leading-[1.02] sm:text-[60px] lg:text-[76px]">Where Health Meets Glamour</h1>
